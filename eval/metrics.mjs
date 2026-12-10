@@ -85,3 +85,46 @@ export function randomBaseline(samples, trials = 2000, seed = 42) {
   const n = trials * normal.length;
   return { themeHitPct: Math.round((1000 * hits) / n) / 10, themeCoveragePct: Math.round((1000 * cover) / n) / 10 };
 }
+
+// --- Keyword baseline -------------------------------------------------------
+// A stronger rival than random: no model, just word overlap between the writing
+// and each book's title, genre, themes and blurb. It never sees a sample's
+// intended_themes, so it can't peek at the answer key.
+
+const STOP = new Set(
+  "a an and are as at be but by for from had has have he her his i in is it its me my of on or our she so that the their them then there they this to was we were what when which who will with you your not no do does did just like about into out up down over than too very can could would should been being one all any more most some such only own same also how its it's i'm don't".split(" "),
+);
+
+/** Lowercase words, minus stopwords, with a crude plural/-ing/-ed trim. */
+export function tokens(text) {
+  return (text.toLowerCase().match(/[a-z']+/g) ?? [])
+    .map((w) => w.replace(/'s$/, "").replace(/(ing|ed|es|s)$/, ""))
+    .filter((w) => w.length > 2 && !STOP.has(w));
+}
+
+/** Top-3 shelf books by word overlap with the writing (ties broken by shelf order). */
+export function keywordPicks(text) {
+  const words = new Set(tokens(text));
+  const scored = BOOKS.map((b, i) => {
+    const bookWords = new Set(tokens([b.title, b.genre, ...b.themes, b.themes.join(" "), b.blurb].join(" ")));
+    let score = 0;
+    for (const w of bookWords) if (words.has(w)) score++;
+    return { id: b.id, score, i };
+  });
+  scored.sort((a, b) => b.score - a.score || a.i - b.i);
+  return scored.slice(0, 3).map((s) => s.id);
+}
+
+/** Theme-hit rate and coverage of the keyword baseline over the normal samples. */
+export function keywordBaseline(samples) {
+  const normal = samples.filter((s) => s.kind === "normal" && s.intended_themes.length);
+  let hits = 0;
+  let cover = 0;
+  for (const s of normal) {
+    const picks = keywordPicks(s.text);
+    if (themeHit(picks, s.intended_themes)) hits++;
+    cover += themeCoverage(picks, s.intended_themes);
+  }
+  const n = normal.length;
+  return { n, themeHitPct: Math.round((1000 * hits) / n) / 10, themeCoveragePct: Math.round((1000 * cover) / n) / 10 };
+}
