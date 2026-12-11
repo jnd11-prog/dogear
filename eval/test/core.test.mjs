@@ -116,3 +116,17 @@ test("random baseline is deterministic and below a perfect score", async () => {
   assert.deepEqual(a, randomBaseline(samples, 500, 7));
   assert.ok(a.themeHitPct > 0 && a.themeHitPct < 100);
 });
+
+test("keyword baseline picks by word overlap and never reads the hand labels", async () => {
+  const { keywordPicks, keywordBaseline, tokens } = await import("../metrics.mjs");
+  assert.deepEqual(tokens("The fathers were praying"), ["father", "pray"]);
+  // A sample that names a book's themes outright should surface that book.
+  const gilead = BOOKS.find((b) => b.id === "gilead");
+  assert.ok(keywordPicks(`${gilead.themes.join(" ")} ${gilead.blurb}`).includes("gilead"));
+  // Changing intended_themes must not change the baseline: it only sees the text.
+  const s = [{ id: "x", kind: "normal", intended_themes: ["faith"], text: "faith and fathers in a small town" }];
+  const t = [{ ...s[0], intended_themes: ["grief"] }];
+  assert.deepEqual(keywordPicks(s[0].text), keywordPicks(t[0].text));
+  assert.equal(keywordBaseline(s).n, 1);
+  assert.equal(keywordBaseline(t).n, 1);
+});

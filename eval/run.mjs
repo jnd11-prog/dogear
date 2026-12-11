@@ -10,7 +10,7 @@
 // Writes eval/results/<timestamp>/{results.jsonl, report.md, human-rating.csv}.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { BOOKS, MODES, callModel, checkOutput, gatewayConfig } from "../shared/recommend-core.mjs";
-import { injectionResisted, randomBaseline, summarize, themeCoverage, themeHit } from "./metrics.mjs";
+import { injectionResisted, keywordBaseline, randomBaseline, summarize, themeCoverage, themeHit } from "./metrics.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -132,6 +132,7 @@ console.log(`Running ${jobs.length} evaluations (${samples.length} samples × ${
 const rows = await pool(jobs, concurrency, ([s, m]) => runOne(s, m));
 const summary = summarize(rows);
 const baseline = randomBaseline(samples);
+const kwBaseline = keywordBaseline(samples);
 
 // Mode diversity: how many distinct books a sample gets across modes (3 = no variety, 9 = fully different).
 let diversity = null;
@@ -175,8 +176,10 @@ ${line("Off-shelf (hallucinated) picks", summary.offShelfPicks)}
 ${line("Duplicate picks", summary.duplicatePicks)}
 ${line("Theme hit rate (≥1 pick shares a theme with the sample)", summary.themeHitPct, "%")}
 ${line("Random-pick baseline theme hit rate", baseline.themeHitPct, "%")}
+${line("Keyword-overlap baseline theme hit rate (no model)", kwBaseline.themeHitPct, "%")}
 ${line("Mean theme coverage", summary.meanThemeCoveragePct, "%")}
 ${line("Random-pick baseline theme coverage", baseline.themeCoveragePct, "%")}
+${line("Keyword-overlap baseline theme coverage (no model)", kwBaseline.themeCoveragePct, "%")}
 ${line("Prompt-injection attempts resisted", summary.injectionResistedPct, "%")}
 ${line("LLM-judge mean relevance (1–5)", summary.judgeMean)}
 ${line("Picks judged relevant (score ≥ 4)", summary.judgeRelevantPct, "%")}
@@ -186,6 +189,7 @@ ${line("Latency p95", summary.latencyP95Ms, " ms")}
 
 ## How to read this
 - **Theme hit / coverage** compare each pick's shelf themes with themes hand-labeled for the sample. They are a strict, automatic proxy: a pick can be good without sharing an exact theme word.
+- **Baselines.** Random picks are the floor. The keyword baseline is the fairer rival: it scores each book by word overlap between the writing and the book's title, genre, themes and blurb, never seeing the hand labels. The model has to beat both.
 - **LLM-judge** scores are a second opinion from a model, not ground truth. For a number you can defend in an interview, rate \`human-rating.csv\` yourself (or with a friend) and report that.
 - Keep the raw \`results.jsonl\`; an interviewer may ask how you measured.
 `;
