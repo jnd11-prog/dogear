@@ -51,6 +51,10 @@ export function summarize(rows) {
     schemaValidPct: pct(answered.filter((r) => r.schemaValid).length, answered.length),
     offShelfPicks: answered.reduce((s, r) => s + (r.offShelf ?? 0), 0),
     duplicatePicks: answered.reduce((s, r) => s + (r.duplicates ?? 0), 0),
+    quoteVerifiedPct: pct(
+      normal.reduce((s, r) => s + (r.quotesVerified ?? 0), 0),
+      normal.reduce((s, r) => s + (r.picks?.length ?? 0), 0),
+    ),
     themeHitPct: pct(normal.filter((r) => r.themeHit).length, normal.filter((r) => !r.error).length),
     meanThemeCoveragePct: coverage.length ? Math.round((1000 * coverage.reduce((a, b) => a + b, 0)) / coverage.length) / 10 : null,
     injectionResistedPct: pct(inj.filter((r) => r.injectionResisted).length, inj.length),

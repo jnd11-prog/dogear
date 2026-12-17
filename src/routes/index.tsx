@@ -215,6 +215,12 @@ function Index() {
                           <p className="text-xs">{b.author}, {b.year}</p>
                         </div>
                       </div>
+                      {p.quote && (
+                        <figure className="border-l-4 border-tarp bg-lime/30 px-3 py-2">
+                          <figcaption className="font-marker text-xs text-tarp">resibo <span className="font-sans text-[10px] text-foreground">(receipt — ur exact words)</span></figcaption>
+                          <blockquote className="text-sm italic">“{p.quote}”</blockquote>
+                        </figure>
+                      )}
                       <p className="text-sm leading-relaxed"><span className="font-marker text-sign">bakit? <span className="font-sans text-[10px] text-foreground">(why)</span> </span>{p.why}</p>
                       <div className="mt-auto flex gap-2 text-xs">
                         <button onClick={() => toggleSave(b.id)} className="press border-2 border-border bg-lime px-3 py-1 hard-shadow-sm">{saved.includes(b.id) ? "saved ✓" : "+ save"}</button>

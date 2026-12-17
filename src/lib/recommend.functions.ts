@@ -8,7 +8,7 @@ const Input = z.object({
 });
 
 export type RecommendResult =
-  | { ok: true; themes: string[]; voice: string; picks: { id: string; why: string }[] }
+  | { ok: true; themes: string[]; voice: string; picks: { id: string; why: string; quote: string | null }[] }
   | { ok: false; error: string };
 
 export const recommendBooks = createServerFn({ method: "POST" })

@@ -39,7 +39,7 @@ if (!dryRun && !config.apiKey) {
 const dryFetch = async (_url, init) => {
   const body = JSON.parse(init.body);
   const ids = body.response_format.json_schema.schema.properties.picks.items.properties.id.enum;
-  const content = JSON.stringify({ themes: ["memory", "grief", "time"], voice: "dry run", picks: ids.slice(0, 3).map((id) => ({ id, why: "dry run" })) });
+  const content = JSON.stringify({ themes: ["memory", "grief", "time"], voice: "dry run", picks: ids.slice(0, 3).map((id) => ({ id, quote: body.messages.at(-1).content.split(" ").slice(0, 5).join(" "), why: "dry run" })) });
   return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) };
 };
 const dryJudgeFetch = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ scores: [3, 3, 3] }) } }] }) });
@@ -85,7 +85,7 @@ async function runOne(sample, mode) {
   const row = { id: sample.id, kind: sample.kind, mode };
   try {
     const { raw, ids, latencyMs } = await callModel({ text: sample.text, mode }, config, dryRun ? dryFetch : fetch);
-    const check = checkOutput(raw, ids);
+    const check = checkOutput(raw, ids, sample.text);
     const pickIds = check.value?.picks.map((p) => p.id) ?? [];
     Object.assign(row, {
       latencyMs,
@@ -93,6 +93,7 @@ async function runOne(sample, mode) {
       schemaValid: check.flags.schemaValid,
       offShelf: check.flags.offShelf,
       duplicates: check.flags.duplicates,
+      quotesVerified: check.flags.quotesVerified,
       picks: check.value?.picks ?? [],
       themes: check.value?.themes ?? [],
       voice: check.value?.voice ?? "",
@@ -174,6 +175,7 @@ const report = `# dogear eval report${dryRun ? " (DRY RUN: fake model, numbers a
 ${line("Responses that met the contract (3 distinct on-shelf picks)", summary.schemaValidPct, "%")}
 ${line("Off-shelf (hallucinated) picks", summary.offShelfPicks)}
 ${line("Duplicate picks", summary.duplicatePicks)}
+${line("Quotes that really are in the writing", summary.quoteVerifiedPct, "%")}
 ${line("Theme hit rate (≥1 pick shares a theme with the sample)", summary.themeHitPct, "%")}
 ${line("Random-pick baseline theme hit rate", baseline.themeHitPct, "%")}
 ${line("Keyword-overlap baseline theme hit rate (no model)", kwBaseline.themeHitPct, "%")}
