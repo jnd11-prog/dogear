@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import type { Reading } from "@/lib/close-read.functions";
+import { pauses, repeats } from "../../shared/text-marks.mjs";
 import "../close-read.css";
 
 const passages = (n: number) => `${n} ${n === 1 ? "passage" : "passages"}`;
@@ -9,15 +10,47 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
   const [active, setActive] = useState<number | null>(null);
   const { patterns, themes, measure: m } = reading;
   const color = (theme: string) => `c-hue-${themes.findIndex((t) => t.name === theme) + 1}`;
+  const [show, setShow] = useState({ pauses: true, repeats: true });
+  // Small marks that sit inside or outside the highlights: a pause, or a word that comes back.
+  const small = useMemo(
+    () =>
+      [
+        ...pauses(text).map(([from, to]) => ({ from, to, kind: "pauses" as const })),
+        ...repeats(
+          text,
+          m.repeated.map((r) => r.word),
+        ).map(([from, to]) => ({ from, to, kind: "repeats" as const })),
+      ].sort((a, b) => a.from - b.from),
+    [text, m.repeated],
+  );
+  /** The reader's characters from `from` to `to`, unchanged, with the small marks around them. */
+  const raw = (from: number, to: number) => {
+    const out = [];
+    let at = from;
+    for (const s of small) {
+      if (s.from < at || s.to > to || !show[s.kind]) continue;
+      out.push(text.slice(at, s.from));
+      const piece = text.slice(s.from, s.to);
+      const kind = s.kind === "repeats" ? "c-again" : piece.includes("\n") ? "c-break" : "c-pause";
+      out.push(
+        <span key={s.from} className={kind}>
+          {piece}
+        </span>,
+      );
+      at = s.to;
+    }
+    out.push(text.slice(at, to));
+    return out;
+  };
   const pieces = useMemo(() => {
     const marks = patterns
       .flatMap((p, i) => p.marks.map(([from, to]) => ({ from, to, i })))
       .sort((a, b) => a.from - b.from);
     let at = 0;
     return marks.map((x) => {
-      const before = text.slice(at, x.from);
+      const after = at;
       at = x.to;
-      return { ...x, before };
+      return { ...x, after };
     });
   }, [patterns, text]);
   const most = Math.max(...themes.map((t) => t.passages));
@@ -30,18 +63,38 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
     <div className="c-read b-paper">
       <h2>Your writing, read closely</h2>
       <p className="f-small f-soft">
-        Each number in the text matches a note. The color shows the theme it was coded as.
+        This is your text exactly as you pasted it. Each number matches a note, and the color shows
+        the theme it was coded as.
       </p>
+      <fieldset className="f-choice c-layers">
+        <legend className="sr-only">Also mark</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={show.pauses}
+            onChange={(e) => setShow((s) => ({ ...s, pauses: e.target.checked }))}
+          />
+          <span className="c-pause">—</span> pauses ({m.pauses})
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={show.repeats}
+            onChange={(e) => setShow((s) => ({ ...s, repeats: e.target.checked }))}
+          />
+          <span className="c-again">words</span> you repeat ({m.repeated.length})
+        </label>
+      </fieldset>
       <div className="c-page">
         <p className="c-text">
           {pieces.map((x) => (
             <Fragment key={x.from}>
-              {x.before}
+              {raw(x.after, x.from)}
               <mark
                 className={`${color(patterns[x.i]!.theme)} ${active === x.i ? "c-on" : ""}`}
                 {...hover(x.i)}
               >
-                {text.slice(x.from, x.to)}
+                {raw(x.from, x.to)}
                 <a
                   href={`#note-${x.i + 1}`}
                   aria-label={`Note ${x.i + 1}`}
@@ -53,7 +106,7 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
               </mark>
             </Fragment>
           ))}
-          {text.slice(pieces.at(-1)?.to ?? 0)}
+          {raw(pieces.at(-1)?.to ?? 0, text.length)}
         </p>
         <ol className="c-notes">
           {patterns.map((p, i) => (

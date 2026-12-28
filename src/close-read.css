@@ -56,6 +56,37 @@
     line-height: 1;
     text-decoration: none;
   }
+  .c-pause {
+    padding: 0 5px;
+    border: 2px solid #a3271f;
+    border-radius: 8px;
+  }
+  /* The arrow is drawn, so copying the text still gives back what was pasted. */
+  .c-break::before {
+    content: "↵";
+    margin-left: 6px;
+    padding: 0 5px;
+    font-size: 15px;
+    border: 2px solid #a3271f;
+    border-radius: 8px;
+  }
+  .c-again {
+    text-decoration: underline wavy #1746b8 1.5px;
+    text-underline-offset: 5px;
+  }
+  .c-layers label {
+    gap: 8px;
+    min-height: 44px;
+  }
+  .c-layers label:has(:checked) {
+    background: var(--panel);
+    border-color: var(--go);
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .c-layers label:not(:has(:checked)) {
+    border-style: dashed;
+  }
   .c-notes {
     display: grid;
     gap: 4px;

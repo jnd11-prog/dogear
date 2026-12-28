@@ -3,15 +3,17 @@
 // here, never by the model.
 import { PLAIN_WRITING, humanize } from "./plain-writing.mjs";
 import { findSpans } from "./quotes.mjs";
+import { measure, sentences } from "./text-marks.mjs";
 import { cleanName } from "./themes.mjs";
 
 export const DEVICES = [
+  "pause",
+  "word choice",
   "repetition",
   "contrast",
   "image",
   "metaphor",
   "detail",
-  "word choice",
   "rhythm",
   "tone shift",
   "point of view",
@@ -30,6 +32,7 @@ export function readingInstructions() {
     `2. patterns: 4 to ${MAX_PATTERNS} things the writing does. For each:`,
     `   - device: the technique, one of ${DEVICES.join(", ")}.`,
     `   - quotes: 1 to ${MAX_MARKS} short passages, each 2 to 14 words copied exactly from the writing. Give every passage where the pattern shows. For a word that repeats, give that single word. Don't use the same passage for two patterns.`,
+    "   - what to look for first: a pause (a dash, an ellipsis, a line break, a sentence cut short) and what it holds back, quoting the words on both sides of it with the punctuation; one specific word, and what changes if a plainer word stood there; a word or shape that repeats, and whether it means the same thing each time. Mark each of these that the writing really has.",
     "   - note: 1 or 2 sentences. Say what the words do and what that suggests. Point at the wording itself: an odd verb, a list that stops short, a sentence that swerves, a thing that goes unsaid. Don't retell what happened, and don't name the device again.",
     "   - theme: the one code from your list that fits.",
     "3. claim: 2 or 3 sentences on what the patterns add up to, argued from them. Make a claim someone could disagree with.",
@@ -66,43 +69,6 @@ export const READING_SCHEMA = object({
   other: str,
   question: str,
 });
-
-/** Start and end of every sentence. A line break ends one too, since notes often skip the period. */
-export function sentences(text) {
-  const out = [];
-  for (const m of text.matchAll(/[^\n]+?(?:[.!?…]+["'”’)\]]*(?=\s|$)|(?=\n)|$)/g)) {
-    if (/[\p{L}\p{N}]/u.test(m[0])) out.push([m.index, m.index + m[0].length]);
-  }
-  return out;
-}
-
-// Words too common to say anything when they repeat.
-const COMMON = new Set(
-  "a about after again all also am an and any are aren't as at back be because been before being but by came can can't come could couldn't did didn't do does doesn't doing don't down each even ever every for from get gets getting go goes going gone got had has have haven't having he he's her here him his how i i'd i'll i'm i've if in into is isn't it it's its just know like made make me might mine more most much my never no not now of off oh ok on one only or other our out over own really said same say see she she's should so some something still such than that that's the their them then there there's these they they're thing things think this those though through to told too two up us very was wasn't we we're went were weren't what when where which while who why will with won't would wouldn't yeah yes yet you you're your".split(
-    " ",
-  ),
-);
-
-/** Plain counts about the text. */
-export function measure(text) {
-  const list = (text.toLowerCase().replace(/’/g, "'").match(/[\p{L}\p{N}][\p{L}\p{N}']*/gu) ?? []).map(
-    (w) => w.replace(/'s?$/, ""),
-  );
-  const counts = new Map();
-  for (const w of list) if (w.length > 2 && !COMMON.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
-  const each = sentences(text).map(([a, b]) => (text.slice(a, b).match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu) ?? []).length);
-  return {
-    words: list.length,
-    sentences: each.length,
-    longest: Math.max(0, ...each),
-    shortest: each.length ? Math.min(...each) : 0,
-    repeated: [...counts]
-      .filter(([, n]) => n > 1)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([word, count]) => ({ word, count })),
-  };
-}
 
 const line = (s, max) => (typeof s === "string" ? s.trim().slice(0, max) : "");
 

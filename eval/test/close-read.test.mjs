@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkReading, closeRead, measure, sentences } from "../../shared/close-read.mjs";
+import { checkReading, closeRead } from "../../shared/close-read.mjs";
 import { findSpans } from "../../shared/quotes.mjs";
+import { measure, pauses, repeats, sentences } from "../../shared/text-marks.mjs";
 
 const text =
   "My father kept every receipt. He kept the florist in March, a year my mother says nothing happened.\nnothing in the totals\nI kept looking. ";
@@ -76,4 +77,17 @@ test("a writer who may be in danger gets no annotations", async () => {
   const answer = { care: true, themes, patterns: [p(["kept"])], claim: "", other: "", question: "" };
   assert.deepEqual(await closeRead(text, { ask: async () => answer }), { care: true });
   assert.equal(await closeRead(text, { ask: async () => ({}) }), null);
+});
+
+test("pauses and repeats are found where they stand", () => {
+  const t = "I waited — then... nothing; well-made\n\nnothing, 2 - 3 Nothing’s here.\n";
+  const at = (list) => list.map(([a, b]) => t.slice(a, b));
+  assert.deepEqual(at(pauses(t)), ["—", "...", ";", "\n\n", "-"]);
+  assert.deepEqual(at(repeats(t, ["nothing"])), ["nothing", "nothing", "Nothing’s"]);
+  assert.equal(measure(t).pauses, 5);
+});
+
+test("a pause can be quoted with the words on both sides of it", () => {
+  const t = "I sat sorting them — hardware stores, a diner";
+  assert.deepEqual(findSpans(t, "sorting them - hardware stores"), [[6, 36]]);
 });
