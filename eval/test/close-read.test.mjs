@@ -100,3 +100,18 @@ test("a note about punctuation the text doesn't have is dropped, and so is a pau
   assert.equal(read(pause(["nothing happened"], "the sentence stops short")), 1);
   assert.equal(read(pause(["nothing in the totals"], "a line break sits on both sides")), 1);
 });
+
+test("the page opens on the pattern the model picked, wherever sorting puts it", () => {
+  const patterns = [p(["I kept looking"], { instead: "I kept looking" }), p(["every receipt"], { instead: "the receipts" })];
+  const r = checkReading({ themes, patterns, opens: 1 }, text);
+  assert.deepEqual([r.opens, r.patterns[1].wrote, r.patterns[1].instead], [1, "I kept looking", ""]);
+  assert.equal(r.patterns[0].instead, "the receipts");
+  assert.equal(checkReading({ themes, patterns, opens: 9 }, text).opens, 0);
+});
+
+test("a note that runs on is cut to three sentences", async () => {
+  const note = "One here. Two here. Three here. Four here.";
+  const answer = { care: false, themes, patterns: [p(["kept"], { point: "It stays", note })], opens: 1 };
+  const r = await closeRead(text, { ask: async ({ name }) => (name === "close_reading" ? answer : {}) });
+  assert.equal(r.patterns[0].note, "One here. Two here. Three here.");
+});

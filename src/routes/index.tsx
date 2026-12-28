@@ -146,7 +146,7 @@ function Index() {
             ))}
           </fieldset>
           <div className="d-sheet b-paper">
-            <h1>Paste your writing. Get three books off the shelf.</h1>
+            <h1>Paste your writing. Get a close read and three books.</h1>
             <div className="d-write">
               <label htmlFor="sample">Your writing: notes app, drafts, unsent texts</label>
               <textarea
@@ -193,7 +193,11 @@ function Index() {
 
         <section className="f-pad f-sec d-found" id="reading">
           <div aria-live="polite">
-            {close && !close.result && <p className="f-lead">reading it closely, pencil out.</p>}
+            {close && !close.result && (
+              <p className="f-lead">
+                reading it closely, pencil out. this takes about half a minute.
+              </p>
+            )}
             {close?.result && !close.result.ok && <p className="f-bad">{close.result.error}</p>}
           </div>
           {close && reading && !reading.care && <CloseRead text={close.text} reading={reading} />}

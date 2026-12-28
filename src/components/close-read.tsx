@@ -1,16 +1,36 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import type { Reading } from "@/lib/close-read.functions";
 import { pauses, repeats } from "../../shared/text-marks.mjs";
 import "../close-read.css";
 
-const passages = (n: number) => `${n} ${n === 1 ? "passage" : "passages"}`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** The reader's own text with every pattern marked, notes in the margin, and the themes counted. */
+/** Opens on the best finding, then walks through the reader's own text one highlight at a time. */
 export function CloseRead({ text, reading }: { text: string; reading: Reading }) {
-  const [active, setActive] = useState<number | null>(null);
   const { patterns, themes, measure: m } = reading;
+  const [at, setAt] = useState(reading.opens);
+  const [only, setOnly] = useState<string | null>(null);
+  const [show, setShow] = useState({ pauses: false, repeats: false });
+  const page = useRef<HTMLParagraphElement>(null);
   const color = (theme: string) => `c-hue-${themes.findIndex((t) => t.name === theme) + 1}`;
-  const [show, setShow] = useState({ pauses: true, repeats: true });
+  const best = patterns[reading.opens]!;
+  const now = patterns[at]!;
+  const tour = patterns.map((_, i) => i).filter((i) => !only || patterns[i]!.theme === only);
+  const step = tour.indexOf(at);
+
+  const go = (i: number) => {
+    setAt(i);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    page.current
+      ?.querySelector(`[data-note="${i}"]`)
+      ?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  };
+  const pick = (theme: string) => {
+    const next = only === theme ? null : theme;
+    setOnly(next);
+    if (next && now.theme !== next) setAt(patterns.findIndex((p) => p.theme === next));
+  };
+
   // Small marks that sit inside or outside the highlights: a pause, or a word that comes back.
   const small = useMemo(
     () =>
@@ -26,10 +46,10 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
   /** The reader's characters from `from` to `to`, unchanged, with the small marks around them. */
   const raw = (from: number, to: number) => {
     const out = [];
-    let at = from;
+    let done = from;
     for (const s of small) {
-      if (s.from < at || s.to > to || !show[s.kind]) continue;
-      out.push(text.slice(at, s.from));
+      if (s.from < done || s.to > to || !show[s.kind]) continue;
+      out.push(text.slice(done, s.from));
       const piece = text.slice(s.from, s.to);
       const kind = s.kind === "repeats" ? "c-again" : piece.includes("\n") ? "c-break" : "c-pause";
       out.push(
@@ -37,143 +57,197 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
           {piece}
         </span>,
       );
-      at = s.to;
+      done = s.to;
     }
-    out.push(text.slice(at, to));
+    out.push(text.slice(done, to));
     return out;
   };
   const pieces = useMemo(() => {
     const marks = patterns
       .flatMap((p, i) => p.marks.map(([from, to]) => ({ from, to, i })))
       .sort((a, b) => a.from - b.from);
-    let at = 0;
+    let last = 0;
     return marks.map((x) => {
-      const after = at;
-      at = x.to;
+      const after = last;
+      last = x.to;
       return { ...x, after };
     });
   }, [patterns]);
-  const most = Math.max(...themes.map((t) => t.passages));
-  const hover = (i: number) => ({
-    onMouseEnter: () => setActive(i),
-    onMouseLeave: () => setActive(null),
-  });
+  const place = (n: number) => `${(n / text.length) * 100}%`;
 
   return (
     <article className="c-read b-paper">
-      <p className="c-kicker">Your writing, read closely</p>
+      <p className="c-small">Your writing, read closely</p>
       <h2>{reading.headline}</h2>
       <p className="c-lede">{reading.thesis}</p>
 
-      <h3>The text</h3>
-      <p className="c-aside">
-        This is what you pasted, unchanged. Each number leads to a note below, and the color shows
-        the theme.
+      <section className={`c-best ${color(best.theme)}`}>
+        <p className="c-small">The line to look at twice</p>
+        <blockquote>
+          <mark>{best.wrote}</mark>
+        </blockquote>
+        <h3>{best.point}</h3>
+        <p>{best.note}</p>
+      </section>
+
+      <h3 className="c-rule">Now walk through it</h3>
+      <p className="c-small">
+        Tap a highlight to see what it’s doing. Pick a theme to see only that one.
       </p>
-      <fieldset className="c-layers">
-        <legend className="sr-only">Also mark</legend>
-        <label>
-          <input
-            type="checkbox"
-            checked={show.pauses}
-            onChange={(e) => setShow((s) => ({ ...s, pauses: e.target.checked }))}
-          />
-          <span>
-            <span className="c-pause">—</span> pauses ({m.pauses})
-          </span>
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={show.repeats}
-            onChange={(e) => setShow((s) => ({ ...s, repeats: e.target.checked }))}
-          />
-          <span>
-            <span className="c-again">words</span> you repeat ({m.repeated.length})
-          </span>
-        </label>
-      </fieldset>
-      <p className="c-text">
-        {pieces.map((x) => (
-          <Fragment key={x.from}>
-            {raw(x.after, x.from)}
-            <mark
-              className={`${color(patterns[x.i]!.theme)} ${active === x.i ? "c-on" : ""}`}
-              {...hover(x.i)}
+      <div className="c-chips">
+        {themes.map((t) => (
+          <button
+            key={t.name}
+            type="button"
+            className={color(t.name)}
+            aria-pressed={only === t.name}
+            onClick={() => pick(t.name)}
+          >
+            <i aria-hidden="true" />
+            {t.name} <b>{t.passages}</b>
+          </button>
+        ))}
+        {m.pauses > 0 && (
+          <button
+            type="button"
+            aria-pressed={show.pauses}
+            onClick={() => setShow((s) => ({ ...s, pauses: !s.pauses }))}
+          >
+            <span className="c-pause">—</span> pauses <b>{m.pauses}</b>
+          </button>
+        )}
+        {m.repeated.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={show.repeats}
+            onClick={() => setShow((s) => ({ ...s, repeats: !s.repeats }))}
+          >
+            <span className="c-again">repeated words</span> <b>{m.repeated.length}</b>
+          </button>
+        )}
+      </div>
+
+      <div className="c-walk">
+        <p className="c-text" ref={page}>
+          {pieces.map((x) => {
+            const p = patterns[x.i]!;
+            const off = only !== null && p.theme !== only;
+            return (
+              <Fragment key={x.from}>
+                {raw(x.after, x.from)}
+                {off ? (
+                  raw(x.from, x.to)
+                ) : (
+                  <mark
+                    role="button"
+                    tabIndex={0}
+                    data-note={x.i}
+                    aria-current={at === x.i}
+                    className={`${color(p.theme)} ${at === x.i ? "c-on" : ""}`}
+                    onClick={() => setAt(x.i)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      setAt(x.i);
+                    }}
+                  >
+                    {raw(x.from, x.to)}
+                  </mark>
+                )}
+              </Fragment>
+            );
+          })}
+          {raw(pieces.at(-1)?.to ?? 0, text.length)}
+        </p>
+
+        <div className={`c-card ${color(now.theme)}`}>
+          <div aria-live="polite" key={at}>
+            <p className="c-small">
+              {now.device}, coded as {now.theme}
+            </p>
+            <h4>{now.point}</h4>
+            <p>{now.note}</p>
+            {now.instead && (
+              <dl>
+                <dt>You wrote</dt>
+                <dd>
+                  <mark>{now.wrote}</mark>
+                </dd>
+                <dt>The plain way</dt>
+                <dd>{now.instead}</dd>
+              </dl>
+            )}
+          </div>
+          <nav aria-label="Notes">
+            <button type="button" disabled={step <= 0} onClick={() => go(tour[step - 1]!)}>
+              back
+            </button>
+            <span>
+              {step + 1} of {tour.length}
+            </span>
+            <button
+              type="button"
+              disabled={step >= tour.length - 1}
+              onClick={() => go(tour[step + 1]!)}
             >
-              {raw(x.from, x.to)}
-              <a
-                href={`#note-${x.i + 1}`}
-                aria-label={`Note ${x.i + 1}`}
-                onFocus={() => setActive(x.i)}
-                onBlur={() => setActive(null)}
-              >
-                {x.i + 1}
-              </a>
-            </mark>
-          </Fragment>
-        ))}
-        {raw(pieces.at(-1)?.to ?? 0, text.length)}
+              next
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <h3 className="c-rule">Where each theme shows up</h3>
+      <p className="c-small">
+        Each bar runs from your first word to your last. Tap a block to go there.
       </p>
-
-      <h3>The evidence</h3>
-      <ol className="c-notes">
-        {patterns.map((p, i) => (
-          <li key={i} id={`note-${i + 1}`} {...hover(i)}>
-            <p className="c-quotes">
-              <b>{i + 1}</b>
-              {p.marks.map(([from, to]) => (
-                <q key={from} className={color(p.theme)}>
-                  {text.slice(from, to)}
-                </q>
-              ))}
-            </p>
-            <p>{p.note}</p>
-            <p className="c-aside">
-              {p.device}, counted as {p.theme}
-            </p>
-          </li>
-        ))}
-      </ol>
-
-      {reading.other && (
-        <>
-          <h3>The case against this reading</h3>
-          <p>{reading.other}</p>
-        </>
-      )}
-      {reading.question && (
-        <>
-          <h3>What the piece leaves unanswered</h3>
-          <p>{reading.question}</p>
-        </>
-      )}
-
-      <h3>The themes, counted</h3>
-      <ul className="c-codes">
+      <ul className="c-lanes">
         {themes.map((t) => (
           <li key={t.name} className={color(t.name)}>
-            <h4>{t.name}</h4>
-            <p>{t.means}</p>
-            <p className="c-aside">
-              <i style={{ width: `${(t.passages / most) * 40}%` }} aria-hidden="true" />
-              {passages(t.passages)}, in {t.sentences} of {m.sentences}{" "}
-              {m.sentences === 1 ? "sentence" : "sentences"}
+            <p>
+              <b>{t.name}</b> <span>{t.means}</span>
+            </p>
+            <div className="c-lane">
+              {pieces
+                .filter((x) => patterns[x.i]!.theme === t.name)
+                .map((x) => (
+                  <button
+                    key={x.from}
+                    type="button"
+                    title={text.slice(x.from, x.to)}
+                    aria-label={`Go to “${text.slice(x.from, x.to)}”`}
+                    style={{ left: place(x.from), width: place(x.to - x.from) }}
+                    onClick={() => {
+                      setOnly(null);
+                      go(x.i);
+                    }}
+                  />
+                ))}
+            </div>
+            <p className="c-small">
+              {plural(t.passages, "passage")}, in {t.sentences} of {plural(m.sentences, "sentence")}
             </p>
           </li>
         ))}
       </ul>
-      <p className="c-aside">
-        The piece has {m.words} words in {m.sentences}{" "}
-        {m.sentences === 1 ? "sentence" : "sentences"}
-        {m.sentences > 1 && `. The shortest is ${m.shortest} words and the longest is ${m.longest}`}
-        .
+
+      {reading.other && (
+        <>
+          <h3 className="c-rule">You could argue the opposite</h3>
+          <p>{reading.other}</p>
+        </>
+      )}
+      {reading.question && (
+        <section className="c-ask">
+          <p className="c-small">What the piece leaves unanswered</p>
+          <p>{reading.question}</p>
+        </section>
+      )}
+      <p className="c-small c-end">
+        An AI wrote this reading and chose the themes. dogear checks that every highlight is in your
+        text and does the counting: {plural(m.words, "word")}, {plural(m.sentences, "sentence")}
         {m.repeated.length > 0 &&
-          ` Words that come back: ${m.repeated.map((r) => `${r.word} (${r.count})`).join(", ")}.`}
-      </p>
-      <p className="c-aside">
-        An AI wrote this reading and chose the themes, so argue with it. dogear checks that every
-        highlight is really in your text and does the counting itself.
+          `, and words that come back (${m.repeated.map((r) => `${r.word} ${r.count}`).join(", ")})`}
+        .
       </p>
     </article>
   );

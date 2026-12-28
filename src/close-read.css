@@ -20,7 +20,7 @@
     width: 100%;
     max-width: 860px;
     margin: 0 auto;
-    padding: 64px max(24px, calc(50% - 320px)) 56px;
+    padding: 64px clamp(24px, calc(50% - 320px), 110px) 56px;
     border-radius: 4px;
     box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
     font:
@@ -36,55 +36,226 @@
     letter-spacing: -0.015em;
   }
   .c-read h3 {
-    margin: 48px 0 12px;
-    padding-top: 14px;
-    border-top: 1px solid var(--ink);
-    font-size: 22px;
-    line-height: 1.3;
+    font-size: 24px;
+    line-height: 1.25;
     font-weight: 700;
   }
-  .c-kicker,
-  .c-aside {
+  .c-rule {
+    margin-top: 72px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink);
+  }
+  .c-small {
     font:
       400 14px/1.5 Lexend,
       system-ui,
       sans-serif;
     color: var(--soft);
   }
-  .c-kicker {
+  .c-small:first-child {
     margin-bottom: 14px;
+  }
+  .c-rule + .c-small {
+    margin-top: 6px;
   }
   .c-lede {
     margin-top: 20px;
     font-size: 22px;
-    line-height: 1.55;
+    line-height: 1.5;
   }
-  .c-text {
-    margin-top: 20px;
-    font-size: 21px;
-    line-height: 2;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .c-text mark {
+  .c-read mark {
     color: inherit;
     background: var(--mark);
-    padding: 3px 2px;
+    padding: 2px 4px;
     border-radius: 3px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .c-text mark.c-on {
-    box-shadow: 0 3px 0 var(--ink);
+
+  /* The finding the page opens on. */
+  .c-best {
+    margin-top: 56px;
   }
-  .c-text mark a {
-    padding: 4px 3px 4px 4px;
-    font-size: 12px;
+  .c-best blockquote {
+    margin: 0 0 24px;
+    font-size: clamp(30px, 5vw, 50px);
+    line-height: 1.4;
+    font-style: italic;
+    overflow-wrap: anywhere;
+  }
+  .c-best h3 {
+    margin-bottom: 8px;
+  }
+
+  /* Themes and small marks, which double as the key. */
+  .c-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .c-chips button,
+  .c-card nav button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--ink);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--ink);
+    font:
+      400 15px/1 Lexend,
+      system-ui,
+      sans-serif;
+    cursor: pointer;
+  }
+  .c-chips button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper, #fbf8ea);
+  }
+  .c-chips i {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    background: var(--mark);
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    vertical-align: -2px;
+  }
+  .c-chips b {
+    margin-left: 4px;
     font-weight: 600;
-    vertical-align: super;
-    line-height: 1;
-    text-decoration: none;
   }
+
+  /* The text, with the note for the lit passage pinned under it. */
+  .c-text {
+    margin: 32px 0 40px;
+    font-size: 24px;
+    line-height: 1.95;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .c-text mark {
+    background: linear-gradient(transparent 68%, var(--mark) 68%);
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .c-text mark:hover,
+  .c-text mark.c-on {
+    background: var(--mark);
+  }
+  .c-text mark.c-on {
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .c-card {
+    position: sticky;
+    bottom: 16px;
+    padding: 20px 24px 14px;
+    background: #fff;
+    border: 1px solid var(--ink);
+    border-top: 10px solid var(--mark);
+    border-radius: 6px;
+    box-shadow: 0 8px 28px rgb(15 25 50 / 0.2);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .c-card .c-small {
+    margin-bottom: 6px;
+  }
+  .c-card h4 {
+    margin-bottom: 4px;
+    font-size: 23px;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+  .c-card dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+    margin: 12px 0 0;
+    align-items: baseline;
+  }
+  .c-card dt {
+    font:
+      400 14px/1.5 Lexend,
+      system-ui,
+      sans-serif;
+    color: var(--soft);
+  }
+  .c-card dd {
+    margin: 0;
+    font-style: italic;
+  }
+  .c-card nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    font:
+      400 14px/1 Lexend,
+      system-ui,
+      sans-serif;
+  }
+  .c-card nav button:last-child {
+    background: var(--ink);
+    color: #fff;
+  }
+  .c-card nav button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .c-card > div {
+      animation: c-in 0.25s ease-out;
+    }
+  }
+
+  /* One lane a theme, so you can see where it lands in the piece. */
+  .c-lanes {
+    display: grid;
+    gap: 28px;
+    margin-top: 24px;
+  }
+  .c-lanes b {
+    font-size: 21px;
+  }
+  .c-lanes span {
+    margin-left: 6px;
+    font-size: 17px;
+  }
+  .c-lane {
+    position: relative;
+    height: 44px;
+    margin: 8px 0 6px;
+    border-radius: 4px;
+    background: rgb(15 25 50 / 0.08);
+  }
+  .c-lane button {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    min-width: 10px;
+    padding: 0;
+    background: var(--mark);
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .c-lane button:hover {
+    background: var(--ink);
+  }
+  .c-ask {
+    margin-top: 72px;
+  }
+  .c-ask p:last-child {
+    font-size: clamp(26px, 3.6vw, 36px);
+    line-height: 1.3;
+    font-style: italic;
+  }
+  .c-end {
+    margin-top: 56px;
+  }
+
   .c-pause {
     padding: 0 5px;
     border: 2px solid #a3271f;
@@ -103,94 +274,8 @@
     text-decoration: underline wavy #1746b8 1.5px;
     text-underline-offset: 5px;
   }
-  .c-layers {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 24px;
-    margin: 4px 0 0;
-    padding: 0;
-    border: 0;
-    font:
-      400 14px/1.5 Lexend,
-      system-ui,
-      sans-serif;
-  }
-  .c-layers label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .c-layers input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--go);
-  }
-  .c-notes {
-    display: grid;
-    gap: 32px;
-  }
-  .c-notes li {
-    display: grid;
-    gap: 10px;
-    scroll-margin-top: 16px;
-  }
-  .c-notes li:target .c-quotes b {
-    background: var(--go);
-    color: var(--goink);
-  }
-  .c-quotes {
-    line-height: 1.8;
-    font-style: italic;
-  }
-  .c-quotes b {
-    display: inline-grid;
-    place-items: center;
-    min-width: 26px;
-    height: 26px;
-    margin-right: 10px;
-    border: 1px solid var(--ink);
-    border-radius: 50%;
-    font:
-      600 13px/1 Lexend,
-      system-ui,
-      sans-serif;
-  }
-  .c-quotes q {
-    margin-right: 10px;
-    padding: 3px 4px;
-    background: var(--mark);
-    border-radius: 3px;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-  }
-  .c-codes {
-    display: grid;
-    gap: 24px;
-    margin-bottom: 28px;
-  }
-  .c-codes h4 {
-    display: inline;
-    padding: 2px 6px;
-    background: var(--mark);
-    border-radius: 3px;
-    font-size: 19px;
-    font-weight: 700;
-  }
-  .c-codes p {
-    margin-top: 6px;
-  }
-  .c-codes i {
-    display: inline-block;
-    height: 12px;
-    margin-right: 10px;
-    background: var(--mark);
-    border: 1px solid var(--ink);
-    border-radius: 0 4px 4px 0;
-  }
-  .c-aside + .c-aside {
-    margin-top: 10px;
+  .c-chips [aria-pressed="true"] .c-again {
+    text-decoration-color: currentcolor;
   }
   @media (max-width: 760px) {
     .c-read {
@@ -201,7 +286,21 @@
       font-size: 20px;
     }
     .c-text {
-      font-size: 19px;
+      font-size: 21px;
     }
+    .c-card {
+      bottom: 8px;
+      padding: 14px 16px 10px;
+      font-size: 16px;
+    }
+    .c-card h4 {
+      font-size: 20px;
+    }
+  }
+}
+@keyframes c-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }

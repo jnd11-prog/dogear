@@ -1,11 +1,23 @@
 import type { Ask } from "./recommend-core.mjs";
 import type { Measure, Span } from "./text-marks.mjs";
 
-export type Pattern = { device: string; note: string; theme: string; marks: Span[] };
+export type Pattern = {
+  device: string;
+  /** What was found, in a few words. */
+  point: string;
+  note: string;
+  /** `wrote` said the plain way, or empty. */
+  instead: string;
+  wrote: string;
+  theme: string;
+  marks: Span[];
+};
 export type Code = { name: string; means: string; passages: number; sentences: number };
 export type Reading = {
   care: false;
   patterns: Pattern[];
+  /** The pattern the page opens on. */
+  opens: number;
   themes: Code[];
   headline: string;
   thesis: string;
