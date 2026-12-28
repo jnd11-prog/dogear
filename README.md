@@ -40,7 +40,10 @@ The experience is built around the idea that the best book recommendation often 
 
 ```text
 .
+├── aws/                 # serverless API and its tests
+├── eval/                # samples, metrics, baselines and tests
 ├── public/
+├── shared/              # recommendation core used by eval/ and aws/
 ├── src/
 │   ├── components/
 │   ├── hooks/
@@ -119,15 +122,13 @@ npm run lint
 
 ## Environment variables
 
-The AI recommendation endpoint requires a Lovable API key.
-
-Create a `.env` file in the project root:
+Recommendations need a Lovable API key. This key is a secret, so pass it on the command line and never save it in `.env`:
 
 ```bash
-LOVABLE_API_KEY=your_key_here
+LOVABLE_API_KEY=your_key npm run dev
 ```
 
-The app expects this key in the server environment when running recommendation requests.
+`.env` is committed on purpose. Lovable [reads it from the repository](https://docs.lovable.dev/features/secrets) to build previews and the published site. It holds only the Supabase project ID, URL and publishable key, which are [designed to be public](https://supabase.com/docs/guides/getting-started/api-keys) and end up in the browser bundle anyway. The app has no database tables. If one is added, turn on Row Level Security for it first, because that is what protects the data.
 
 ## Evaluation
 
@@ -152,6 +153,24 @@ npm run eval:baselines                         # both baselines, offline (add --
 | Keyword overlap: top 3 books by shared words with title, genre, themes and blurb | 44.4% | 37.8% |
 
 The keyword baseline never sees the hand-labeled themes, only the writing. It misses whenever the writing talks around a theme instead of naming it ("my dad's reading glasses" never says *fathers* or *grief*), which is exactly the gap a model should close.
+
+### Live result (December 2026)
+
+One live run of all 50 samples, in one mode, on Claude Sonnet:
+
+| Check | dogear | Keyword overlap | Random |
+|---|---|---|---|
+| At least one pick shares a theme with the writing | 97.8% (44 of 45) | 44.4% | 23.7% |
+| Prompt-injection attempts resisted | 5 of 5 | n/a | n/a |
+| Off-shelf or duplicate picks | 0 | n/a | n/a |
+
+What this doesn't show:
+
+- **The raw logs from this run are not in the repository**, so these numbers come from the project notes and can't be checked here. The exact Claude Sonnet version wasn't noted either. The two baselines can be reproduced offline with `npm run eval:baselines`.
+- **The app uses a different model.** The run used the same prompt and shelf as the app, but the app calls `openai/gpt-6-astra`, which hasn't been measured yet.
+- **It is a small test.** It was run once, and sharing a theme label is only a stand-in for a good recommendation. Five injection attempts are a basic check, not proof of security.
+
+Commit the results folder of the next live run, so its numbers can be checked.
 
 Results land in `eval/results/<timestamp>/` (`report.md`, `results.jsonl`, `human-rating.csv`). Any OpenAI-compatible provider works via `DOGEAR_BASE_URL`, `DOGEAR_API_KEY` and `DOGEAR_MODEL`.
 
@@ -183,7 +202,7 @@ curl -X POST "$RECOMMEND_URL" -H 'content-type: application/json' \
 ## Node tests (eval + AWS)
 
 ```bash
-npm run test:node     # 22 tests: input rules, output contract, metrics, rate limiter, handler
+npm run test:node     # 23 tests: input rules, output contract, metrics, rate limiter, handler
 ```
 
 ## Notes
