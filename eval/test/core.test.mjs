@@ -163,3 +163,9 @@ test("summarize and percentile", () => {
   assert.equal(s.judgeRelevantPct, 66.7);
   assert.equal(s.latencyP50Ms, 200);
 });
+
+test("a sentence that starts with no is a tell, other uses aren't", () => {
+  assert.deepEqual(tells("No heroes here, only a long winter."), ["starts with no"]);
+  assert.deepEqual(tells("She keeps receipts too. No one asks why."), ["starts with no"]);
+  assert.deepEqual(tells("Nobody at the house says no to her. Nora says it’s fine."), []);
+});
