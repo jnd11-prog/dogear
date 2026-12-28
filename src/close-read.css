@@ -1,0 +1,138 @@
+/* The annotated page. It always sits on .b-paper, so the marker colors only need to work on cream. */
+.fam {
+  .c-hue-1 {
+    --mark: #ffe07a;
+  }
+  .c-hue-2 {
+    --mark: #ffbdce;
+  }
+  .c-hue-3 {
+    --mark: #b4d9ff;
+  }
+  .c-hue-4 {
+    --mark: #bfeab0;
+  }
+  .c-hue-5 {
+    --mark: #dcc9ff;
+  }
+  .c-read {
+    display: grid;
+    gap: 20px;
+    padding: 36px 40px 40px;
+    border-radius: 4px;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+  }
+  .c-read h2:not(:first-child) {
+    margin-top: 20px;
+  }
+  .c-page {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 40px;
+    align-items: start;
+  }
+  .c-text {
+    font-size: 20px;
+    line-height: 2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .c-text mark {
+    color: inherit;
+    background: var(--mark);
+    padding: 3px 2px;
+    border-radius: 3px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .c-text mark.c-on {
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  .c-text mark a {
+    padding: 4px 3px 4px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: super;
+    line-height: 1;
+    text-decoration: none;
+  }
+  .c-notes {
+    display: grid;
+    gap: 4px;
+  }
+  .c-notes li {
+    border-left: 6px solid var(--mark);
+    padding: 8px 12px 10px 16px;
+    scroll-margin-top: 16px;
+  }
+  .c-notes li:target,
+  .c-notes li.c-on {
+    background: color-mix(in srgb, var(--mark) 40%, transparent);
+  }
+  .c-notes h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .c-notes h3 span {
+    padding: 1px 8px;
+    border-radius: 3px;
+    font-size: 13px;
+    font-weight: 400;
+    background: var(--mark);
+  }
+  .c-argue {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 20px 40px;
+  }
+  .c-argue div {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    border-top: 2px solid var(--pink);
+    padding-top: 12px;
+  }
+  .c-codes {
+    min-width: 640px;
+  }
+  .c-codes tbody th {
+    white-space: nowrap;
+  }
+  .c-codes td:nth-child(2) {
+    max-width: 44ch;
+  }
+  .c-codes i {
+    display: inline-block;
+    height: 16px;
+    background: var(--mark);
+    border: 1px solid var(--ink);
+  }
+  .c-swatch {
+    width: 16px;
+    margin-right: 10px;
+    vertical-align: -2px;
+    border-radius: 3px;
+  }
+  .c-count {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .c-count i {
+    border-radius: 0 4px 4px 0;
+  }
+  @media (max-width: 860px) {
+    .c-read {
+      padding: 24px 20px 28px;
+    }
+    .c-page {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .c-text {
+      font-size: 18px;
+    }
+  }
+}

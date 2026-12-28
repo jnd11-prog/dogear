@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Care, CloseRead } from "@/components/close-read";
 import { FamilyFooter, FamilyHeader } from "@/components/family";
 import { Cover, Shelf, Spine } from "@/components/library";
 import { height } from "@/lib/on-shelf";
+import { readClosely, type CloseReadResult } from "@/lib/close-read.functions";
 import { findCovers } from "@/lib/find-book";
 import { FRONT_SHELVES } from "@/lib/front-shelves";
 import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
@@ -47,6 +49,8 @@ function Index() {
   const [saved, setSaved] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RecommendResult | null>(null);
+  // The text goes with its reading, because the highlights are positions in it.
+  const [close, setClose] = useState<{ text: string; result: CloseReadResult | null } | null>(null);
 
   useEffect(() => {
     try {
@@ -86,21 +90,27 @@ function Index() {
     setExclude((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id].slice(-100)));
 
   async function submit() {
+    const sent = text.trim();
+    const lost = "That didn’t go through. Check your connection and try again.";
     setLoading(true);
     setResult(null);
-    try {
-      setResult(await recommendBooks({ data: { text, mode, exclude } }));
-    } catch {
-      setResult({
-        ok: false,
-        error: "That didn’t go through. Check your connection and try again.",
-      });
-    } finally {
-      setLoading(false);
-    }
+    setClose({ text: sent, result: null });
+    // Two separate requests, so one can fail and the other still shows up.
+    await Promise.all([
+      readClosely({ data: { text: sent } })
+        .catch((): CloseReadResult => ({ ok: false, error: lost }))
+        .then((r) => setClose({ text: sent, result: r })),
+      recommendBooks({ data: { text: sent, mode, exclude } })
+        .catch((): RecommendResult => ({ ok: false, error: lost }))
+        .then(setResult),
+    ]);
+    setLoading(false);
   }
 
   const length = text.trim().length;
+  const reading = close?.result?.ok ? close.result.reading : null;
+  // Books wait for the reading, so the page doesn’t jump and nobody in danger is handed a book list.
+  const books = close?.result && !reading?.care && result?.ok ? result : null;
 
   return (
     <div className="fam">
@@ -140,14 +150,15 @@ function Index() {
             </p>
             <div className="f-row">
               <button type="submit" className="f-btn" disabled={loading || length < 40}>
-                {loading ? "looking…" : "find three books"}
+                {loading ? "reading…" : "read it and find three books"}
               </button>
               <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
                 i’ve got nothing, give me a sample
               </button>
             </div>
             <p className="f-soft">
-              dogear reads your writing once, finds 3 books in open libraries, then forgets it.
+              dogear reads your writing closely, marks the patterns, finds 3 books in open
+              libraries, then forgets it.
             </p>
           </div>
           <fieldset className="d-tabs">
@@ -180,24 +191,25 @@ function Index() {
           </div>
         </form>
 
-        <section className="f-pad f-sec d-found">
+        <section className="f-pad f-sec d-found" id="reading">
           <div aria-live="polite">
-            {loading && (
-              <p className="f-lead">
-                reading, then searching the open shelves. this takes a few seconds.
-              </p>
-            )}
+            {close && !close.result && <p className="f-lead">reading it closely, pencil out.</p>}
+            {close?.result && !close.result.ok && <p className="f-bad">{close.result.error}</p>}
+          </div>
+          {close && reading && !reading.care && <CloseRead text={close.text} reading={reading} />}
+          {reading?.care && <Care />}
+          <div aria-live="polite">
+            {loading && !result && <p className="f-lead">searching the open shelves for books.</p>}
             {result && !result.ok && <p className="f-bad">{result.error}</p>}
-            {result?.ok && (
+            {books && (
               <div className="f-ans">
-                <h2>“{result.voice}”</h2>
-                <p>{result.themes.join(", ")}</p>
+                <h2>“{books.voice}”</h2>
               </div>
             )}
           </div>
-          {result?.ok && (
+          {books && (
             <div className="d-grid">
-              {result.picks.map(({ book: b, why }) => (
+              {books.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
                   <div className="b-bay">
                     <Cover book={b} large />

@@ -7,6 +7,7 @@ dogear never saves your writing.
 ## Features
 
 - Three books for a writing sample, picked from a live search of [Open Library](https://openlibrary.org), including the classics [Project Gutenberg](https://www.gutenberg.org) gives away
+- A close reading of the writing: patterns highlighted in the text with a note on each, one argument about it, a second way to read it, and the themes defined and counted
 - Three modes: mirror me, challenge me, surprise me
 - Save books in your browser, and rule out ones you don't want
 - A link to each book, marked when it's free to read online

@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkReading, closeRead, measure, sentences } from "../../shared/close-read.mjs";
+import { findSpans } from "../../shared/quotes.mjs";
+
+const text =
+  "My father kept every receipt. He kept the florist in March, a year my mother says nothing happened.\nnothing in the totals\nI kept looking. ";
+const themes = [
+  { name: "Silence", means: "something goes unsaid" },
+  { name: "keeping", means: "someone holds on to a thing" },
+  { name: "unused", means: "never coded" },
+];
+const p = (quotes, more = {}) => ({ device: "repetition", quotes, note: "it comes back", theme: "keeping", ...more });
+const said = (r) => r.patterns.map((x) => x.marks.map(([a, b]) => text.slice(a, b)));
+
+test("sentences end at punctuation or a line break", () => {
+  assert.deepEqual(
+    sentences(text).map(([a, b]) => text.slice(a, b).trim()),
+    [
+      "My father kept every receipt.",
+      "He kept the florist in March, a year my mother says nothing happened.",
+      "nothing in the totals",
+      "I kept looking.",
+    ],
+  );
+  assert.equal(sentences("ok so. i went?! then 3.5 miles").length, 3);
+});
+
+test("one word marks every repeat, and a phrase marks one place", () => {
+  assert.equal(findSpans(text, "kept", { max: 5 }).length, 3);
+  assert.deepEqual(said(checkReading({ themes, patterns: [p(["kept"])] }, text)), [["kept", "kept", "kept"]]);
+});
+
+test("invented quotes, unknown themes, odd devices and overlaps are dropped", () => {
+  const r = checkReading(
+    {
+      themes,
+      patterns: [
+        p(["nothing happened", "she burned every receipt"], { theme: "silence" }),
+        p(["says nothing happened"]),
+        p(["every receipt"], { theme: "made up" }),
+        p(["every receipt"], { device: "vibes" }),
+        p([]),
+        null,
+      ],
+    },
+    text,
+  );
+  assert.deepEqual(said(r), [["nothing happened"]]);
+  assert.equal(r.dropped, 2);
+});
+
+test("theme counts come from the marks, and unused themes go", () => {
+  const r = checkReading(
+    { themes, patterns: [p(["nothing in the totals"], { theme: "silence" }), p(["kept"]), p(["every receipt"])] },
+    text,
+  );
+  assert.deepEqual(
+    r.themes.map((t) => [t.name, t.passages, t.sentences]),
+    [
+      ["keeping", 4, 3],
+      ["silence", 1, 1],
+    ],
+  );
+  assert.equal(r.patterns[0].marks[0][0] < r.patterns[1].marks[0][0], true);
+});
+
+test("measure counts words and skips the common ones", () => {
+  const m = measure(text);
+  assert.equal(m.sentences, 4);
+  assert.deepEqual(m.repeated[0], { word: "kept", count: 3 });
+  assert.equal(m.repeated.some((r) => r.word === "the"), false);
+});
+
+test("a writer who may be in danger gets no annotations", async () => {
+  const answer = { care: true, themes, patterns: [p(["kept"])], claim: "", other: "", question: "" };
+  assert.deepEqual(await closeRead(text, { ask: async () => answer }), { care: true });
+  assert.equal(await closeRead(text, { ask: async () => ({}) }), null);
+});
