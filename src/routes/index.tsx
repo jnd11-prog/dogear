@@ -6,16 +6,16 @@ import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "dogear — a reading room that starts with your writing" },
+      { title: "dogear: a reading room that starts with your writing" },
       {
         name: "description",
         content:
           "Paste a writing sample. AI searches open book databases, picks three books and tells you why.",
       },
-      { property: "og:title", content: "dogear — a reading room that starts with your writing" },
+      { property: "og:title", content: "dogear: a reading room that starts with your writing" },
       {
         property: "og:description",
-        content: "Three books chosen from your writing, not your shopping history.",
+        content: "Paste your writing and get three real books, with a reason for each.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -119,7 +119,7 @@ function Index() {
                 onChange={(e) => setText(e.target.value)}
                 maxLength={6000}
                 aria-describedby="sample-count"
-                placeholder="ok so basically... (no one will see this. not even us.)"
+                placeholder="ok so basically... (we never save this.)"
               />
             </div>
             <p id="sample-count" className="f-small f-soft">
@@ -262,8 +262,8 @@ function Index() {
           <p className="f-lead">
             Every order searches <a href="https://openlibrary.org">Open Library</a>, a free catalog
             of millions of books that anyone can edit. It also looks for classics that{" "}
-            <a href="https://www.gutenberg.org">Project Gutenberg</a> gives away. No sponsored slots
-            and no hand-picked list.
+            <a href="https://www.gutenberg.org">Project Gutenberg</a> gives away. We don’t sell
+            slots or keep a hand-picked list.
           </p>
           <p>
             An AI model reads your writing through Vercel, which only sends it to providers that

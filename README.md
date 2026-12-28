@@ -14,9 +14,7 @@ dogear never saves your writing.
 
 ## Why dogear
 
-Most recommendation systems are built around what you clicked, watched, or bought. dogear starts from what you wrote.
-
-The experience is built around the idea that the best book recommendation often comes from the texture of a person's language: grief, obsession, memory, longing, wit, or strange tenderness.
+Most recommendation systems start from what you clicked, watched or bought. dogear starts from what you wrote. The idea is that the way someone writes, with its grief, wit or strange tenderness, is a good clue to a book they'd like.
 
 ## Tech stack
 
@@ -135,8 +133,8 @@ npm run lint
 | Name | Needed | What it does |
 |---|---|---|
 | `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
-| `DOGEAR_MODEL` | No | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
-| `OPEN_LIBRARY_CONTACT` | No | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
+| `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
+| `OPEN_LIBRARY_CONTACT` | Optional | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
 
 The key is a secret, so pass it on the command line. `.env` files are ignored by git.
 
@@ -146,7 +144,7 @@ AI_GATEWAY_API_KEY=your_key npm run dev
 
 ## Deploying
 
-[Import the repository on Vercel](https://vercel.com/new/import?s=https://github.com/sotextual/dogear) and press Deploy. No settings are needed: Vercel detects TanStack Start, and Nitro builds the page and the recommendation function. Every push to `main` then updates the site, and every pull request gets its own preview.
+[Import the repository on Vercel](https://vercel.com/new/import?s=https://github.com/sotextual/dogear) and press Deploy. You don't need to change any settings. Vercel detects TanStack Start, and Nitro builds the page and the recommendation function. Every push to `main` then updates the site, and every pull request gets its own preview.
 
 ## Evaluation
 
@@ -187,7 +185,7 @@ flowchart LR
 - Same input rules as the web app, and the same promise that every pick came from the search results.
 - Per-client rate limiting with a single conditional `UpdateItem` per request, safe under concurrent calls; old windows expire via TTL. Client IPs are salted and hashed, never stored raw.
 - The API key lives in SSM Parameter Store, not in code or environment files. Writing samples are never logged.
-- Infrastructure as code in `aws/template.yaml` (AWS SAM). No npm dependencies: the AWS SDK v3 is provided by the Lambda runtime.
+- Infrastructure as code in `aws/template.yaml` (AWS SAM). It needs no npm packages, because the Lambda runtime provides the AWS SDK v3.
 
 ```bash
 aws ssm put-parameter --name /dogear/llm-api-key --type SecureString --value your_key
@@ -204,10 +202,9 @@ npm run test:node     # search, privacy gate, picks, writing check, metrics, rat
 
 ## Notes
 
-- Writing samples are intentionally not stored.
-- Book covers are drawn by dogear and are not official publisher assets.
-- The app is designed as a reading-room experience rather than a conventional browsing app.
+- dogear doesn't store writing samples.
+- dogear draws its own book covers. They aren't the publishers' covers.
 
 ## License
 
-This project does not currently specify a license in the repository metadata.
+This repository doesn't have a license yet.

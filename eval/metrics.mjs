@@ -1,4 +1,4 @@
-// Pure scoring functions for the dogear eval. No network, so they are unit-tested.
+// Pure scoring functions for the dogear eval. They never use the network, so they are unit-tested.
 // A "book" is one that shared/open-books.mjs found: { id, title, author, subjects }.
 import { tells } from "../shared/plain-writing.mjs";
 
@@ -41,7 +41,7 @@ export function randomHit(candidates, intendedThemes) {
   return 1 - (misses * (misses - 1) * (misses - 2)) / (n * (n - 1) * (n - 2));
 }
 
-/** No model: the three found books that share the most words with the writing. */
+/** Picks without a model: the three found books that share the most words with the writing. */
 export function keywordPicks(text, candidates) {
   const words = new Set(tokens(text));
   return candidates
