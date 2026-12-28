@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // dogear evaluation harness.
 //
-//   LOVABLE_API_KEY=... node eval/run.mjs                 # 50 samples, mirror mode
-//   LOVABLE_API_KEY=... node eval/run.mjs --modes all     # all three modes (150 calls)
-//   LOVABLE_API_KEY=... node eval/run.mjs --judge         # add LLM-as-judge relevance scores
+//   AI_GATEWAY_API_KEY=... node eval/run.mjs                 # 50 samples, mirror mode
+//   AI_GATEWAY_API_KEY=... node eval/run.mjs --modes all     # all three modes (150 calls)
+//   AI_GATEWAY_API_KEY=... node eval/run.mjs --judge         # add LLM-as-judge relevance scores
 //   node eval/run.mjs --limit 5 --dry-run                 # no API calls; checks the pipeline
 //
 // Any OpenAI-compatible provider works: set DOGEAR_BASE_URL, DOGEAR_API_KEY, DOGEAR_MODEL.
@@ -31,7 +31,7 @@ const byId = new Map(BOOKS.map((b) => [b.id, b]));
 
 const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8")).slice(0, limit);
 if (!dryRun && !config.apiKey) {
-  console.error("Set LOVABLE_API_KEY (or DOGEAR_API_KEY) first, or use --dry-run.");
+  console.error("Set AI_GATEWAY_API_KEY (or DOGEAR_API_KEY) first, or use --dry-run.");
   process.exit(1);
 }
 
@@ -58,7 +58,6 @@ async function judge(sample, picks) {
     properties: { scores: { type: "array", items: { type: "integer", enum: [1, 2, 3, 4, 5] } } },
   };
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${judgeConfig.apiKey}` };
-  if (judgeConfig.lovable) headers["Lovable-API-Key"] = judgeConfig.apiKey;
   const res = await (dryRun ? dryJudgeFetch : fetch)(`${judgeConfig.baseURL}/chat/completions`, {
     method: "POST",
     headers,
