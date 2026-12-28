@@ -156,7 +156,7 @@ The keyword baseline never sees the hand-labeled themes, only the writing. It mi
 
 ### Live result (December 2026)
 
-One live run of all 50 samples, in one mode, on Claude Sonnet:
+One live run of all 50 samples, in one mode, on `claude-sonnet-5-5` ([report](eval/results/2026-12-09T01-36-37/report.md)):
 
 | Check | dogear | Keyword overlap | Random |
 |---|---|---|---|
@@ -166,11 +166,12 @@ One live run of all 50 samples, in one mode, on Claude Sonnet:
 
 What this doesn't show:
 
-- **The raw logs from this run are not in the repository**, so these numbers come from the project notes and can't be checked here. The exact Claude Sonnet version wasn't noted either. The two baselines can be reproduced offline with `npm run eval:baselines`.
+- **Only the summary report was kept.** The per-sample log (`results.jsonl`) was not saved, so individual picks can't be checked. The report was recovered from the output of the session that ran it.
+- **The keyword baseline was added a day after the run**, so it isn't in the report. It uses the same 45 samples and no model, and both baselines can be reproduced offline with `npm run eval:baselines`.
 - **The app uses a different model.** The run used the same prompt and shelf as the app, but the app calls `openai/gpt-6-astra`, which hasn't been measured yet.
 - **It is a small test.** It was run once, and sharing a theme label is only a stand-in for a good recommendation. Five injection attempts are a basic check, not proof of security.
 
-Commit the results folder of the next live run, so its numbers can be checked.
+Commit the whole results folder of the next live run, so each pick can be checked.
 
 Results land in `eval/results/<timestamp>/` (`report.md`, `results.jsonl`, `human-rating.csv`). Any OpenAI-compatible provider works via `DOGEAR_BASE_URL`, `DOGEAR_API_KEY` and `DOGEAR_MODEL`.
 
