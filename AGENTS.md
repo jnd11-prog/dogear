@@ -1,2 +1,2 @@
 - The app deploys to Vercel from `main`, so keep `main` in a working state.
-- AI recommendations run in a server function (src/lib/recommend.*) through Vercel AI Gateway, constrained to the curated shelf in src/lib/books.ts. Writing samples are never stored or logged: privacy is the product's core promise.
+- AI recommendations run in a server function (src/lib/recommend.*) through Vercel AI Gateway, limited to books that shared/open-books.mjs just found in Open Library. Only subject words that pass cleanSubjects() may leave for a book database, never the writing or a name from it. Every prompt uses the rules in shared/plain-writing.mjs. Writing samples are never stored or logged: privacy is the product's core promise.

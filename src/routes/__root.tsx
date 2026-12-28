@@ -77,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "dogear — reading recommendations from your writing" },
       {
         name: "description",
-        content: "Paste your writing, get three books picked by AI from a curated shelf.",
+        content: "Paste your writing, get three books picked by AI from open book databases.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

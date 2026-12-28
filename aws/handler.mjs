@@ -1,14 +1,14 @@
 // AWS Lambda entry point for dogear's recommendation API.
 //
-//   POST /recommend  { "text": "...", "mode": "mirror" | "challenge" | "surprise", "exclude": ["gilead"] }
+//   POST /recommend  { "text": "...", "mode": "mirror" | "challenge" | "surprise", "exclude": ["OL116336W"] }
 //
-// API Gateway (HTTP API) -> this Lambda -> LLM gateway, with:
-//   - the same input rules and shelf-only output contract as the web app (shared/recommend-core.mjs)
+// API Gateway (HTTP API) -> this Lambda -> LLM gateway and Open Library, with:
+//   - the same input rules and "only books that were found" contract as the web app (shared/recommend-core.mjs)
 //   - per-client rate limiting in DynamoDB using an atomic conditional counter
 //   - the API key read from SSM Parameter Store (SecureString), cached per container
 //   - writing samples are never logged or stored
 import { createHash } from "node:crypto";
-import { gatewayConfig, recommend, validateInput } from "../shared/recommend-core.mjs";
+import { chatAsk, gatewayConfig, recommend, validateInput } from "../shared/recommend-core.mjs";
 
 const json = (statusCode, body, origin) => ({
   statusCode,
@@ -84,21 +84,23 @@ export function createHandler({ limiter, getApiKey, fetchImpl = fetch, now = Dat
     const ip = event?.requestContext?.http?.sourceIp ?? event?.requestContext?.identity?.sourceIp;
     const gate = await limiter(clientKey(ip, env.RATE_LIMIT_SALT), now());
     if (!gate.allowed) {
-      const res = json(429, { ok: false, error: "ang daming tao sa pila (the line is long). try again later." }, origin);
+      const res = json(429, { ok: false, error: "You've asked a lot this hour. Try again later." }, origin);
       res.headers["Retry-After"] = String(gate.retryAfter);
       return res;
     }
 
     try {
       const config = { ...gatewayConfig(env), apiKey: await getApiKey() };
-      const result = await recommend(input.value, config, fetchImpl);
+      const result = await recommend(input.value, { ask: chatAsk(config, fetchImpl), fetchImpl });
       return json(200, { ok: true, themes: result.themes, voice: result.voice, picks: result.picks }, origin);
     } catch (e) {
       // Log only the status, never the writing sample.
       log.error?.("recommend failed", e?.statusCode ?? "unknown");
       if (e?.statusCode === 429) return json(503, { ok: false, error: "The AI provider is busy. Try again in a moment." }, origin);
       if (e?.statusCode === 402) return json(503, { ok: false, error: "AI credits are used up." }, origin);
-      if (e?.statusCode === 400) return json(400, { ok: false, error: e.message }, origin);
+      // These two are our own messages, about the book catalog.
+      if (e?.statusCode === 404) return json(404, { ok: false, error: e.message }, origin);
+      if (e?.statusCode === 503 && /catalog/.test(e.message)) return json(503, { ok: false, error: e.message }, origin);
       return json(502, { ok: false, error: "We couldn't read that just now. Please try again." }, origin);
     }
   };
