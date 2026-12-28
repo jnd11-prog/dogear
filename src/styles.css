@@ -158,58 +158,112 @@
 
 /* What only dogear has. The shared look is in family.css. */
 .fam {
-  .d-chat {
+  /* The page is a sheet of paper, the modes are index tabs, and the skewer runs down the side. */
+  .d-desk {
     display: grid;
-    gap: 12px;
-    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr) 72px minmax(320px, 33vw);
+    min-height: 860px;
   }
-  .d-chat li {
-    justify-self: start;
-    max-width: 85%;
-    background: var(--panel);
-    border-radius: 24px;
-    padding: 12px 20px;
+  .d-sheet {
+    padding: 44px 40px 56px 56px;
+    display: grid;
+    gap: 18px;
+    align-content: start;
   }
-  .d-chat li.d-you {
-    justify-self: end;
-    background: var(--go);
-    color: var(--goink);
+  .d-sheet h1 {
+    font-size: clamp(52px, 5.4vw, 84px);
+    line-height: 0.98;
   }
-  .d-chat b {
+  .d-write {
+    position: relative;
+    margin-left: -56px;
+  }
+  .d-write label {
+    position: absolute;
+    left: 56px;
+    top: 9px;
+    font-weight: 600;
+  }
+  .d-write textarea {
     display: block;
-    font-size: 14px;
+    width: 100%;
+    height: 408px;
+    resize: vertical;
+    border: 0;
+    border-block: 2px solid var(--line);
+    padding: 46px 24px 16px 56px;
+    font:
+      400 20px/40px Lexend,
+      system-ui,
+      sans-serif;
+    color: var(--ink);
+    /* Ruled lines that scroll with the text. */
+    background: repeating-linear-gradient(
+        180deg,
+        transparent 0 38px,
+        color-mix(in srgb, var(--line) 45%, transparent) 38px 40px
+      )
+      0 4px local;
   }
-  .d-en {
-    display: block;
-    font-size: 14px;
-    line-height: 1.45;
-    font-weight: 400;
-    letter-spacing: 0;
+  .d-write textarea::placeholder {
     color: var(--soft);
+    opacity: 1;
   }
-  .d-you .d-en {
-    color: inherit;
+  .d-tabs {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    position: relative;
+    z-index: 1;
   }
-  .d-order {
+  .d-tabs label {
+    position: relative;
+    writing-mode: vertical-rl;
+    width: 72px;
+    padding: 26px 0;
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 24px 56px;
-    align-items: start;
+    place-content: center;
+    background: var(--panel);
+    border-radius: 0 24px 24px 0;
+    cursor: pointer;
+    transition: width 0.2s;
   }
-  .d-modes {
-    display: grid;
-    gap: 8px;
+  .d-tabs input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
   }
-  .d-modes label {
-    display: block;
-    padding: 12px 24px;
-    border-radius: 24px;
+  .d-tabs label:has(:checked) {
+    width: 100px;
+    background: #1746b8;
+    color: #fff;
+    font-weight: 600;
   }
-  .d-modes label > * {
-    display: block;
+  .d-tabs label:has(:focus-visible) {
+    outline: 3px solid var(--amber);
+    outline-offset: 3px;
   }
-  .d-modes label:has(:checked) .d-en {
-    color: inherit;
+  .d-rod {
+    position: relative;
+    overflow: hidden;
+  }
+  .d-rod img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .d-found {
+    padding-top: 56px;
+  }
+  .d-found:not(:has(p, article)) {
+    display: none;
   }
   .d-grid {
     display: grid;
@@ -275,8 +329,46 @@
     cursor: not-allowed;
   }
   @media (max-width: 760px) {
-    .d-order {
+    .d-desk {
       grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+    .d-rod {
+      order: -2;
+      height: 250px;
+    }
+    .d-sheet {
+      padding: 24px 24px 16px;
+    }
+    .d-sheet h1 {
+      font-size: 44px;
+    }
+    .d-write {
+      margin: 0 -24px;
+    }
+    .d-write label {
+      left: 24px;
+    }
+    .d-write textarea {
+      height: 288px;
+      padding-left: 24px;
+    }
+    .d-tabs {
+      order: -1;
+      flex-direction: row;
+      gap: 8px;
+      padding: 0 24px;
+    }
+    .d-tabs label,
+    .d-tabs label:has(:checked) {
+      flex: 1;
+      width: auto;
+      min-height: 56px;
+      padding: 8px 4px;
+      writing-mode: horizontal-tb;
+      text-align: center;
+      border-radius: 0 0 18px 18px;
+      font-size: 14px;
     }
     .d-grid {
       grid-template-columns: minmax(0, 1fr);

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FamilyFooter, FamilyHeader, FamilyPhoto } from "@/components/family";
+import { FamilyFooter, FamilyHeader } from "@/components/family";
 import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
 
 export const Route = createFileRoute("/")({
@@ -32,15 +32,6 @@ const MODES = [
   { id: "challenge", label: "challenge me", hint: "same feeling, different angle" },
   { id: "surprise", label: "surprise me", hint: "one close match, two you won’t expect" },
 ] as const;
-
-const CHAT = [
-  { who: "the cart", text: "hey. what are you after?" },
-  { who: "you", text: "idk i just finished a book and now nothing compares" },
-  { who: "the cart", text: "i don’t do bestseller lists. show me something you wrote." },
-  { who: "you", text: "like my notes app?? the 2am ones??" },
-  { who: "the cart", text: "especially the 2am ones. i’ll skewer three books for you." },
-  { who: "you", text: "ok" },
-];
 
 const workUrl = (b: Book) => `https://openlibrary.org/works/${b.id}`;
 // Any steady number works. It only has to give a book the same color every time.
@@ -103,101 +94,77 @@ function Index() {
     <div className="fam">
       <FamilyHeader
         links={[
-          { label: "Order", href: "#order" },
           { label: "The books", href: "#books" },
           { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
         ]}
       />
       <main>
-        <FamilyPhoto
-          src="/family/books.webp"
-          alt="Cloth-bound books with folded page corners, held together on a wooden skewer"
-        />
-
-        <section className="f-pad f-say">
-          <h1>Paste your writing. Get three books on a stick.</h1>
-          <div className="f-do">
-            <p className="f-lead">
-              no account. no feed. no “because you watched”. dogear reads your writing once, finds 3
-              books in open libraries, then forgets it.
-            </p>
-            <a className="f-btn" href="#order">
-              Order three books
-            </a>
-          </div>
-        </section>
-
-        <section className="f-pad f-sec">
-          <h2>11:47pm, at the book cart</h2>
-          <ul className="d-chat">
-            {CHAT.map((c, i) => (
-              <li key={i} className={c.who === "you" ? "d-you" : undefined}>
-                <b>{c.who}</b>
-                {c.text}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="f-pad f-sec" id="order">
-          <h2>The order</h2>
-          <form
-            className="d-order"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <div className="f-field">
+        <form
+          className="d-desk"
+          id="order"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <div className="d-sheet">
+            <h1>Paste your writing. Get three books on a stick.</h1>
+            <div className="d-write">
               <label htmlFor="sample">Your writing: notes app, drafts, unsent texts</label>
               <textarea
                 id="sample"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                rows={10}
                 maxLength={6000}
                 aria-describedby="sample-count"
                 placeholder="ok so basically... (no one will see this. not even us.)"
               />
-              <p id="sample-count" className="f-small f-soft">
-                {text.length} of 6000{length < 40 && ". 40 characters is enough to start."}
-              </p>
-              <div className="f-row">
-                <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
-                  i’ve got nothing, give me a sample
-                </button>
-              </div>
             </div>
-            <div className="f-field">
-              <fieldset className="f-choice d-modes">
-                <legend className="sr-only">Pick a mode</legend>
-                {MODES.map((m) => (
-                  <label key={m.id}>
-                    <input
-                      type="radio"
-                      name="mode"
-                      value={m.id}
-                      checked={mode === m.id}
-                      onChange={() => setMode(m.id)}
-                    />
-                    <span>{m.label}</span>
-                    <span className="d-en">{m.hint}</span>
-                  </label>
-                ))}
-              </fieldset>
-              <div className="f-row">
-                <button type="submit" className="f-btn" disabled={loading || length < 40}>
-                  {loading ? "looking…" : "skewer three books"}
-                </button>
-                {exclude.length > 0 && (
-                  <span className="f-small f-soft">
-                    {exclude.length} book{exclude.length > 1 ? "s" : ""} ruled out
-                  </span>
-                )}
-              </div>
+            <p id="sample-count" className="f-small f-soft">
+              {text.length} of 6000{length < 40 && ". 40 characters is enough to start."}
+              {exclude.length > 0 &&
+                ` ${exclude.length} book${exclude.length > 1 ? "s" : ""} ruled out.`}
+            </p>
+            <div className="f-row">
+              <button type="submit" className="f-btn" disabled={loading || length < 40}>
+                {loading ? "looking…" : "skewer three books"}
+              </button>
+              <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
+                i’ve got nothing, give me a sample
+              </button>
             </div>
-          </form>
+            <p className="f-soft">
+              no account. no feed. dogear reads your writing once, finds 3 books in open libraries,
+              then forgets it.
+            </p>
+          </div>
+          <fieldset className="d-tabs">
+            <legend className="sr-only">Pick a mode</legend>
+            {MODES.map((m) => (
+              <label key={m.id} title={m.hint}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m.id}
+                  checked={mode === m.id}
+                  onChange={() => setMode(m.id)}
+                />
+                {m.label}
+              </label>
+            ))}
+          </fieldset>
+          <picture className="d-rod">
+            <source media="(max-width: 760px)" srcSet="/family/books.webp" />
+            <img
+              src="/family/skewer.webp"
+              alt="Three cloth-bound books on a steel skewer in front of a pink satin curtain"
+              width={900}
+              height={1530}
+            />
+          </picture>
+        </form>
 
+        <section className="f-pad f-sec d-found">
           <div aria-live="polite">
             {loading && (
               <p className="f-lead">
