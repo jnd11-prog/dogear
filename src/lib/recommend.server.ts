@@ -2,7 +2,7 @@ import { Output, generateText, jsonSchema } from "ai";
 import { DEFAULT_MODEL, recommend, type Ask, type Mode } from "../../shared/recommend-core.mjs";
 import type { RecommendResult } from "./recommend.functions";
 
-const ask: Ask = async ({ instructions, text, schema }) => {
+export const ask: Ask = async ({ instructions, text, schema }) => {
   const { output } = await generateText({
     // A plain "provider/model" name goes through Vercel AI Gateway. On Vercel the deployment signs
     // itself in; anywhere else it needs AI_GATEWAY_API_KEY.

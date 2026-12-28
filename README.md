@@ -10,6 +10,7 @@ dogear never saves your writing.
 - Three modes: mirror me, challenge me, surprise me
 - Save books in your browser, and rule out ones you don't want
 - A link to each book, marked when it's free to read online
+- A [journal](https://dogear-liard.vercel.app/journal) of what you read and write, which shows how your themes change over time
 
 ## Why dogear
 
@@ -40,11 +41,14 @@ The experience is built around the idea that the best book recommendation often 
 ├── shared/              # what the app, aws/ and eval/ all run
 │   ├── recommend-core.mjs   # prompts, and the steps from writing to three books
 │   ├── open-books.mjs       # Open Library search
-│   └── plain-writing.mjs    # rules that keep the AI from sounding like AI
+│   ├── plain-writing.mjs    # rules that keep the AI from sounding like AI
+│   ├── themes.mjs           # themes in a journal entry
+│   └── quotes.mjs           # checks a quote word for word
 ├── src/
 │   ├── components/
 │   ├── hooks/
 │   ├── lib/
+│   │   ├── journal.ts           # saving, and what changed over time
 │   │   ├── recommend.functions.ts
 │   │   ├── recommend.server.ts
 │   │   └── utils.ts
@@ -74,6 +78,19 @@ The experience is built around the idea that the best book recommendation often 
 5. Each line is checked for habits that make text sound like AI, such as "not just X but Y". Lines that fail are rewritten once, and the rewrite is kept only if it's better.
 
 Open Library's subjects come from volunteers, so the search is only as good as they are. dogear follows its [API guidelines](https://openlibrary.org/developers/api): an order usually makes three searches, and answers are kept in memory for an hour.
+
+## The journal
+
+`/journal` logs books you read and things you wrote. It answers three questions: which themes are growing or fading, what you write about but haven't read about, and which themes you tend to love in books.
+
+1. An entry is saved in the browser first, so nothing is lost if the AI fails.
+2. A model names up to four themes and copies a phrase from the entry for each. `verifyQuote()` looks for that phrase word for word, and a theme without a real quote is thrown out.
+3. Theme names already in the journal go in the prompt, so "dad" doesn't start a second line beside "fathers". Readers can add or remove themes themselves.
+4. Everything after that is counting, with no AI (`src/lib/journal.ts`). A change is shown only with at least three entries on each side of the 90-day line and a shift of 25 points or more, and the counts are printed beside it.
+
+There is no account and no database. The journal lives in `localStorage`, with export and import as a JSON file. The server reads one entry at a time and doesn't store or log it. Looking up a title sends only that title to Open Library.
+
+How well the model names themes hasn't been measured yet. The quote check proves the words are the reader's, not that the theme is the right one.
 
 ## Local development
 
