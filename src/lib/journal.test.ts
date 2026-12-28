@@ -31,6 +31,11 @@ describe("saving", () => {
     expect(fromFile(toFile(list))).toEqual(list);
   });
 
+  test("a cover is optional, so older journals still open", () => {
+    const list = [entry(1, [], { cover: 8044605 }), entry(9, [])];
+    expect(fromFile(toFile(list))).toEqual(list);
+  });
+
   test("anything that isn't a journal is refused whole", () => {
     const bad = (e: object) => toFile([{ ...entry(1, []), ...e } as Entry]);
     for (const junk of [

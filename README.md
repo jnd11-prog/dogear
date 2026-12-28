@@ -203,7 +203,8 @@ npm run test:node     # search, privacy gate, picks, writing check, metrics, rat
 ## Notes
 
 - dogear doesn't store writing samples.
-- dogear draws its own book covers. They aren't the publishers' covers.
+- Book covers load from the [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers) in the reader's browser, so Open Library can tell which covers were asked for. A book without one gets a plain cloth cover.
+- The bookcase on the front page is a fixed display in `src/lib/front-shelves.ts`. Picks never come from it.
 
 ## License
 

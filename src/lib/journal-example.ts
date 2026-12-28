@@ -12,6 +12,15 @@ type Row = [
   themes: Theme[],
 ];
 
+const COVERS: Record<string, number> = {
+  Pachinko: 8044605,
+  Brooklyn: 5722548,
+  "Minor Feelings": 9298725,
+  Severance: 10622831,
+  "Convenience Store Woman": 10286242,
+  "Klara and the Sun": 10648686,
+};
+
 // Invented entries for the "see an example" button. They are shown, never saved.
 const ROWS: Row[] = [
   [
@@ -138,5 +147,6 @@ export const exampleEntries = (today = localDay()): Entry[] =>
       feeling,
       text,
       themes,
+      ...(COVERS[title] ? { cover: COVERS[title] } : {}),
     })),
   );

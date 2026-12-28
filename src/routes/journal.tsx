@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FamilyFooter, FamilyHeader } from "@/components/family";
+import { Cover, Spine } from "@/components/library";
+import { height } from "@/lib/on-shelf";
 import { ThemeChart } from "@/components/theme-chart";
 import {
   STORAGE_KEY,
@@ -15,16 +17,22 @@ import {
   type Insights,
 } from "@/lib/journal";
 import { exampleEntries } from "@/lib/journal-example";
-import { findBook, type FoundBook } from "@/lib/find-book";
+import { findBook, findCover, type FoundBook } from "@/lib/find-book";
 import { findThemes } from "@/lib/themes.functions";
 import { cleanName } from "../../shared/themes.mjs";
 import "../journal.css";
 
 export const Route = createFileRoute("/journal")({
   // ?title=…&author=… starts a "read" entry, so a pick on the front page can link here.
-  validateSearch: (s: Record<string, unknown>): { title?: string; author?: string } => ({
-    ...(typeof s["title"] === "string" ? { title: s["title"].slice(0, 300) } : {}),
-    ...(typeof s["author"] === "string" ? { author: s["author"].slice(0, 200) } : {}),
+  // The router reads a title like 1984 as a number.
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { title?: string; author?: string; cover?: number } => ({
+    ...(s["title"] ? { title: String(s["title"]).slice(0, 300) } : {}),
+    ...(s["author"] ? { author: String(s["author"]).slice(0, 200) } : {}),
+    ...(Number.isInteger(s["cover"]) && Number(s["cover"]) > 0
+      ? { cover: Number(s["cover"]) }
+      : {}),
   }),
   head: () => ({
     meta: [
@@ -61,6 +69,7 @@ const blank = (kind: Entry["kind"]) => ({
   author: "",
   text: "",
   feeling: null as Entry["feeling"],
+  cover: null as number | null,
 });
 
 function Says({ found }: { found: Insights }) {
@@ -129,6 +138,7 @@ function Journal() {
   const [form, setForm] = useState(() => blank("read"));
   const [matches, setMatches] = useState<FoundBook[] | null>(null);
   const [finding, setFinding] = useState(false);
+  const [covering, setCovering] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("");
@@ -162,8 +172,13 @@ function Journal() {
 
   useEffect(() => {
     if (search.title)
-      setForm({ ...blank("read"), title: search.title, author: search.author ?? "" });
-  }, [search.title, search.author]);
+      setForm({
+        ...blank("read"),
+        title: search.title,
+        author: search.author ?? "",
+        cover: search.cover ?? null,
+      });
+  }, [search.title, search.author, search.cover]);
 
   function save(next: Entry[]) {
     latest.current = sortEntries(next);
@@ -207,8 +222,10 @@ function Journal() {
   }
 
   function add() {
+    const { cover, ...fields } = form;
     const entry: Entry = {
-      ...form,
+      ...fields,
+      ...(cover && form.kind === "read" ? { cover } : {}),
       title: form.title.trim(),
       author: form.kind === "read" ? form.author.trim() : "",
       text: form.text.trim(),
@@ -235,6 +252,30 @@ function Journal() {
     }
   }
 
+  async function addCovers() {
+    setCovering(true);
+    setStatus("");
+    let added = 0;
+    let failed = false;
+    for (const e of bare) {
+      try {
+        const cover = await findCover(e.title, e.author);
+        if (!cover) continue;
+        change(e.id, (x) => ({ ...x, cover }));
+        added++;
+      } catch {
+        failed = true;
+        break;
+      }
+    }
+    setCovering(false);
+    setStatus(
+      failed
+        ? "Open Library isn't answering. Try again in a minute."
+        : `Found ${added} of ${bare.length} ${bare.length === 1 ? "cover" : "covers"}.`,
+    );
+  }
+
   function exportFile() {
     const url = URL.createObjectURL(new Blob([toFile(mine)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -257,6 +298,7 @@ function Journal() {
 
   const entries = example ?? mine;
   const found = useMemo(() => insights(entries), [entries]);
+  const bare = mine.filter((e) => e.kind === "read" && !e.cover);
   const tagged = entries.some((e) => e.themes.length);
   const isRead = form.kind === "read";
   const canAdd =
@@ -313,6 +355,45 @@ function Journal() {
           </div>
         )}
 
+        {entries.length > 0 && (
+          <section className="f-pad f-sec" id="shelf">
+            <h2>{example ? "The example shelf" : "Your shelf"}</h2>
+            <ul className="b-wood b-stack">
+              {entries.map((e) => (
+                <li key={e.id} style={height(e)}>
+                  <a
+                    href={`#entry-${e.id}`}
+                    aria-label={`${e.title || "Untitled"}, ${e.kind === "read" ? "read" : "written"} ${niceDate(e.date)}`}
+                  >
+                    {e.kind === "read" ? (
+                      <Cover book={e} />
+                    ) : (
+                      <Spine book={{ title: e.title || "Untitled", author: "" }} />
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="f-row">
+              <p className="f-small f-soft">
+                Books you read face out. Your own writing stands spine out. Newest is on the left.
+              </p>
+              {!example && bare.length > 0 && (
+                <button
+                  type="button"
+                  className="j-link"
+                  disabled={covering}
+                  onClick={() => void addCovers()}
+                >
+                  {covering
+                    ? "Looking…"
+                    : `Find ${bare.length} missing ${bare.length === 1 ? "cover" : "covers"} on Open Library`}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
         {tagged && (
           <section className="f-pad f-sec" id="changes">
             <h2>What's changing</h2>
@@ -361,7 +442,7 @@ function Journal() {
                     required={isRead}
                     onChange={(e) => {
                       setMatches(null);
-                      setForm((f) => ({ ...f, title: e.target.value }));
+                      setForm((f) => ({ ...f, title: e.target.value, cover: null }));
                     }}
                   />
                 </div>
@@ -411,14 +492,24 @@ function Journal() {
                         type="button"
                         key={b.key}
                         onClick={() => {
-                          setForm((f) => ({ ...f, title: b.title, author: b.author }));
+                          setForm((f) => ({
+                            ...f,
+                            title: b.title,
+                            author: b.author,
+                            cover: b.cover,
+                          }));
                           setMatches(null);
                         }}
                       >
-                        <b>{b.title}</b>
-                        <br />
-                        <span className="f-small f-soft">
-                          {[b.author, b.year].filter(Boolean).join(", ")}
+                        <span className="b-small">
+                          <Cover book={b} />
+                        </span>
+                        <span>
+                          <b>{b.title}</b>
+                          <br />
+                          <span className="f-small f-soft">
+                            {[b.author, b.year].filter(Boolean).join(", ")}
+                          </span>
                         </span>
                       </button>
                     ))}
@@ -486,7 +577,16 @@ function Journal() {
           </div>
           <ul className="j-list">
             {entries.map((e) => (
-              <li key={e.id} id={`entry-${e.id}`}>
+              <li
+                key={e.id}
+                id={`entry-${e.id}`}
+                className={e.kind === "read" ? "j-book" : undefined}
+              >
+                {e.kind === "read" && (
+                  <div className="b-small">
+                    <Cover book={e} />
+                  </div>
+                )}
                 <div>
                   <h3>{e.title || "Untitled"}</h3>
                   <p className="f-small f-soft">

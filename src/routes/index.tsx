@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FamilyFooter, FamilyHeader } from "@/components/family";
+import { Cover, Shelf, Spine } from "@/components/library";
+import { height } from "@/lib/on-shelf";
+import { findCovers } from "@/lib/find-book";
+import { FRONT_SHELVES } from "@/lib/front-shelves";
 import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
 
 export const Route = createFileRoute("/")({
@@ -33,21 +37,9 @@ const MODES = [
   { id: "surprise", label: "surprise me", hint: "one close match, two you won’t expect" },
 ] as const;
 
-const logUrl = (b: Book) => `/journal?${new URLSearchParams({ title: b.title, author: b.author })}`;
-const workUrl = (b: Book) => `https://openlibrary.org/works/${b.id}`;
-// Any steady number works. It only has to give a book the same color every time.
-const hue = (id: string) => (Number(id.replace(/\D/g, "")) * 137) % 360;
-
-// Our own cloth covers, not the real ones. White text stays readable on every hue at this lightness.
-function Cover({ book }: { book: Book }) {
-  return (
-    <div className="d-cover" style={{ background: `oklch(0.47 0.12 ${hue(book.id)})` }}>
-      <b>{book.title}</b>
-      <span>{book.author}</span>
-    </div>
-  );
-}
-
+const logUrl = (b: Book) =>
+  `/journal?${new URLSearchParams({ title: b.title, author: b.author, ...(b.cover ? { cover: String(b.cover) } : {}) })}`;
+const workUrl = (b: { id: string }) => `https://openlibrary.org/works/${b.id}`;
 function Index() {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("mirror");
@@ -60,7 +52,26 @@ function Index() {
     try {
       const kept: unknown = JSON.parse(localStorage.getItem("dogear-saved") || "[]");
       // The first version of dogear saved ids from its own list. Those books are gone.
-      if (Array.isArray(kept)) setSaved(kept.filter((b) => b?.id && b.title && b.author));
+      const books: Book[] = Array.isArray(kept)
+        ? kept.filter((b) => b?.id && b.title && b.author)
+        : [];
+      setSaved(books);
+      // Books saved before dogear had covers.
+      const bare = books.filter((b) => b.cover === undefined && /^OL\d+W$/.test(b.id));
+      if (bare.length)
+        findCovers(bare.map((b) => b.id))
+          .then((covers) =>
+            setSaved((now) => {
+              const next = now.map((b) =>
+                b.cover === undefined ? { ...b, cover: covers.get(b.id) ?? null } : b,
+              );
+              localStorage.setItem("dogear-saved", JSON.stringify(next));
+              return next;
+            }),
+          )
+          .catch(() => {
+            /* they keep their cloth covers until next time */
+          });
     } catch {
       /* empty */
     }
@@ -102,15 +113,15 @@ function Index() {
       />
       <main>
         <form
-          className="d-desk"
+          className="d-desk b-wood"
           id="order"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          <div className="d-sheet">
-            <h1>Paste your writing. Get three books on a stick.</h1>
+          <div className="d-sheet b-paper">
+            <h1>Paste your writing. Get three books off the shelf.</h1>
             <div className="d-write">
               <label htmlFor="sample">Your writing: notes app, drafts, unsent texts</label>
               <textarea
@@ -129,7 +140,7 @@ function Index() {
             </p>
             <div className="f-row">
               <button type="submit" className="f-btn" disabled={loading || length < 40}>
-                {loading ? "looking…" : "skewer three books"}
+                {loading ? "looking…" : "find three books"}
               </button>
               <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
                 i’ve got nothing, give me a sample
@@ -154,15 +165,19 @@ function Index() {
               </label>
             ))}
           </fieldset>
-          <picture className="d-rod">
-            <source media="(max-width: 760px)" srcSet="/family/books.webp" />
-            <img
-              src="/family/skewer.webp"
-              alt="Three cloth-bound books on a steel skewer in front of a pink satin curtain"
-              width={900}
-              height={1530}
-            />
-          </picture>
+          <div className="d-case">
+            {FRONT_SHELVES.map((s) => (
+              <Shelf key={s.name} name={s.name}>
+                {s.books.map((b) => (
+                  <li key={b.id} style={height(b)}>
+                    <a href={workUrl(b)} aria-label={`${b.title} by ${b.author}, on Open Library`}>
+                      {b.cover ? <Cover book={b} /> : <Spine book={b} />}
+                    </a>
+                  </li>
+                ))}
+              </Shelf>
+            ))}
+          </div>
         </form>
 
         <section className="f-pad f-sec d-found">
@@ -184,13 +199,17 @@ function Index() {
             <div className="d-grid">
               {result.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
-                  <Cover book={b} />
-                  <div>
-                    <h3>{b.title}</h3>
-                    <p className="f-small f-soft">
-                      {b.author}
-                      {b.year && `, ${b.year}`}
-                    </p>
+                  <div className="b-bay">
+                    <Cover book={b} large />
+                  </div>
+                  <div className="b-card b-paper">
+                    <div>
+                      <h3>{b.title}</h3>
+                      <p className="f-small f-soft">
+                        {b.author}
+                        {b.year && `, ${b.year}`}
+                      </p>
+                    </div>
                     <p>{why}</p>
                     <div className="f-row">
                       <a className="d-link" href={workUrl(b)}>
@@ -217,10 +236,10 @@ function Index() {
           <section className="f-pad f-sec">
             <h2>Your saved books</h2>
             <p className="f-small f-soft">Kept on this device only.</p>
-            <ul className="f-row">
+            <ul className="d-saved">
               {saved.map((b) => (
                 <li key={b.id}>
-                  <a href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
+                  <a className="b-bay" href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
                     <Cover book={b} />
                   </a>
                   <a
@@ -268,7 +287,12 @@ function Index() {
           <p>
             An AI model reads your writing through Vercel, which only sends it to providers that
             don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”.
-            dogear never saves your writing. The covers are our own, and the photo is a 3D render.
+            dogear never saves your writing.
+          </p>
+          <p>
+            The covers are real and load from Open Library, so it can tell which ones your browser
+            asked for. A book without a cover there gets a plain cloth one. The bookcase at the top
+            is a fixed display, and your picks come from the full catalog.
           </p>
         </section>
       </main>

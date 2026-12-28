@@ -158,20 +158,24 @@
 
 /* What only dogear has. The shared look is in family.css. */
 .fam {
-  /* The page is a sheet of paper, the modes are index tabs, and the skewer runs down the side. */
+  /* A sheet of paper lies over a bookcase, with the modes as index tabs down its side. */
   .d-desk {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px minmax(320px, 33vw);
-    min-height: 860px;
+    grid-template-columns: minmax(0, 1fr) 100px minmax(320px, 42vw);
+    min-height: 800px;
   }
   .d-sheet {
-    padding: 44px 40px 56px 56px;
+    margin: 28px 0 28px 28px;
+    padding: 36px 32px 28px 56px;
+    background: var(--ground);
+    border-radius: 4px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
     display: grid;
     gap: 18px;
     align-content: start;
   }
   .d-sheet h1 {
-    font-size: clamp(52px, 5.4vw, 84px);
+    font-size: clamp(42px, 4.3vw, 68px);
     line-height: 0.98;
   }
   .d-write {
@@ -187,7 +191,7 @@
   .d-write textarea {
     display: block;
     width: 100%;
-    height: 408px;
+    height: 288px;
     resize: vertical;
     border: 0;
     border-block: 2px solid var(--line);
@@ -248,16 +252,12 @@
     outline: 3px solid var(--amber);
     outline-offset: 3px;
   }
-  .d-rod {
-    position: relative;
-    overflow: hidden;
+  .d-case {
+    min-width: 0;
+    box-shadow: inset 14px 0 18px -12px rgb(0 0 0 / 0.7);
   }
-  .d-rod img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .d-case .b-shelf {
+    background: none;
   }
   .d-found {
     padding-top: 56px;
@@ -265,46 +265,26 @@
   .d-found:not(:has(p, article)) {
     display: none;
   }
+  /* Three bays side by side read as one long shelf. */
   .d-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 32px 24px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 40px;
   }
-  .d-book {
+  .d-saved {
     display: grid;
-    grid-template-columns: 116px minmax(0, 1fr);
-    gap: 8px 20px;
-    align-content: start;
-    border-top: 1px solid var(--line);
-    padding-top: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    row-gap: 24px;
   }
-  .d-book > div:last-child {
-    display: grid;
-    gap: 8px;
-    align-content: start;
+  .d-desk ~ .f-sec {
+    padding-top: 56px;
+    padding-bottom: 0;
   }
-  .d-banned .d-cover,
-  .d-banned h3,
-  .d-banned p {
-    opacity: 0.55;
+  .d-desk ~ .f-sec:last-child {
+    padding-bottom: 56px;
   }
-  .d-cover {
-    width: 116px;
-    height: 160px;
-    padding: 26px 8px 12px;
-    border-radius: 4px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    font-size: 14px;
-    line-height: 1.2;
-    color: oklch(1 0 0);
-    text-align: left;
-    overflow-wrap: break-word;
-    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
-  }
-  .d-cover b {
-    font-weight: 600;
+  .d-saved .d-link {
+    margin-left: 16px;
   }
   .d-link {
     display: inline-flex;
@@ -333,12 +313,23 @@
       grid-template-columns: minmax(0, 1fr);
       min-height: 0;
     }
-    .d-rod {
+    /* One shelf on top, then the paper, then the rest of the bookcase. */
+    .d-case {
+      display: contents;
+    }
+    .d-case .b-shelf {
+      background: #2a170d url(/library/bay.webp) 0 0 / 700px 200px;
+    }
+    .d-case .b-shelf:first-child {
       order: -2;
-      height: 250px;
+    }
+    .d-desk {
+      background: #2a170d;
     }
     .d-sheet {
-      padding: 24px 24px 16px;
+      margin: 0;
+      border-radius: 0;
+      padding: 24px 24px 24px;
     }
     .d-sheet h1 {
       font-size: 44px;
@@ -357,7 +348,7 @@
       order: -1;
       flex-direction: row;
       gap: 8px;
-      padding: 0 24px;
+      padding: 12px 24px 0;
     }
     .d-tabs label,
     .d-tabs label:has(:checked) {
@@ -367,7 +358,7 @@
       padding: 8px 4px;
       writing-mode: horizontal-tb;
       text-align: center;
-      border-radius: 0 0 18px 18px;
+      border-radius: 14px 14px 0 0;
       font-size: 14px;
     }
     .d-grid {
