@@ -136,8 +136,7 @@ function Index() {
               </button>
             </div>
             <p className="f-soft">
-              no account. no feed. dogear reads your writing once, finds 3 books in open libraries,
-              then forgets it.
+              dogear reads your writing once, finds 3 books in open libraries, then forgets it.
             </p>
           </div>
           <fieldset className="d-tabs">
