@@ -3,19 +3,23 @@ import type { Ask } from "../../shared/recommend-core.mjs";
 import type { CloseReadResult } from "./close-read.functions";
 import { askWith } from "./recommend.server";
 
-/** Lets the model think a little. If that takes too long, it answers without thinking. */
+/**
+ * The model's own reasoning ran to thousands of words and could take over a minute, so it's off and
+ * the prompt asks for a short plan instead. One stalled try gets one more.
+ */
 const ask: Ask = async (prompt) => {
-  const model = process.env["DOGEAR_CLOSE_MODEL"] ?? CLOSE_MODEL;
-  const quick = askWith(model, { reasoning: "none", timeout: 25_000 });
-  if (prompt.name === "rewrite") return quick(prompt);
+  const once = askWith(process.env["DOGEAR_CLOSE_MODEL"] ?? CLOSE_MODEL, {
+    reasoning: "none",
+    timeout: 30_000,
+  });
   try {
-    return await askWith(model, { reasoning: "low", timeout: 40_000 })(prompt);
+    return await once(prompt);
   } catch (e: unknown) {
     const { name, statusCode } = (e ?? {}) as { name?: string; statusCode?: number };
-    // A refusal won't change on a second try.
-    if (statusCode && statusCode < 500) throw e;
+    // A refusal won't change on a second try, and a rewrite isn't worth waiting for twice.
+    if (prompt.name === "rewrite" || (statusCode && statusCode < 500)) throw e;
     console.warn("close reading retried", statusCode ?? name);
-    return quick(prompt);
+    return once(prompt);
   }
 };
 

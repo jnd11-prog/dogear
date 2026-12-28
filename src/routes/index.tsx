@@ -148,7 +148,7 @@ function Index() {
           <div className="d-sheet b-paper">
             <h1>Paste your writing. Get a close read and three books.</h1>
             <div className="d-write">
-              <label htmlFor="sample">Your writing: notes app, drafts, unsent texts</label>
+              <label htmlFor="sample">Your writing: notes, drafts, texts</label>
               <textarea
                 id="sample"
                 value={text}
@@ -195,7 +195,7 @@ function Index() {
           <div aria-live="polite">
             {close && !close.result && (
               <p className="f-lead">
-                reading it closely, pencil out. this can take up to a minute.
+                reading it closely, pencil out. this takes a few moments.
               </p>
             )}
             {close?.result && !close.result.ok && <p className="f-bad">{close.result.error}</p>}

@@ -46,6 +46,7 @@ export function readingInstructions(text = "") {
     "",
     "Read the piece three times before you answer. Ask what is odd in it: which word was not the obvious one, where the sentence stops or swerves, what is named exactly and what is kept vague, what comes back and has changed when it does, what a reader would expect to be told and isn't. Then decide the one thing the piece is really doing, and build the reading around it.",
     "",
+    "plan: your working notes, which nobody else sees. In under 150 words, list the six oddest choices in the wording with the exact words, test each one by asking what the obvious choice would have been, throw out the weak ones, then name the reading that explains the most of what is left and the best objection to it. Check any count or \"only\" against the text here.",
     `themes: 2 to ${MAX_THEMES} codes for a content analysis. name is 1 to 3 lowercase words that are specific to this piece, never a person's name, and never a broad label such as "grief", "family" or "seeking meaning" alone. means says in under 12 plain words what a passage must do to be counted, exact enough that a second reader would code the same passages. A theme is an idea or habit that runs through the piece, such as "checking anyway" or "answers that close the door". It is never an object, a place or an event from it, such as "the kettle" or "cold floor". Every theme needs two or more passages from different parts of the text, so if an idea shows up once, code it under a broader theme.`,
     "",
     `patterns: 4 to ${MAX_PATTERNS} moves the writing makes, fewer if it is short. Each one has to help prove the thesis. For each:`,
@@ -88,6 +89,8 @@ const object = (properties) => ({
 });
 export const READING_SCHEMA = object({
   care: { type: "boolean" },
+  // Thinking on the page first gives a better reading, and is far quicker than the model's own reasoning.
+  plan: str,
   themes: { type: "array", items: object({ name: str, means: str }) },
   patterns: {
     type: "array",

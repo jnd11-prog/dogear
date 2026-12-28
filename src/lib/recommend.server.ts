@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, recommend, type Ask, type Mode } from "../../shared/reco
 import type { RecommendResult } from "./recommend.functions";
 
 /** How hard the model may think, and when to stop waiting for it. */
-type Limits = { reasoning?: "none" | "low"; timeout?: number };
+type Limits = { reasoning?: "none"; timeout?: number };
 
 export const askWith =
   (model: string, limits: Limits = {}): Ask =>
