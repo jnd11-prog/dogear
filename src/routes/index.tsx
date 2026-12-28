@@ -33,6 +33,7 @@ const MODES = [
   { id: "surprise", label: "surprise me", hint: "one close match, two you won’t expect" },
 ] as const;
 
+const logUrl = (b: Book) => `/journal?${new URLSearchParams({ title: b.title, author: b.author })}`;
 const workUrl = (b: Book) => `https://openlibrary.org/works/${b.id}`;
 // Any steady number works. It only has to give a book the same color every time.
 const hue = (id: string) => (Number(id.replace(/\D/g, "")) * 137) % 360;
@@ -94,7 +95,8 @@ function Index() {
     <div className="fam">
       <FamilyHeader
         links={[
-          { label: "The books", href: "#books" },
+          { label: "Journal", href: "/journal" },
+          { label: "The books", href: "#books", wide: true },
           { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
         ]}
       />
@@ -198,6 +200,9 @@ function Index() {
                       <button type="button" className="d-link" onClick={() => toggleSave(b)}>
                         {isSaved(b.id) ? "saved, tap to remove" : "save"}
                       </button>
+                      <a className="d-link" href={logUrl(b)}>
+                        log it
+                      </a>
                       <button type="button" className="d-link" onClick={() => toggleExclude(b.id)}>
                         {exclude.includes(b.id) ? "allow it again" : "not for me"}
                       </button>
@@ -219,6 +224,13 @@ function Index() {
                   <a href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
                     <Cover book={b} />
                   </a>
+                  <a
+                    className="d-link"
+                    href={logUrl(b)}
+                    aria-label={`Log ${b.title} in your journal`}
+                  >
+                    log it
+                  </a>{" "}
                   <button
                     type="button"
                     className="d-link"
@@ -232,6 +244,19 @@ function Index() {
             </ul>
           </section>
         )}
+
+        <section className="f-pad f-sec">
+          <h2>Finished one? Log it.</h2>
+          <p className="f-lead">
+            The journal keeps what you read next to what you write, and shows which themes grow and
+            fade over time. It stays in your browser.
+          </p>
+          <div className="f-row">
+            <a className="f-btn f-q" href="/journal">
+              Open the journal
+            </a>
+          </div>
+        </section>
 
         <section className="f-pad f-sec" id="books">
           <h2>Where the books come from</h2>
