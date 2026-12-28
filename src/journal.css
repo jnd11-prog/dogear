@@ -1,0 +1,173 @@
+/* The journal page. Sits on top of family.css and only uses its colours. */
+.fam {
+  .j-form {
+    display: grid;
+    gap: 24px;
+    max-width: 760px;
+  }
+  .j-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 24px;
+  }
+  .j-form fieldset {
+    min-width: 0;
+  }
+  .j-form legend {
+    font-weight: 600;
+    margin-bottom: 8px;
+    padding: 0;
+  }
+  .j-found {
+    display: grid;
+    gap: 8px;
+  }
+  .j-found > button {
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    background: var(--panel);
+    border: 2px solid transparent;
+    border-radius: 24px;
+    padding: 12px 20px;
+    cursor: pointer;
+  }
+  .j-found > button:hover {
+    border-color: var(--line);
+  }
+  .j-says {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 12px;
+  }
+  .j-says li {
+    background: var(--panel);
+    border-radius: 24px;
+    padding: 20px 24px;
+    display: grid;
+    gap: 4px;
+  }
+  .j-chart {
+    display: grid;
+    gap: 12px;
+  }
+  .j-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 14px;
+  }
+  .j-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .j-dot {
+    display: block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--go);
+  }
+  .j-wrote {
+    border-radius: 50%;
+    background: var(--go);
+  }
+  .j-read {
+    border-radius: 2px;
+  }
+  .j-chart table {
+    width: auto;
+    min-width: min(100%, 720px);
+  }
+  .j-chart th,
+  .j-chart td {
+    padding: 6px 16px 6px 0;
+    vertical-align: middle;
+  }
+  .j-chart thead th {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--soft);
+    vertical-align: bottom;
+  }
+  .j-chart thead span {
+    display: block;
+  }
+  .j-chart tbody th,
+  .j-chart thead th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--ground);
+  }
+  .j-marks {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 28px;
+    min-width: 56px;
+  }
+  .j-marks a {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .j-marks a:hover {
+    background: var(--panel);
+  }
+  .j-list > li {
+    border-top: 1px solid var(--line);
+    padding: 24px 0;
+    display: grid;
+    gap: 12px;
+    max-width: 760px;
+    scroll-margin-top: 16px;
+  }
+  .j-list > li:target {
+    border-top: 4px solid var(--go);
+  }
+  .j-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .j-tags {
+    display: grid;
+    gap: 6px;
+  }
+  .j-tags li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+  }
+  .j-link {
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .j-link:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .j-tags .j-link {
+    min-height: 28px;
+  }
+  .j-add {
+    display: flex;
+    gap: 8px;
+    max-width: 360px;
+  }
+  .j-example {
+    border: 2px dashed var(--line);
+    border-radius: 24px;
+    padding: 16px 24px;
+  }
+}
