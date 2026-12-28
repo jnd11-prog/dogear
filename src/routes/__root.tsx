@@ -74,7 +74,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "dogear — reading recommendations from your writing" },
+      { title: "dogear: a reading room that starts with your writing" },
       {
         name: "description",
         content: "Paste your writing, get three books picked by AI from open book databases.",
