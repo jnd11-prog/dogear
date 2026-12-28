@@ -2,8 +2,11 @@ import { Output, generateText, jsonSchema } from "ai";
 import { DEFAULT_MODEL, recommend, type Ask, type Mode } from "../../shared/recommend-core.mjs";
 import type { RecommendResult } from "./recommend.functions";
 
+/** How hard the model may think, and when to stop waiting for it. */
+type Limits = { reasoning?: "none" | "low"; timeout?: number };
+
 export const askWith =
-  (model: string): Ask =>
+  (model: string, limits: Limits = {}): Ask =>
   async ({ instructions, text, schema }) => {
     const { output } = await generateText({
       // A plain "provider/model" name goes through Vercel AI Gateway. On Vercel the deployment signs
@@ -13,8 +16,10 @@ export const askWith =
       messages: [{ role: "user", content: text }],
       output: Output.object({ schema: jsonSchema<unknown>(schema) }),
       maxRetries: 0,
+      ...(limits.reasoning && { reasoning: limits.reasoning }),
+      ...(limits.timeout && { timeout: limits.timeout }),
       providerOptions: {
-        gateway: { disallowPromptTraining: true },
+        gateway: { disallowPromptTraining: true, ...(limits.timeout && { sort: "tps" as const }) },
         openai: { forceReasoning: true, reasoningEffort: "low", store: false },
       },
     });
