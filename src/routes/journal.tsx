@@ -67,7 +67,7 @@ function Says({ found }: { found: Insights }) {
   const { need, rising, fading, unread, loves } = found;
   const waiting = need.recent + need.earlier > 0;
   if (!waiting && !rising.length && !fading.length && !unread.length && !loves.length)
-    return <p className="f-lead">No theme has moved much in the last 90 days.</p>;
+    return <p className="f-lead">Your themes have stayed about the same over the last 90 days.</p>;
   return (
     <>
       <ul className="j-says">
@@ -108,8 +108,8 @@ function Says({ found }: { found: Insights }) {
       </ul>
       {waiting && (
         <p className="f-lead">
-          To show what's changing, dogear needs at least three entries with themes from the last 90
-          days and three from before that. Still to go:{" "}
+          To compare, dogear needs three entries with themes from the last 90 days and three older
+          ones. You still need{" "}
           {[need.recent && `${need.recent} recent`, need.earlier && `${need.earlier} older`]
             .filter(Boolean)
             .join(" and ")}
@@ -189,7 +189,8 @@ function Journal() {
         .map((t) => t.name);
       const r = await findThemes({ data: { text: entry.text, known } });
       if (!r.ok) say(r.error);
-      else if (!r.themes.length) say("No clear theme in this one. You can add your own.");
+      else if (!r.themes.length)
+        say("Dogear couldn't find a clear theme in this one. You can add your own.");
       else
         change(entry.id, (e) => ({
           ...e,
@@ -245,7 +246,8 @@ function Journal() {
 
   async function importFile(f: File) {
     const incoming = fromFile(await f.text());
-    if (!incoming) return setStatus("That file isn't a dogear journal, so nothing was changed.");
+    if (!incoming)
+      return setStatus("That file isn't a dogear journal, so your entries are unchanged.");
     const before = latest.current.length;
     if (save(merge(latest.current, incoming))) {
       const added = latest.current.length - before;
@@ -276,9 +278,9 @@ function Journal() {
           <h1>See what you keep coming back to.</h1>
           <div className="f-do">
             <p className="f-lead">
-              Log what you read and what you write. Dogear finds the themes, then shows how they
-              change. Your journal stays in this browser. The AI reads an entry to find its themes,
-              and dogear doesn’t keep a copy.
+              Log what you read and what you write, and see how the themes change. Your journal is
+              saved in this browser. When you save an entry, an AI reads it to find the themes, and
+              dogear doesn’t keep a copy.
             </p>
             {!example && ready && !mine.length && !locked && (
               <button
@@ -295,7 +297,7 @@ function Journal() {
         {example && (
           <div className="f-pad f-sec">
             <div className="f-row j-example">
-              <p>This is an example with made-up entries. Nothing here is saved.</p>
+              <p>These entries are made up, and they won't be saved.</p>
               <button type="button" className="f-btn" onClick={() => setExample(null)}>
                 Start my own
               </button>
@@ -305,8 +307,8 @@ function Journal() {
         {locked && (
           <div className="f-pad f-sec">
             <p className="f-bad" role="alert">
-              Dogear found a saved journal it can't read. It has been left as it is, and new entries
-              are off so they don't replace it.
+              Dogear can't read the journal saved in this browser. You can't add entries for now,
+              because they would replace it.
             </p>
           </div>
         )}
@@ -400,7 +402,9 @@ function Journal() {
                   </div>
                   <div aria-live="polite" className="j-found">
                     {matches?.length === 0 && (
-                      <p className="f-small">Nothing found. You can type the author in yourself.</p>
+                      <p className="f-small">
+                        Open Library didn't find that title. You can type the author in yourself.
+                      </p>
                     )}
                     {matches?.map((b) => (
                       <button
@@ -450,8 +454,8 @@ function Journal() {
                   onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
                 />
                 <p id="text-help" className="f-small f-soft">
-                  Dogear can find themes once there are {MIN_TEXT} characters. You can also add
-                  themes yourself after saving.
+                  Dogear finds themes in entries of {MIN_TEXT} characters or more. You can add your
+                  own after saving.
                 </p>
               </div>
               <div className="f-row">
@@ -607,7 +611,7 @@ function Journal() {
                 }}
               />
               <p className="f-small f-soft">
-                Clearing your browser data deletes the journal, so export a copy now and then.
+                Clearing your browser data deletes your journal, so export a copy now and then.
               </p>
             </div>
           )}

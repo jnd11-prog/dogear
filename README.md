@@ -81,14 +81,14 @@ Open Library's subjects come from volunteers, so the search is only as good as t
 
 ## The journal
 
-`/journal` logs books you read and things you wrote. It answers three questions: which themes are growing or fading, what you write about but haven't read about, and which themes you tend to love in books.
+`/journal` logs books you read and things you wrote. It shows which themes are growing or fading, what you write about but haven't read about, and which themes you tend to love in books.
 
 1. An entry is saved in the browser first, so nothing is lost if the AI fails.
 2. A model names up to four themes and copies a phrase from the entry for each. `verifyQuote()` looks for that phrase word for word, and a theme without a real quote is thrown out.
 3. Theme names already in the journal go in the prompt, so "dad" doesn't start a second line beside "fathers". Readers can add or remove themes themselves.
 4. Everything after that is counting, with no AI (`src/lib/journal.ts`). A change is shown only with at least three entries on each side of the 90-day line and a shift of 25 points or more, and the counts are printed beside it.
 
-There is no account and no database. The journal lives in `localStorage`, with export and import as a JSON file. The server reads one entry at a time and doesn't store or log it. Looking up a title sends only that title to Open Library.
+The journal is saved in the browser's `localStorage`, without an account or a database. You can export and import it as a JSON file. The server reads one entry at a time and doesn't store or log it. Looking up a title sends only that title to Open Library.
 
 How well the model names themes hasn't been measured yet. The quote check proves the words are the reader's, not that the theme is the right one.
 
