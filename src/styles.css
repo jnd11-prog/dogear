@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./family.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -19,15 +20,7 @@
  */
 
 @theme inline {
-  --font-display: "Bowlby One", Impact, sans-serif;
-  --font-marker: "Permanent Marker", cursive;
-  --font-sans: "DM Mono", ui-monospace, monospace;
-  --color-rust: var(--rust);
-  --color-paper: var(--paper);
-  --color-lime: var(--lime);
-  --color-tarp: var(--tarp);
-  --color-kwek: var(--kwek);
-  --color-sign: var(--sign);
+  --font-sans: "Lexend", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -71,32 +64,26 @@
 }
 
 :root {
-  --radius: 0rem;
-  --background: oklch(0.96 0.02 95);
-  --paper: oklch(0.99 0.01 95);
-  --foreground: oklch(0.15 0.01 80);
-  --card: oklch(0.99 0.01 95);
-  --card-foreground: oklch(0.15 0.01 80);
-  --popover: oklch(0.99 0.01 95);
-  --popover-foreground: oklch(0.15 0.01 80);
-  --primary: oklch(0.15 0.01 80);
-  --primary-foreground: oklch(0.99 0.01 95);
-  --secondary: oklch(0.9 0.21 122);
-  --secondary-foreground: oklch(0.15 0.01 80);
-  --muted: oklch(0.92 0.02 95);
-  --muted-foreground: oklch(0.42 0.02 80);
-  --accent: oklch(0.7 0.2 45);
-  --accent-foreground: oklch(0.15 0.01 80);
-  --rust: oklch(0.52 0.21 27);
-  --lime: oklch(0.9 0.21 122);
-  --tarp: oklch(0.48 0.18 258);
-  --kwek: oklch(0.72 0.19 50);
-  --sign: oklch(0.52 0.21 27);
-  --destructive: oklch(0.52 0.21 27);
+  --radius: 1.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.275 0.071 262.6);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.275 0.071 262.6);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.275 0.071 262.6);
+  --primary: oklch(0.442 0.187 263.5);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.957 0.015 248);
+  --secondary-foreground: oklch(0.275 0.071 262.6);
+  --muted: oklch(0.957 0.015 248);
+  --muted-foreground: oklch(0.485 0.068 262.3);
+  --accent: oklch(0.957 0.015 248);
+  --accent-foreground: oklch(0.275 0.071 262.6);
+  --destructive: oklch(0.473 0.162 28.6);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.15 0.01 80);
-  --input: oklch(0.15 0.01 80);
-  --ring: oklch(0.48 0.18 258);
+  --border: oklch(0.684 0.069 255);
+  --input: oklch(0.684 0.069 255);
+  --ring: oklch(0.442 0.187 263.5);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -159,17 +146,138 @@
 }
 
 @layer base {
-  body { font-family: var(--font-sans); }
-  h1, h2, h3 { font-family: var(--font-display); }
+  body {
+    font-family: var(--font-sans);
+  }
+  @media (prefers-color-scheme: dark) {
+    body:has(.fam) {
+      background-color: oklch(0.221 0.048 263.6);
+    }
+  }
 }
 
-@utility font-marker { font-family: var(--font-marker); }
-@utility hard-shadow { box-shadow: 5px 5px 0 0 var(--foreground); }
-@utility hard-shadow-sm { box-shadow: 3px 3px 0 0 var(--foreground); }
-@utility press { &:active { transform: translate(3px,3px); box-shadow: none; } }
-@utility outline-text { -webkit-text-stroke: 2px var(--foreground); paint-order: stroke fill; }
-@utility zinc { background: repeating-linear-gradient(90deg, oklch(0.78 0.01 250) 0 14px, oklch(0.68 0.01 250) 14px 18px); }
-@keyframes wobble { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
-@utility wobble { animation: wobble 0.6s ease-in-out infinite; }
-@keyframes marquee { to { transform: translateX(-50%) } }
-@utility marquee { animation: marquee 22s linear infinite; }
+/* What only dogear has. The shared look is in family.css. */
+.fam {
+  .d-chat {
+    display: grid;
+    gap: 12px;
+    max-width: 640px;
+  }
+  .d-chat li {
+    justify-self: start;
+    max-width: 85%;
+    background: var(--panel);
+    border-radius: 24px;
+    padding: 12px 20px;
+  }
+  .d-chat li.d-you {
+    justify-self: end;
+    background: var(--go);
+    color: var(--goink);
+  }
+  .d-chat b {
+    display: block;
+    font-size: 14px;
+  }
+  .d-en {
+    display: block;
+    font-size: 14px;
+    line-height: 1.45;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--soft);
+  }
+  .d-you .d-en {
+    color: inherit;
+  }
+  .d-order {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px 56px;
+    align-items: start;
+  }
+  .d-modes {
+    display: grid;
+    gap: 8px;
+  }
+  .d-modes label {
+    display: block;
+    padding: 12px 24px;
+    border-radius: 24px;
+  }
+  .d-modes label > * {
+    display: block;
+  }
+  .d-modes label:has(:checked) .d-en {
+    color: inherit;
+  }
+  .d-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 32px 24px;
+  }
+  .d-book {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 8px 20px;
+    align-content: start;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
+  .d-book > div:last-child {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .d-banned .d-cover,
+  .d-banned h3,
+  .d-banned p {
+    opacity: 0.55;
+  }
+  .d-cover {
+    width: 116px;
+    height: 160px;
+    padding: 26px 8px 12px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 14px;
+    line-height: 1.2;
+    color: oklch(1 0 0);
+    text-align: left;
+    overflow-wrap: break-word;
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+  }
+  .d-cover b {
+    font-weight: 600;
+  }
+  .d-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    min-height: 44px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .d-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .f-btn:disabled {
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--soft);
+    cursor: not-allowed;
+  }
+  @media (max-width: 760px) {
+    .d-order {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .d-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
