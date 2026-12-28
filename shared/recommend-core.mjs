@@ -112,12 +112,11 @@ export function checkOutput(raw, ids) {
 }
 
 export function gatewayConfig(env = process.env) {
-  const apiKey = env.DOGEAR_API_KEY ?? env.LOVABLE_API_KEY;
+  const apiKey = env.DOGEAR_API_KEY ?? env.AI_GATEWAY_API_KEY;
   return {
     apiKey,
-    baseURL: (env.DOGEAR_BASE_URL ?? "https://ai.gateway.lovable.dev/v1").replace(/\/$/, ""),
-    model: env.DOGEAR_MODEL ?? "openai/gpt-6-astra",
-    lovable: !env.DOGEAR_BASE_URL,
+    baseURL: (env.DOGEAR_BASE_URL ?? "https://ai-gateway.vercel.sh/v1").replace(/\/$/, ""),
+    model: env.DOGEAR_MODEL ?? "google/gemini-2.5-flash-lite",
   };
 }
 
@@ -128,7 +127,6 @@ export async function callModel({ text, mode, exclude = [] }, config, fetchImpl 
   const ids = shelf.map((b) => b.id);
   if (ids.length < 3) throw Object.assign(new Error("Too many exclusions — leave at least three books."), { statusCode: 400 });
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}` };
-  if (config.lovable) headers["Lovable-API-Key"] = config.apiKey;
   const started = Date.now();
   const res = await fetchImpl(`${config.baseURL}/chat/completions`, {
     method: "POST",

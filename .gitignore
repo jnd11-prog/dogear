@@ -34,3 +34,8 @@ dist-ssr
 # Lambda bundle and dry-run eval output
 aws/.build/
 eval/results/dry-run-*/
+
+# Secrets and Vercel
+.env
+.env.*
+.vercel

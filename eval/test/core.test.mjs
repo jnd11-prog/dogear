@@ -64,10 +64,10 @@ test("callModel sends a strict JSON schema and returns latency", async () => {
     sent = { url, init };
     return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "{}" } }] }) };
   };
-  const out = await callModel({ text: longText, mode: "mirror" }, { apiKey: "k", baseURL: "https://x/v1", model: "m", lovable: true }, fakeFetch);
+  const out = await callModel({ text: longText, mode: "mirror" }, { apiKey: "k", baseURL: "https://x/v1", model: "m" }, fakeFetch);
   const body = JSON.parse(sent.init.body);
   assert.equal(sent.url, "https://x/v1/chat/completions");
-  assert.equal(sent.init.headers["Lovable-API-Key"], "k");
+  assert.equal(sent.init.headers.Authorization, "Bearer k");
   assert.equal(body.response_format.json_schema.strict, true);
   assert.equal(out.ids.length, 20);
   assert.ok(out.latencyMs >= 0);

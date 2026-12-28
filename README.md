@@ -16,7 +16,7 @@ The app is intentionally privacy-first: it does not persist user writing, and th
 - Save books locally in the browser
 - Filter the shelf by genre
 - Hand-picked reading list curated in `src/lib/books.ts`
-- AI-powered recommendations powered by the Lovable AI Gateway
+- AI-powered recommendations through Vercel AI Gateway
 
 ## Why dogear
 
@@ -31,7 +31,8 @@ The experience is built around the idea that the best book recommendation often 
 - Vite
 - TanStack Start / React Router
 - Tailwind CSS
-- Lovable AI Gateway via `@ai-sdk/openai`
+- Vercel AI Gateway via the AI SDK (`ai`)
+- Hosted on Vercel, built with Nitro
 - Vitest for tests
 - Node test runner for the eval harness and AWS handler
 - AWS SAM, Lambda, API Gateway, DynamoDB, SSM Parameter Store
@@ -74,7 +75,7 @@ The experience is built around the idea that the best book recommendation often 
 1. The user pastes a writing sample in the app.
 2. The frontend calls the recommendation function.
 3. The server loads the curated shelf from `src/lib/books.ts`.
-4. The app sends the sample to the Lovable AI Gateway.
+4. The app sends the sample to a model through Vercel AI Gateway.
 5. The model returns:
    - a short reading of the voice
    - 3-5 themes detected in the writing
@@ -122,13 +123,20 @@ npm run lint
 
 ## Environment variables
 
-Recommendations need a Lovable API key. This key is a secret, so pass it on the command line and never save it in `.env`:
+| Name | Needed | What it does |
+|---|---|---|
+| `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
+| `DOGEAR_MODEL` | No | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
+
+The key is a secret, so pass it on the command line. `.env` files are ignored by git.
 
 ```bash
-LOVABLE_API_KEY=your_key npm run dev
+AI_GATEWAY_API_KEY=your_key npm run dev
 ```
 
-`.env` is committed on purpose. Lovable [reads it from the repository](https://docs.lovable.dev/features/secrets) to build previews and the published site. It holds only the Supabase project ID, URL and publishable key, which are [designed to be public](https://supabase.com/docs/guides/getting-started/api-keys) and end up in the browser bundle anyway. The app has no database tables. If one is added, turn on Row Level Security for it first, because that is what protects the data.
+## Deploying
+
+[Import the repository on Vercel](https://vercel.com/new/import?s=https://github.com/sotextual/dogear) and press Deploy. No settings are needed: Vercel detects TanStack Start, and Nitro builds the page and the recommendation function. Every push to `main` then updates the site, and every pull request gets its own preview.
 
 ## Evaluation
 
@@ -139,8 +147,8 @@ LOVABLE_API_KEY=your_key npm run dev
 - **Optional LLM-as-judge** relevance scores (1–5), plus a `human-rating.csv` so a person can grade the same picks.
 
 ```bash
-LOVABLE_API_KEY=your_key npm run eval          # 50 samples, mirror mode
-LOVABLE_API_KEY=your_key npm run eval:all      # all 3 modes + LLM judge (≈300 calls)
+AI_GATEWAY_API_KEY=your_key npm run eval          # 50 samples, mirror mode
+AI_GATEWAY_API_KEY=your_key npm run eval:all      # all 3 modes + LLM judge (≈300 calls)
 node eval/run.mjs --dry-run                    # offline pipeline check, no API calls
 npm run eval:baselines                         # both baselines, offline (add -- --misses to list misses)
 ```
@@ -168,7 +176,7 @@ What this doesn't show:
 
 - **Only the summary report was kept.** The per-sample log (`results.jsonl`) was not saved, so individual picks can't be checked. The report was recovered from the output of the session that ran it.
 - **The keyword baseline was added a day after the run**, so it isn't in the report. It uses the same 45 samples and no model, and both baselines can be reproduced offline with `npm run eval:baselines`.
-- **The app uses a different model.** The run used the same prompt and shelf as the app, but the app calls `openai/gpt-6-astra`, which hasn't been measured yet.
+- **The app uses a different model.** The run used the same prompt and shelf as the app, but the app calls `google/gemini-2.5-flash-lite`, which hasn't been measured yet.
 - **It is a small test.** It was run once, and sharing a theme label is only a stand-in for a good recommendation. Five injection attempts are a basic check, not proof of security.
 
 Commit the whole results folder of the next live run, so each pick can be checked.
