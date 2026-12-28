@@ -194,9 +194,7 @@ function Index() {
         <section className="f-pad f-sec d-found" id="reading">
           <div aria-live="polite">
             {close && !close.result && (
-              <p className="f-lead">
-                reading it closely, pencil out. this takes a few moments.
-              </p>
+              <p className="f-lead">reading it closely, pencil out. this takes a few moments.</p>
             )}
             {close?.result && !close.result.ok && <p className="f-bad">{close.result.error}</p>}
           </div>
