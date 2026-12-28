@@ -120,7 +120,7 @@ function Index() {
             void submit();
           }}
         >
-          <div className="d-sheet">
+          <div className="d-sheet b-paper">
             <h1>Paste your writing. Get three books off the shelf.</h1>
             <div className="d-write">
               <label htmlFor="sample">Your writing: notes app, drafts, unsent texts</label>
@@ -202,7 +202,7 @@ function Index() {
                   <div className="b-bay">
                     <Cover book={b} large />
                   </div>
-                  <div className="b-card">
+                  <div className="b-card b-paper">
                     <div>
                       <h3>{b.title}</h3>
                       <p className="f-small f-soft">

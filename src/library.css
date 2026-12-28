@@ -1,5 +1,18 @@
 /* The bookcase. bay.webp is one shelf drawn by code: a back panel, then the board the books stand on. */
 .fam {
+  /* Paper stays paper in dark mode. */
+  .b-paper {
+    color-scheme: light;
+    --ground: #fbf7ec;
+    --panel: #e9f2fb;
+    --ink: #14264a;
+    --soft: #4a5f86;
+    --line: #7d9cc4;
+    --go: #1746b8;
+    --goink: #ffffff;
+    background: var(--ground);
+    color: var(--ink);
+  }
   .b-wood,
   .b-shelf,
   .b-bay {
