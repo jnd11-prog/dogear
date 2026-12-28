@@ -3,7 +3,7 @@
 // They go into every prompt, and tells() then checks the answer: a line that still
 // breaks them is sent back once to be rewritten.
 
-export const PLAIN_WRITING = `How to write: plain English, casual and lowercase, the way one reader tells a friend about a book. Name the exact detail in the writing you mean, then say what happens in the book. State the point directly. Don't write "not just X but Y", don't end on a moral or a summary, don't list three things for rhythm, don't use dashes to join clauses, and don't tack on a phrase like ", reflecting your..." or ", capturing the...". Use is, are and has instead of "serves as" or "stands as". Skip praise and stock words such as profound, poignant, luminous, resonate, tapestry, testament, delve, journey, nuanced, beautifully and deeply. No slang overload, no emoji.`;
+export const PLAIN_WRITING = `How to write: plain English, casual and lowercase, the way one reader tells a friend about a book. Name the exact detail in the writing you mean, then say what happens in the book. State the point directly. Don't write "not just X but Y", don't end on a moral or a summary, don't list three things for rhythm, don't use dashes to join clauses, and don't tack on a phrase like ", reflecting your..." or ", capturing the...". Use is, are and has instead of "serves as" or "stands as". Skip praise and stock words such as profound, poignant, luminous, resonate, tapestry, testament, delve, journey, nuanced, beautifully and deeply. Go easy on slang and leave out emoji. Never start a sentence with the word "no".`;
 
 // Any one of these is a tell by itself.
 const STRONG = [
@@ -11,6 +11,7 @@ const STRONG = [
   ["not X but Y", /\bnot (?:just|only|merely|simply)\b|\bless about\b.*\bmore about\b|\b(?:isn|wasn|aren)['’]t (?:just|only|merely|simply|about)\b/i],
   ["-ing tail", /,\s(?:\w+ly )?(?:highlighting|underscoring|reflecting|symbolizing|showcasing|capturing|echoing|mirroring|evoking|reminding|revealing|illuminating)\b/i],
   ["deep saying", /\bat (?:its|the) (?:core|heart)\b|\bwhat (?:really|truly) matters\b|\ba testament to\b|\bthe human (?:condition|experience)\b|\bin the end\b|\bultimately\b/i],
+  ["starts with no", /(?:^|[.!?]\s+)no\b/i],
   ["avoids is", /\b(?:serves|stands|acts) as\b|\bboasts\b/i],
 ];
 // One of these proves nothing. Two in the same line do.
