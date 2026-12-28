@@ -12,7 +12,7 @@ export function sentences(text) {
 
 // Words too common to say anything when they repeat.
 const COMMON = new Set(
-  "a about after again all also am an and any are aren't as at back be because been before being but by came can can't come could couldn't did didn't do does doesn't doing don't down each even ever every for from get gets getting go goes going gone got had has have haven't having he he's her here him his how i i'd i'll i'm i've if in into is isn't it it's its just know like made make me might mine more most much my never no not now of off oh ok on one only or other our out over own really said same say see she she's should so some something still such than that that's the their them then there there's these they they're thing things think this those though through to told too two up us very was wasn't we we're went were weren't what when where which while who why will with won't would wouldn't yeah yes yet you you're your".split(
+  "a about after all also am an and any are aren't as at back be because been before being but by came can can't come could couldn't did didn't do does doesn't doing don't down each ever every for from get gets getting go goes going gone got had has have haven't having he he's her here him his how i i'd i'll i'm i've if in into is isn't it it's its just know like made make me might mine more most much my no not now of off on one or other our out over own same see she she's should so some something such than that that's the their them then there there's these they they're thing things think this those though through to told too two up us very was wasn't we we're went were weren't what when where which while who why will with won't would wouldn't yes yet you you're your".split(
     " ",
   ),
 );
@@ -28,7 +28,7 @@ const plain = (word) =>
 export function measure(text) {
   const list = (text.match(WORD) ?? []).map(plain);
   const counts = new Map();
-  for (const w of list) if (w.length > 2 && !COMMON.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
+  for (const w of list) if (w.length > 1 && !COMMON.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
   const each = sentences(text).map(([a, b]) => (text.slice(a, b).match(WORD) ?? []).length);
   return {
     words: list.length,

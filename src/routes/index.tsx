@@ -130,6 +130,21 @@ function Index() {
             void submit();
           }}
         >
+          <fieldset className="d-tabs">
+            <legend className="sr-only">Pick a mode</legend>
+            {MODES.map((m) => (
+              <label key={m.id} title={m.hint}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m.id}
+                  checked={mode === m.id}
+                  onChange={() => setMode(m.id)}
+                />
+                {m.label}
+              </label>
+            ))}
+          </fieldset>
           <div className="d-sheet b-paper">
             <h1>Paste your writing. Get three books off the shelf.</h1>
             <div className="d-write">
@@ -161,21 +176,6 @@ function Index() {
               libraries, then forgets it.
             </p>
           </div>
-          <fieldset className="d-tabs">
-            <legend className="sr-only">Pick a mode</legend>
-            {MODES.map((m) => (
-              <label key={m.id} title={m.hint}>
-                <input
-                  type="radio"
-                  name="mode"
-                  value={m.id}
-                  checked={mode === m.id}
-                  onChange={() => setMode(m.id)}
-                />
-                {m.label}
-              </label>
-            ))}
-          </fieldset>
           <div className="d-case">
             {FRONT_SHELVES.map((s) => (
               <Shelf key={s.name} name={s.name}>
@@ -201,14 +201,13 @@ function Index() {
           <div aria-live="polite">
             {loading && !result && <p className="f-lead">searching the open shelves for books.</p>}
             {result && !result.ok && <p className="f-bad">{result.error}</p>}
-            {books && (
-              <div className="f-ans">
-                <h2>“{books.voice}”</h2>
-              </div>
-            )}
           </div>
           {books && (
             <div className="d-grid">
+              <div>
+                <h2>Three books that sit near it</h2>
+                <p>{books.voice}</p>
+              </div>
               {books.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
                   <div className="b-bay">

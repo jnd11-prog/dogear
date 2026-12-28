@@ -74,7 +74,7 @@ test("measure counts words and skips the common ones", () => {
 });
 
 test("a writer who may be in danger gets no annotations", async () => {
-  const answer = { care: true, themes, patterns: [p(["kept"])], claim: "", other: "", question: "" };
+  const answer = { care: true, themes, patterns: [p(["kept"])], headline: "", thesis: "", other: "", question: "" };
   assert.deepEqual(await closeRead(text, { ask: async () => answer }), { care: true });
   assert.equal(await closeRead(text, { ask: async () => ({}) }), null);
 });

@@ -7,7 +7,8 @@ export type Reading = {
   care: false;
   patterns: Pattern[];
   themes: Code[];
-  claim: string;
+  headline: string;
+  thesis: string;
   other: string;
   question: string;
   measure: Measure;

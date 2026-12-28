@@ -60,13 +60,17 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
   });
 
   return (
-    <div className="c-read b-paper">
-      <h2>Your writing, read closely</h2>
-      <p className="f-small f-soft">
-        This is your text exactly as you pasted it. Each number matches a note, and the color shows
-        the theme it was coded as.
+    <article className="c-read b-paper">
+      <p className="c-kicker">Your writing, read closely</p>
+      <h2>{reading.headline}</h2>
+      <p className="c-lede">{reading.thesis}</p>
+
+      <h3>The text</h3>
+      <p className="c-aside">
+        This is what you pasted, unchanged. Each number leads to a note below, and the color shows
+        the theme.
       </p>
-      <fieldset className="f-choice c-layers">
+      <fieldset className="c-layers">
         <legend className="sr-only">Also mark</legend>
         <label>
           <input
@@ -74,7 +78,9 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
             checked={show.pauses}
             onChange={(e) => setShow((s) => ({ ...s, pauses: e.target.checked }))}
           />
-          <span className="c-pause">—</span> pauses ({m.pauses})
+          <span>
+            <span className="c-pause">—</span> pauses ({m.pauses})
+          </span>
         </label>
         <label>
           <input
@@ -82,118 +88,94 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
             checked={show.repeats}
             onChange={(e) => setShow((s) => ({ ...s, repeats: e.target.checked }))}
           />
-          <span className="c-again">words</span> you repeat ({m.repeated.length})
+          <span>
+            <span className="c-again">words</span> you repeat ({m.repeated.length})
+          </span>
         </label>
       </fieldset>
-      <div className="c-page">
-        <p className="c-text">
-          {pieces.map((x) => (
-            <Fragment key={x.from}>
-              {raw(x.after, x.from)}
-              <mark
-                className={`${color(patterns[x.i]!.theme)} ${active === x.i ? "c-on" : ""}`}
-                {...hover(x.i)}
-              >
-                {raw(x.from, x.to)}
-                <a
-                  href={`#note-${x.i + 1}`}
-                  aria-label={`Note ${x.i + 1}`}
-                  onFocus={() => setActive(x.i)}
-                  onBlur={() => setActive(null)}
-                >
-                  {x.i + 1}
-                </a>
-              </mark>
-            </Fragment>
-          ))}
-          {raw(pieces.at(-1)?.to ?? 0, text.length)}
-        </p>
-        <ol className="c-notes">
-          {patterns.map((p, i) => (
-            <li
-              key={i}
-              id={`note-${i + 1}`}
-              className={`${color(p.theme)} ${active === i ? "c-on" : ""}`}
-              {...hover(i)}
+      <p className="c-text">
+        {pieces.map((x) => (
+          <Fragment key={x.from}>
+            {raw(x.after, x.from)}
+            <mark
+              className={`${color(patterns[x.i]!.theme)} ${active === x.i ? "c-on" : ""}`}
+              {...hover(x.i)}
             >
-              <h3>
-                {i + 1}. {p.device}
-                <span>{p.theme}</span>
-              </h3>
-              <p>{p.note}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
+              {raw(x.from, x.to)}
+              <a
+                href={`#note-${x.i + 1}`}
+                aria-label={`Note ${x.i + 1}`}
+                onFocus={() => setActive(x.i)}
+                onBlur={() => setActive(null)}
+              >
+                {x.i + 1}
+              </a>
+            </mark>
+          </Fragment>
+        ))}
+        {raw(pieces.at(-1)?.to ?? 0, text.length)}
+      </p>
 
-      <h2>What it adds up to</h2>
-      <div className="c-argue">
-        <div>
-          <h3>One reading</h3>
-          <p>{reading.claim}</p>
-        </div>
-        {reading.other && (
-          <div>
-            <h3>Another way to read it</h3>
-            <p>{reading.other}</p>
-          </div>
-        )}
-        {reading.question && (
-          <div>
-            <h3>What it leaves open</h3>
-            <p>{reading.question}</p>
-          </div>
-        )}
-      </div>
+      <h3>The evidence</h3>
+      <ol className="c-notes">
+        {patterns.map((p, i) => (
+          <li key={i} id={`note-${i + 1}`} {...hover(i)}>
+            <p className="c-quotes">
+              <b>{i + 1}</b>
+              {p.marks.map(([from, to]) => (
+                <q key={from} className={color(p.theme)}>
+                  {text.slice(from, to)}
+                </q>
+              ))}
+            </p>
+            <p>{p.note}</p>
+            <p className="c-aside">
+              {p.device}, counted as {p.theme}
+            </p>
+          </li>
+        ))}
+      </ol>
 
-      <h2>The themes, counted</h2>
-      <div className="f-tw">
-        <table className="c-codes">
-          <thead>
-            <tr>
-              <th scope="col">Theme</th>
-              <th scope="col">What counts as it</th>
-              <th scope="col">Passages</th>
-              <th scope="col">Sentences it touches</th>
-            </tr>
-          </thead>
-          <tbody>
-            {themes.map((t) => (
-              <tr key={t.name}>
-                <th scope="row">
-                  <i className={`c-swatch ${color(t.name)}`} aria-hidden="true" />
-                  {t.name}
-                </th>
-                <td>{t.means}</td>
-                <td aria-label={passages(t.passages)}>
-                  <span className="c-count">
-                    <i
-                      className={color(t.name)}
-                      style={{ width: `${(t.passages / most) * 96}px` }}
-                    />
-                    {t.passages}
-                  </span>
-                </td>
-                <td>
-                  {t.sentences} of {m.sentences} (
-                  {Math.round((t.sentences / Math.max(1, m.sentences)) * 100)}%)
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="f-small">
-        {m.words} words in {m.sentences} {m.sentences === 1 ? "sentence" : "sentences"}
-        {m.sentences > 1 && `, the shortest ${m.shortest} words and the longest ${m.longest}`}.
+      {reading.other && (
+        <>
+          <h3>The case against this reading</h3>
+          <p>{reading.other}</p>
+        </>
+      )}
+      {reading.question && (
+        <>
+          <h3>What the piece leaves unanswered</h3>
+          <p>{reading.question}</p>
+        </>
+      )}
+
+      <h3>The themes, counted</h3>
+      <ul className="c-codes">
+        {themes.map((t) => (
+          <li key={t.name} className={color(t.name)}>
+            <h4>{t.name}</h4>
+            <p>{t.means}</p>
+            <p className="c-aside">
+              <i style={{ width: `${(t.passages / most) * 40}%` }} aria-hidden="true" />
+              {passages(t.passages)}, in {t.sentences} of {m.sentences}{" "}
+              {m.sentences === 1 ? "sentence" : "sentences"}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="c-aside">
+        The piece has {m.words} words in {m.sentences}{" "}
+        {m.sentences === 1 ? "sentence" : "sentences"}
+        {m.sentences > 1 && `. The shortest is ${m.shortest} words and the longest is ${m.longest}`}
+        .
         {m.repeated.length > 0 &&
-          ` Words you repeat: ${m.repeated.map((r) => `${r.word} (${r.count})`).join(", ")}.`}
+          ` Words that come back: ${m.repeated.map((r) => `${r.word} (${r.count})`).join(", ")}.`}
       </p>
-      <p className="f-small f-soft">
-        An AI chose the passages and themes, so treat this as one reader’s opinion. dogear checks
-        that every highlight is really in your text and does the counting itself.
+      <p className="c-aside">
+        An AI wrote this reading and chose the themes, so argue with it. dogear checks that every
+        highlight is really in your text and does the counting itself.
       </p>
-    </div>
+    </article>
   );
 }
 
