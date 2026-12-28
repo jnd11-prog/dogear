@@ -7,4 +7,6 @@ export type Book = {
   subjects: string[];
   /** Free to read online */
   free: boolean;
+  /** Open Library cover id. Books saved before dogear had covers don't have the field. */
+  cover?: number | null;
 };

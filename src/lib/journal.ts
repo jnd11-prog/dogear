@@ -29,6 +29,8 @@ const entrySchema = z.object({
   text: z.string().max(6000),
   themes: z.array(themeSchema).max(12),
   feeling: z.enum(["loved", "fine", "no"]).nullable(),
+  /** Open Library cover id. Optional, so journals saved before covers still open. */
+  cover: z.number().int().positive().optional(),
 });
 
 export type Theme = z.infer<typeof themeSchema>;

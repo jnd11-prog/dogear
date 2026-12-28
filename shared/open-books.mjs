@@ -3,7 +3,7 @@
 // never the writing: cleanSubjects() is the gate they all pass through.
 
 const SEARCH_URL = "https://openlibrary.org/search.json";
-const FIELDS = "key,title,author_name,first_publish_year,subject,ebook_access";
+const FIELDS = "key,title,author_name,first_publish_year,subject,ebook_access,cover_i";
 const TIMEOUT_MS = 9000;
 export const MAX_SUBJECTS = 6;
 
@@ -57,6 +57,9 @@ async function search(q, limit, fields, fetchImpl) {
   return docs;
 }
 
+// Open Library uses -1 for "looked, found none".
+const coverId = (n) => (Number.isInteger(n) && n > 0 ? n : null);
+
 function toBook(doc, wanted) {
   const id = /^\/works\/(OL\d+W)$/.exec(doc?.key ?? "")?.[1];
   const author = doc?.author_name?.[0];
@@ -72,6 +75,7 @@ function toBook(doc, wanted) {
     year: doc.first_publish_year ?? null,
     subjects,
     free: doc.ebook_access === "public",
+    cover: coverId(doc.cover_i),
   };
 }
 
@@ -99,18 +103,21 @@ export async function findBooks(subjects, { exclude = [], fetchImpl = fetch } = 
   return words.length ? run(words) : books;
 }
 
-/** Open Library lists a translated book under its first title. Swap in the English one. */
+/** Open Library lists a translated book under its first title. Swap in the English one, and its cover. */
 export async function withEnglishTitles(books, { fetchImpl = fetch } = {}) {
   try {
     const keys = books.map((b) => `"/works/${b.id}"`).join(" OR ");
     const docs = await search(
       `key:(${keys}) AND language:eng`,
       books.length,
-      "key,title,editions,editions.title",
+      "key,title,editions,editions.title,editions.cover_i",
       fetchImpl,
     );
-    const titles = new Map(docs.map((d) => [d.key, d.editions?.docs?.[0]?.title]));
-    return books.map((b) => ({ ...b, title: titles.get(`/works/${b.id}`) ?? b.title }));
+    const editions = new Map(docs.map((d) => [d.key, d.editions?.docs?.[0]]));
+    return books.map((b) => {
+      const english = editions.get(`/works/${b.id}`);
+      return { ...b, title: english?.title ?? b.title, cover: coverId(english?.cover_i) ?? b.cover ?? null };
+    });
   } catch {
     return books;
   }

@@ -23,6 +23,9 @@
     gap: 8px;
   }
   .j-found > button {
+    display: flex;
+    align-items: center;
+    gap: 16px;
     text-align: left;
     font: inherit;
     color: var(--ink);
@@ -126,6 +129,18 @@
   }
   .j-list > li:target {
     border-top: 4px solid var(--go);
+  }
+  /* The cover stands beside the entry. */
+  .j-list > .j-book {
+    position: relative;
+    padding-left: 96px;
+    min-height: 156px;
+    align-content: start;
+  }
+  .j-book > .b-small {
+    position: absolute;
+    left: 0;
+    top: 24px;
   }
   .j-text {
     white-space: pre-wrap;
