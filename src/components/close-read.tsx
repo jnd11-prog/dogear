@@ -52,7 +52,7 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
       at = x.to;
       return { ...x, after };
     });
-  }, [patterns, text]);
+  }, [patterns]);
   const most = Math.max(...themes.map((t) => t.passages));
   const hover = (i: number) => ({
     onMouseEnter: () => setActive(i),

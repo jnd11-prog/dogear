@@ -1,10 +1,12 @@
-import { closeRead } from "../../shared/close-read.mjs";
+import { CLOSE_MODEL, closeRead } from "../../shared/close-read.mjs";
 import type { CloseReadResult } from "./close-read.functions";
-import { ask } from "./recommend.server";
+import { askWith } from "./recommend.server";
 
 export async function runCloseRead(text: string): Promise<CloseReadResult> {
   try {
-    const reading = await closeRead(text, { ask });
+    const reading = await closeRead(text, {
+      ask: askWith(process.env["DOGEAR_CLOSE_MODEL"] ?? CLOSE_MODEL),
+    });
     return reading
       ? { ok: true, reading }
       : { ok: false, error: "We couldn't find a pattern to mark. A longer piece might show one." };

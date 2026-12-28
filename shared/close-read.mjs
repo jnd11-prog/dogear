@@ -3,7 +3,7 @@
 // here, never by the model.
 import { PLAIN_WRITING, humanize } from "./plain-writing.mjs";
 import { findSpans } from "./quotes.mjs";
-import { measure, sentences } from "./text-marks.mjs";
+import { measure, pauses, sentences } from "./text-marks.mjs";
 import { cleanName } from "./themes.mjs";
 
 export const DEVICES = [
@@ -22,8 +22,22 @@ export const DEVICES = [
 export const MAX_PATTERNS = 9;
 export const MAX_THEMES = 5;
 const MAX_MARKS = 5; // passages one pattern can point at
+// The model that recommends books is too weak for this: it described dashes and ellipses that weren't there.
+export const CLOSE_MODEL = "anthropic/claude-haiku-5.5";
 
-export function readingInstructions() {
+/** What the punctuation really is, so a note can't describe a pause that isn't in the text. */
+const PUNCTUATION = [
+  ["dash", /[—–]|(?<=\s)--?(?=\s)|(?<=\w)--(?=\w)/g, /\bdash(?:es)?\b/i],
+  ["ellipsis", /\.{2,}|…/g, /\bellips[ei]s\b/i],
+  ["semicolon", /;/g, /\bsemicolons?\b/i],
+  ["line break", /\S[^\S\n]*\n\s*(?=\S)/g, /\bline breaks?\b/i],
+];
+const count = (text, re) => (text.match(re) ?? []).length;
+/** Names a kind of punctuation the note talks about and the text doesn't have. */
+const invents = (note, text) => PUNCTUATION.some(([, inText, inNote]) => inNote.test(note) && !count(text, inText));
+
+export function readingInstructions(text = "") {
+  const { repeated } = measure(text);
   return [
     "You are a careful close reader, the kind who fills the margins of a page with pencil notes. Read the user's writing and annotate it.",
     "",
@@ -33,6 +47,7 @@ export function readingInstructions() {
     `   - device: the technique, one of ${DEVICES.join(", ")}.`,
     `   - quotes: 1 to ${MAX_MARKS} short passages, each 2 to 14 words copied exactly from the writing. Give every passage where the pattern shows. For a word that repeats, give that single word. Don't use the same passage for two patterns.`,
     "   - what to look for first: a pause (a dash, an ellipsis, a line break, a sentence cut short) and what it holds back, quoting the words on both sides of it with the punctuation; one specific word, and what changes if a plainer word stood there; a word or shape that repeats, and whether it means the same thing each time. Mark each of these that the writing really has.",
+    `     Counted in this text: ${PUNCTUATION.map(([name, re]) => `${name} ${count(text, re)}`).join(", ")}. Words that repeat: ${repeated.map((r) => `${r.word} ${r.count}`).join(", ") || "none"}. Never describe punctuation or a repeat that isn't there.`,
     "   - note: 1 or 2 sentences. Say what the words do and what that suggests. Point at the wording itself: an odd verb, a list that stops short, a sentence that swerves, a thing that goes unsaid. Don't retell what happened, and don't name the device again.",
     "   - theme: the one code from your list that fits.",
     "3. claim: 2 or 3 sentences on what the patterns add up to, argued from them. Make a claim someone could disagree with.",
@@ -90,7 +105,7 @@ export function checkReading(raw, text) {
     const theme = cleanName(p?.theme);
     const note = line(p?.note, 600);
     const marks = [];
-    if (patterns.length < MAX_PATTERNS && note && DEVICES.includes(p.device) && themes.some((t) => t.name === theme)) {
+    if (patterns.length < MAX_PATTERNS && note && !invents(note, text) && DEVICES.includes(p.device) && themes.some((t) => t.name === theme)) {
       for (const q of Array.isArray(p.quotes) ? p.quotes : []) {
         // One word stands for every place it repeats. A phrase stands for itself.
         const single = typeof q === "string" && !/\s/.test(q.trim());
@@ -103,6 +118,9 @@ export function checkReading(raw, text) {
         }
       }
     }
+    // A pause has to have a stop in it, or right beside it.
+    const stops = p?.device === "pause" ? [...pauses(text), ...sentences(text).map(([, end]) => [end - 1, end])] : null;
+    if (stops && !marks.some(([a, b]) => stops.some(([c, d]) => c <= b + 1 && a <= d + 1))) marks.length = 0;
     if (marks.length) patterns.push({ device: p.device, note, theme, marks: marks.sort((a, b) => a[0] - b[0]) });
   }
   patterns.sort((a, b) => a.marks[0][0] - b.marks[0][0]);
@@ -130,7 +148,7 @@ export function checkReading(raw, text) {
 
 /** The whole reading. `care` means the writer may be in danger, so they get help instead of notes. */
 export async function closeRead(text, { ask }) {
-  const raw = await ask({ name: "close_reading", instructions: readingInstructions(), text, schema: READING_SCHEMA });
+  const raw = await ask({ name: "close_reading", instructions: readingInstructions(text), text, schema: READING_SCHEMA });
   if (raw?.care === true) return { care: true };
   const { dropped, ...reading } = checkReading(raw, text);
   if (!reading.patterns.length) return null;

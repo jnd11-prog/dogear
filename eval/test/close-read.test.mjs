@@ -91,3 +91,12 @@ test("a pause can be quoted with the words on both sides of it", () => {
   const t = "I sat sorting them — hardware stores, a diner";
   assert.deepEqual(findSpans(t, "sorting them - hardware stores"), [[6, 36]]);
 });
+
+test("a note about punctuation the text doesn't have is dropped, and so is a pause with no stop", () => {
+  const pause = (quotes, note) => p(quotes, { device: "pause", note });
+  const read = (...patterns) => said(checkReading({ themes, patterns }, text)).length;
+  assert.equal(read(pause(["nothing happened"], "the ellipsis trails off")), 0);
+  assert.equal(read(pause(["kept every"], "you stop here")), 0);
+  assert.equal(read(pause(["nothing happened"], "the sentence stops short")), 1);
+  assert.equal(read(pause(["nothing in the totals"], "a line break sits on both sides")), 1);
+});

@@ -135,6 +135,7 @@ npm run lint
 |---|---|---|
 | `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
 | `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
+| `DOGEAR_CLOSE_MODEL` | Optional | The model for the close reading. Defaults to `anthropic/claude-haiku-5.5`. |
 | `OPEN_LIBRARY_CONTACT` | Optional | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
 
 The key is a secret, so pass it on the command line. `.env` files are ignored by git.

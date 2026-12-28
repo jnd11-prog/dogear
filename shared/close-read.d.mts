@@ -15,11 +15,13 @@ export type Reading = {
   dropped: number;
 };
 
+/** Reads better than the default model and costs about the same. */
+export const CLOSE_MODEL: string;
 export const DEVICES: string[];
 export const MAX_PATTERNS: number;
 export const MAX_THEMES: number;
 export const READING_SCHEMA: Record<string, unknown>;
-export function readingInstructions(): string;
+export function readingInstructions(text?: string): string;
 export function checkReading(raw: unknown, text: string): Omit<Reading, "care" | "measure">;
 export function closeRead(
   text: string,
