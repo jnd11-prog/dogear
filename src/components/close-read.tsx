@@ -8,9 +8,9 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** Opens on the best finding, then walks through the reader's own text one highlight at a time. */
 export function CloseRead({ text, reading }: { text: string; reading: Reading }) {
   const { patterns, themes, measure: m } = reading;
-  const [at, setAt] = useState(reading.opens);
+  const [at, setAt] = useState(0);
   const [only, setOnly] = useState<string | null>(null);
-  const [show, setShow] = useState({ pauses: false, repeats: false });
+  const [show, setShow] = useState({ pauses: true, repeats: true });
   const page = useRef<HTMLParagraphElement>(null);
   const color = (theme: string) => `c-hue-${themes.findIndex((t) => t.name === theme) + 1}`;
   const best = patterns[reading.opens]!;

@@ -55,6 +55,9 @@
   .c-small:first-child {
     margin-bottom: 14px;
   }
+  .c-rule + p:not(.c-small) {
+    margin-top: 10px;
+  }
   .c-rule + .c-small {
     margin-top: 6px;
   }
