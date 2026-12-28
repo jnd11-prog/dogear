@@ -61,10 +61,20 @@
   .c-rule + .c-small {
     margin-top: 6px;
   }
-  .c-lede {
-    margin-top: 20px;
-    font-size: 22px;
-    line-height: 1.5;
+  /* The frame of the thesis is quiet, and what fills its blanks is not. */
+  .c-thesis {
+    margin-top: 24px;
+    font-size: 23px;
+    line-height: 1.6;
+    color: var(--soft);
+  }
+  .c-thesis span,
+  .c-thesis mark {
+    color: var(--ink);
+  }
+  .c-thesis mark {
+    --mark: #ffe07a;
+    font-weight: 700;
   }
   .c-read mark {
     color: inherit;
@@ -285,7 +295,7 @@
       padding: 36px 20px 32px;
       font-size: 18px;
     }
-    .c-lede {
+    .c-thesis {
       font-size: 20px;
     }
     .c-text {

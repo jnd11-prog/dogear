@@ -79,7 +79,14 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
     <article className="c-read b-paper">
       <p className="c-small">Your writing, read closely</p>
       <h2>{reading.headline}</h2>
-      <p className="c-lede">{reading.thesis}</p>
+      {reading.thesis && (
+        <p className="c-thesis">
+          Although someone might reasonably think <span>{reading.thesis.they}</span> about this
+          text, I say <mark>{reading.thesis.say}</mark> because{" "}
+          <span>{reading.thesis.because}</span>. This matters because{" "}
+          <span>{reading.thesis.matters}</span>.
+        </p>
+      )}
 
       <section className={`c-best ${color(best.theme)}`}>
         <p className="c-small">The line to look at twice</p>
@@ -230,12 +237,6 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
         ))}
       </ul>
 
-      {reading.other && (
-        <>
-          <h3 className="c-rule">You could argue the opposite</h3>
-          <p>{reading.other}</p>
-        </>
-      )}
       {reading.question && (
         <section className="c-ask">
           <p className="c-small">What the piece leaves unanswered</p>

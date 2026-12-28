@@ -74,7 +74,7 @@ test("measure counts words and skips the common ones", () => {
 });
 
 test("a writer who may be in danger gets no annotations", async () => {
-  const answer = { care: true, themes, patterns: [p(["kept"])], headline: "", thesis: "", other: "", question: "" };
+  const answer = { care: true, themes, patterns: [p(["kept"])], headline: "", thesis: {}, question: "" };
   assert.deepEqual(await closeRead(text, { ask: async () => answer }), { care: true });
   assert.equal(await closeRead(text, { ask: async () => ({}) }), null);
 });
@@ -114,4 +114,22 @@ test("a note that runs on is cut to three sentences", async () => {
   const answer = { care: false, themes, patterns: [p(["kept"], { point: "It stays", note })], opens: 1 };
   const r = await closeRead(text, { ask: async ({ name }) => (name === "close_reading" ? answer : {}) });
   assert.equal(r.patterns[0].note, "One here. Two here. Three here.");
+});
+
+test("the thesis blanks fit the sentence around them, and a missing blank drops the thesis", () => {
+  const thesis = {
+    they: "That it is a list.",
+    say: "I say that the list is an elegy",
+    because: "because \"kept\" comes back",
+    matters: "This matters because it moves the grief into the order.",
+  };
+  const read = (t) => checkReading({ themes, patterns: [p(["kept"])], thesis: t }, text).thesis;
+  assert.deepEqual(read(thesis), {
+    they: "that it is a list",
+    say: "that the list is an elegy",
+    because: "\"kept\" comes back",
+    matters: "it moves the grief into the order",
+  });
+  assert.equal(read({ ...thesis, matters: "" }), null);
+  assert.equal(read("a plain string"), null);
 });
