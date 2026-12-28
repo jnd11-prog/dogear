@@ -253,6 +253,8 @@
     font-weight: 600;
   }
   .d-link {
+    display: inline-flex;
+    align-items: center;
     background: none;
     border: 0;
     padding: 0;

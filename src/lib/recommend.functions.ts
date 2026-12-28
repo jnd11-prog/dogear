@@ -1,14 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { Book } from "../../shared/open-books.mjs";
+
+export type { Book };
 
 const Input = z.object({
   text: z.string().trim().min(40, "Write at least a few sentences.").max(6000),
   mode: z.enum(["mirror", "challenge", "surprise"]),
-  exclude: z.array(z.string()).max(20).default([]),
+  exclude: z.array(z.string()).max(100).default([]),
 });
 
 export type RecommendResult =
-  | { ok: true; themes: string[]; voice: string; picks: { id: string; why: string }[] }
+  | { ok: true; themes: string[]; voice: string; picks: { book: Book; why: string }[] }
   | { ok: false; error: string };
 
 export const recommendBooks = createServerFn({ method: "POST" })

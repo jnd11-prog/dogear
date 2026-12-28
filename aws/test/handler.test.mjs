@@ -3,13 +3,16 @@ import assert from "node:assert/strict";
 import { allowedOrigin, clientKey, createHandler, dynamoLimiter } from "../handler.mjs";
 
 const text = "My dad's reading glasses are still on the kitchen windowsill and nobody moves them.";
-const goodModel = async () => ({
-  ok: true,
-  status: 200,
-  json: async () => ({
-    choices: [{ message: { content: JSON.stringify({ themes: ["grief"], voice: "quiet", picks: [{ id: "gilead", why: "a" }, { id: "h-is-for-hawk", why: "b" }, { id: "year-magical", why: "c" }] }) } }],
-  }),
-});
+// Plays both services: Open Library for searches, the model for everything else.
+const docs = [1, 2, 3, 4].map((n) => ({ key: `/works/OL${n}W`, title: `Book ${n}`, author_name: ["Someone"], subject: ["Grief"] }));
+const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+const fake = (ids) => async (url, init) => {
+  if (String(url).startsWith("https://openlibrary.org/")) return ok({ docs });
+  const { name } = JSON.parse(init.body).response_format.json_schema;
+  const answer = name === "reading" ? { themes: ["grief"], voice: "quiet", subjects: ["grief"] } : { picks: ids.map((id) => ({ id, why: "a" })) };
+  return ok({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+};
+const goodModel = fake(["OL1W", "OL2W", "OL3W"]);
 const allow = async () => ({ allowed: true, retryAfter: 0 });
 const event = (body, extra = {}) => ({
   body: JSON.stringify(body),
@@ -20,13 +23,13 @@ const event = (body, extra = {}) => ({
 const env = { ALLOWED_ORIGINS: "https://dogear.example", RATE_LIMIT_SALT: "s" };
 const quiet = { error() {} };
 
-test("returns three on-shelf picks with CORS for an allowed origin", async () => {
+test("returns three found books with CORS for an allowed origin", async () => {
   const h = createHandler({ limiter: allow, getApiKey: async () => "k", fetchImpl: goodModel, env, log: quiet });
   const res = await h(event({ text, mode: "mirror" }));
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["Access-Control-Allow-Origin"], "https://dogear.example");
   const body = JSON.parse(res.body);
-  assert.deepEqual(body.picks.map((p) => p.id), ["gilead", "h-is-for-hawk", "year-magical"]);
+  assert.deepEqual(body.picks.map((p) => p.book.title), ["Book 1", "Book 2", "Book 3"]);
 });
 
 test("rejects invalid input before spending a rate-limit slot or an API call", async () => {
@@ -60,15 +63,23 @@ test("maps provider failures and never logs the writing sample", async () => {
   assert.ok(logged.length === 1 && !logged[0].includes("reading glasses"));
 });
 
-test("model output with an off-shelf title is filtered out", async () => {
-  const sneaky = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ choices: [{ message: { content: JSON.stringify({ themes: [], voice: "v", picks: [{ id: "dune", why: "" }, { id: "gilead", why: "" }] }) } }] }),
-  });
-  const h = createHandler({ limiter: allow, getApiKey: async () => "k", fetchImpl: sneaky, env, log: quiet });
+test("a book the search didn't find is filtered out", async () => {
+  const h = createHandler({ limiter: allow, getApiKey: async () => "k", fetchImpl: fake(["OL999W", "OL1W"]), env, log: quiet });
   const body = JSON.parse((await h(event({ text }))).body);
-  assert.deepEqual(body.picks.map((p) => p.id), ["gilead"]);
+  assert.deepEqual(body.picks.map((p) => p.book.id), ["OL1W"]);
+});
+
+test("says so when the book catalog is down", async () => {
+  const h = createHandler({
+    limiter: allow,
+    getApiKey: async () => "k",
+    fetchImpl: async (url, init) => (String(url).startsWith("https://openlibrary.org/") ? { ok: false, status: 500 } : goodModel(url, init)),
+    env,
+    log: quiet,
+  });
+  const res = await h(event({ text }));
+  assert.equal(res.statusCode, 503);
+  assert.match(JSON.parse(res.body).error, /catalog/);
 });
 
 test("CORS preflight and origin allow-list", async () => {

@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FamilyFooter, FamilyHeader, FamilyPhoto } from "@/components/family";
-import { BOOKS, bookById, type Book } from "@/lib/books";
-import { recommendBooks, type RecommendResult } from "@/lib/recommend.functions";
+import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -11,7 +10,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Paste a writing sample. AI picks three books from a hand-curated shelf and tells you why.",
+          "Paste a writing sample. AI searches open book databases, picks three books and tells you why.",
       },
       { property: "og:title", content: "dogear — a reading room that starts with your writing" },
       {
@@ -29,60 +28,28 @@ const SAMPLE =
   "My father kept every receipt in a shoebox under the stairs. After he died I sat on the cold floor sorting them — hardware stores, a diner I never knew he went to, a florist in March of a year my mother says nothing happened. I keep thinking there is a sentence hidden in the totals.";
 
 const MODES = [
-  {
-    id: "mirror",
-    label: "mirror me",
-    sauce: "sweet sauce",
-    hint: "books na kamukha mo",
-    en: "books that look like you",
-  },
-  {
-    id: "challenge",
-    label: "challenge me",
-    sauce: "spicy",
-    hint: "same hugot, ibang angle",
-    en: "same deep feeling, different angle",
-  },
-  {
-    id: "surprise",
-    label: "surprise me",
-    sauce: "mystery suka",
-    hint: "trust the process",
-    en: "no notes, just vibes",
-  },
+  { id: "mirror", label: "mirror me", hint: "books that sound like you" },
+  { id: "challenge", label: "challenge me", hint: "same feeling, different angle" },
+  { id: "surprise", label: "surprise me", hint: "one close match, two you won’t expect" },
 ] as const;
 
-const GENRES = ["All", "Literary", "Speculative", "Nonfiction", "Poetry", "Classic"] as const;
-
-function Heading({ title, en, id }: { title: string; en: string; id?: string }) {
-  return (
-    <h2 id={id}>
-      {title} <span className="d-en">{en}</span>
-    </h2>
-  );
-}
-
 const CHAT = [
-  { who: "kuya 🍢", text: "uy anak. ano gusto mo?", en: "hey kid. what do you want?" },
-  { who: "you", text: "idk i just finished a book and now no book will compare", en: "" },
-  {
-    who: "kuya 🍢",
-    text: "ay. hindi kita i-a-algorithm. ipakita mo lang sinusulat mo.",
-    en: "oh. i won't algorithm you. just show me what you write.",
-  },
-  { who: "you", text: "like my notes app?? the 2am ones??", en: "" },
-  {
-    who: "kuya 🍢",
-    text: "lalo na yung 2am. tapos tutusukin ko ng 3 libro para sa'yo.",
-    en: "especially the 2am ones. then i'll skewer 3 books for you.",
-  },
-  { who: "you", text: "ok", en: "" },
+  { who: "the cart", text: "hey. what are you after?" },
+  { who: "you", text: "idk i just finished a book and now nothing compares" },
+  { who: "the cart", text: "i don’t do bestseller lists. show me something you wrote." },
+  { who: "you", text: "like my notes app?? the 2am ones??" },
+  { who: "the cart", text: "especially the 2am ones. i’ll skewer three books for you." },
+  { who: "you", text: "ok" },
 ];
+
+const workUrl = (b: Book) => `https://openlibrary.org/works/${b.id}`;
+// Any steady number works. It only has to give a book the same color every time.
+const hue = (id: string) => (Number(id.replace(/\D/g, "")) * 137) % 360;
 
 // Our own cloth covers, not the real ones. White text stays readable on every hue at this lightness.
 function Cover({ book }: { book: Book }) {
   return (
-    <div className="d-cover" style={{ background: `oklch(0.47 0.12 ${book.hue})` }}>
+    <div className="d-cover" style={{ background: `oklch(0.47 0.12 ${hue(book.id)})` }}>
       <b>{book.title}</b>
       <span>{book.author}</span>
     </div>
@@ -93,25 +60,27 @@ function Index() {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("mirror");
   const [exclude, setExclude] = useState<string[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [genre, setGenre] = useState<(typeof GENRES)[number]>("All");
+  const [saved, setSaved] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RecommendResult | null>(null);
 
   useEffect(() => {
     try {
-      setSaved(JSON.parse(localStorage.getItem("dogear-saved") || "[]"));
+      const kept: unknown = JSON.parse(localStorage.getItem("dogear-saved") || "[]");
+      // The first version of dogear saved ids from its own list. Those books are gone.
+      if (Array.isArray(kept)) setSaved(kept.filter((b) => b?.id && b.title && b.author));
     } catch {
       /* empty */
     }
   }, []);
-  const toggleSave = (id: string) => {
-    const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id];
+  const isSaved = (id: string) => saved.some((b) => b.id === id);
+  const toggleSave = (book: Book) => {
+    const next = isSaved(book.id) ? saved.filter((b) => b.id !== book.id) : [...saved, book];
     setSaved(next);
     localStorage.setItem("dogear-saved", JSON.stringify(next));
   };
   const toggleExclude = (id: string) =>
-    setExclude((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
+    setExclude((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id].slice(-100)));
 
   async function submit() {
     setLoading(true);
@@ -119,13 +88,14 @@ function Index() {
     try {
       setResult(await recommendBooks({ data: { text, mode, exclude } }));
     } catch {
-      setResult({ ok: false, error: "kulang pa. write at least a few sentences (40+ chars)." });
+      setResult({
+        ok: false,
+        error: "That didn’t go through. Check your connection and try again.",
+      });
     } finally {
       setLoading(false);
     }
   }
-
-  const shelf = BOOKS.filter((b) => genre === "All" || b.genre === genre);
 
   const length = text.trim().length;
 
@@ -134,7 +104,7 @@ function Index() {
       <FamilyHeader
         links={[
           { label: "Order", href: "#order" },
-          { label: "The cart", href: "#cart" },
+          { label: "The books", href: "#books" },
           { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
         ]}
       />
@@ -148,8 +118,8 @@ function Index() {
           <h1>Paste your writing. Get three books on a stick.</h1>
           <div className="f-do">
             <p className="f-lead">
-              no account. no feed. no “because you watched”. dogear reads your writing once, picks 3
-              books off kuya’s cart, then forgets it.
+              no account. no feed. no “because you watched”. dogear reads your writing once, finds 3
+              books in open libraries, then forgets it.
             </p>
             <a className="f-btn" href="#order">
               Order three books
@@ -158,20 +128,19 @@ function Index() {
         </section>
 
         <section className="f-pad f-sec">
-          <h2>11:47pm, outside the 7-Eleven in Escolta</h2>
+          <h2>11:47pm, at the book cart</h2>
           <ul className="d-chat">
             {CHAT.map((c, i) => (
               <li key={i} className={c.who === "you" ? "d-you" : undefined}>
                 <b>{c.who}</b>
                 {c.text}
-                {c.en && <span className="d-en">{c.en}</span>}
               </li>
             ))}
           </ul>
         </section>
 
         <section className="f-pad f-sec" id="order">
-          <Heading title="ang order" en="the order" />
+          <h2>The order</h2>
           <form
             className="d-order"
             onSubmit={(e) => {
@@ -195,13 +164,13 @@ function Index() {
               </p>
               <div className="f-row">
                 <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
-                  wala akong maisip, give me a sample
+                  i’ve got nothing, give me a sample
                 </button>
               </div>
             </div>
             <div className="f-field">
               <fieldset className="f-choice d-modes">
-                <legend className="sr-only">Pick your sauce</legend>
+                <legend className="sr-only">Pick a mode</legend>
                 {MODES.map((m) => (
                   <label key={m.id}>
                     <input
@@ -211,22 +180,18 @@ function Index() {
                       checked={mode === m.id}
                       onChange={() => setMode(m.id)}
                     />
-                    <span>
-                      {m.label}: {m.sauce}
-                    </span>
-                    <span className="d-en">
-                      {m.hint} ({m.en})
-                    </span>
+                    <span>{m.label}</span>
+                    <span className="d-en">{m.hint}</span>
                   </label>
                 ))}
               </fieldset>
               <div className="f-row">
                 <button type="submit" className="f-btn" disabled={loading || length < 40}>
-                  {loading ? "frying…" : "tusukin na (skewer it)"}
+                  {loading ? "looking…" : "skewer three books"}
                 </button>
                 {exclude.length > 0 && (
                   <span className="f-small f-soft">
-                    {exclude.length} book{exclude.length > 1 ? "s" : ""} na-ban (banned)
+                    {exclude.length} book{exclude.length > 1 ? "s" : ""} ruled out
                   </span>
                 )}
               </div>
@@ -234,7 +199,11 @@ function Index() {
           </form>
 
           <div aria-live="polite">
-            {loading && <p className="f-lead">nagpi-prito pa… (still frying)</p>}
+            {loading && (
+              <p className="f-lead">
+                reading, then searching the open shelves. this takes a few seconds.
+              </p>
+            )}
             {result && !result.ok && <p className="f-bad">{result.error}</p>}
             {result?.ok && (
               <div className="f-ans">
@@ -245,114 +214,70 @@ function Index() {
           </div>
           {result?.ok && (
             <div className="d-grid">
-              {result.picks.map((p) => {
-                const b = bookById(p.id);
-                if (!b) return null;
-                return (
-                  <article key={p.id} className="d-book">
-                    <Cover book={b} />
-                    <div>
-                      <h3>{b.title}</h3>
-                      <p className="f-small f-soft">
-                        {b.author}, {b.year}
-                      </p>
-                      <p>
-                        <b>bakit? (why)</b> {p.why}
-                      </p>
-                      <div className="f-row">
-                        <button type="button" className="d-link" onClick={() => toggleSave(b.id)}>
-                          {saved.includes(b.id) ? "saved, tap to remove" : "save"}
-                        </button>
-                        <button
-                          type="button"
-                          className="d-link"
-                          onClick={() => toggleExclude(b.id)}
-                        >
-                          {exclude.includes(b.id) ? "unban" : "ick, next (not my vibe)"}
-                        </button>
-                      </div>
+              {result.picks.map(({ book: b, why }) => (
+                <article key={b.id} className="d-book">
+                  <Cover book={b} />
+                  <div>
+                    <h3>{b.title}</h3>
+                    <p className="f-small f-soft">
+                      {b.author}
+                      {b.year && `, ${b.year}`}
+                    </p>
+                    <p>{why}</p>
+                    <div className="f-row">
+                      <a className="d-link" href={workUrl(b)}>
+                        {b.free ? "read it free" : "see it on Open Library"}
+                      </a>
+                      <button type="button" className="d-link" onClick={() => toggleSave(b)}>
+                        {isSaved(b.id) ? "saved, tap to remove" : "save"}
+                      </button>
+                      <button type="button" className="d-link" onClick={() => toggleExclude(b.id)}>
+                        {exclude.includes(b.id) ? "allow it again" : "not for me"}
+                      </button>
                     </div>
-                  </article>
-                );
-              })}
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </section>
 
         {saved.length > 0 && (
           <section className="f-pad f-sec">
-            <Heading title="ur baon" en="your packed snacks, saved on this device only" />
+            <h2>Your saved books</h2>
+            <p className="f-small f-soft">Kept on this device only.</p>
             <ul className="f-row">
-              {saved.map((id) => {
-                const b = bookById(id);
-                return (
-                  b && (
-                    <li key={id}>
-                      <Cover book={b} />
-                      <button
-                        type="button"
-                        className="d-link"
-                        onClick={() => toggleSave(id)}
-                        aria-label={`Remove ${b.title}`}
-                      >
-                        remove
-                      </button>
-                    </li>
-                  )
-                );
-              })}
+              {saved.map((b) => (
+                <li key={b.id}>
+                  <a href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
+                    <Cover book={b} />
+                  </a>
+                  <button
+                    type="button"
+                    className="d-link"
+                    onClick={() => toggleSave(b)}
+                    aria-label={`Remove ${b.title}`}
+                  >
+                    remove
+                  </button>
+                </li>
+              ))}
             </ul>
           </section>
         )}
 
-        <section className="f-pad f-sec" id="cart">
-          <h2>The cart</h2>
+        <section className="f-pad f-sec" id="books">
+          <h2>Where the books come from</h2>
           <p className="f-lead">
-            20 books kuya actually read. no sponsored slots. no bestseller list. just vibes and
-            receipts.
+            Every order searches <a href="https://openlibrary.org">Open Library</a>, a free catalog
+            of millions of books that anyone can edit. It also looks for classics that{" "}
+            <a href="https://www.gutenberg.org">Project Gutenberg</a> gives away. No sponsored slots
+            and no hand-picked list.
           </p>
-          <fieldset className="f-choice">
-            <legend className="sr-only">Genre</legend>
-            {GENRES.map((g) => (
-              <label key={g}>
-                <input
-                  type="radio"
-                  name="genre"
-                  value={g}
-                  checked={genre === g}
-                  onChange={() => setGenre(g)}
-                />
-                {g}
-              </label>
-            ))}
-          </fieldset>
-          <div className="d-grid">
-            {shelf.map((b) => (
-              <article key={b.id} className={`d-book ${exclude.includes(b.id) ? "d-banned" : ""}`}>
-                <Cover book={b} />
-                <div>
-                  <h3>{b.title}</h3>
-                  <p className="f-small f-soft">{b.author}</p>
-                  <p>{b.blurb}</p>
-                  <div className="f-row">
-                    <button type="button" className="d-link" onClick={() => toggleSave(b.id)}>
-                      {saved.includes(b.id) ? "saved, tap to remove" : "save"}
-                    </button>
-                    <button type="button" className="d-link" onClick={() => toggleExclude(b.id)}>
-                      {exclude.includes(b.id) ? "unban" : "ban"}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="f-pad f-sec">
-          <Heading title="hayup, i can’t stop reading" en="damn, i can’t stop reading" />
-          <p className="f-lead">
-            kuya closes the cart. your writing is already gone. the books stay. covers are fan-made,
-            not the real ones, and the photo is a 3D render.
+          <p>
+            An AI model reads your writing through Vercel, which only sends it to providers that
+            don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”.
+            dogear never saves your writing. The covers are our own, and the photo is a 3D render.
           </p>
         </section>
       </main>

@@ -8,7 +8,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(new URL("aws/", out), { recursive: true });
 mkdirSync(new URL("shared/", out), { recursive: true });
 cpSync(new URL("./handler.mjs", import.meta.url), new URL("aws/handler.mjs", out));
-cpSync(new URL("../shared/recommend-core.mjs", import.meta.url), new URL("shared/recommend-core.mjs", out));
-cpSync(new URL("../shared/books.json", import.meta.url), new URL("shared/books.json", out));
+for (const file of ["recommend-core.mjs", "open-books.mjs", "plain-writing.mjs"]) {
+  cpSync(new URL(`../shared/${file}`, import.meta.url), new URL(`shared/${file}`, out));
+}
 writeFileSync(new URL("package.json", out), JSON.stringify({ type: "module" }) + "\n");
 console.log("Lambda bundle ready in aws/.build/");

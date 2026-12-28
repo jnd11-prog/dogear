@@ -6,7 +6,6 @@ vi.mock("ai", async (original) => ({
   generateText,
 }));
 
-import { BOOKS } from "./books";
 import { runRecommendation } from "./recommend.server";
 
 const input = {
@@ -14,29 +13,64 @@ const input = {
   mode: "mirror" as const,
   exclude: [],
 };
-const pick = (i: number) => ({ id: BOOKS[i]!.id, why: "because" });
+const docs = [1, 2, 3, 4].map((n) => ({
+  key: `/works/OL${n}W`,
+  title: `Book ${n}`,
+  author_name: ["Someone"],
+  subject: ["Grief"],
+}));
+// Searches are cached, so each test asks for its own subject.
+const reading = (subject: string) => ({
+  output: { themes: ["grief"], voice: "quiet", subjects: [subject] },
+});
+const picks = (...ns: number[]) => ({
+  output: { picks: ns.map((n) => ({ id: `OL${n}W`, why: "it has receipts too" })) },
+});
 
 beforeEach(() => {
   generateText.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => ({ docs }) })),
+  );
 });
 
 test("asks the gateway not to allow training on the writing, and drops repeated books", async () => {
-  generateText.mockResolvedValue({
-    output: { themes: ["grief"], voice: "quiet", picks: [pick(0), pick(0), pick(1), pick(2)] },
-  });
+  generateText.mockResolvedValueOnce(reading("memory")).mockResolvedValueOnce(picks(1, 1, 2, 3));
   const r = await runRecommendation(input);
-  expect(r.ok && r.picks.map((p) => p.id)).toEqual([0, 1, 2].map((i) => BOOKS[i]!.id));
-  const sent = generateText.mock.calls[0]![0];
-  expect(sent.model).toMatch(/^[a-z]+\/.+/);
-  expect(sent.providerOptions.gateway.disallowPromptTraining).toBe(true);
+  expect(r.ok && r.picks.map((p) => p.book.title)).toEqual(["Book 1", "Book 2", "Book 3"]);
+  expect(generateText).toHaveBeenCalledTimes(2);
+  for (const [sent] of generateText.mock.calls) {
+    expect(sent.model).toMatch(/^[a-z]+\/.+/);
+    expect(sent.providerOptions.gateway.disallowPromptTraining).toBe(true);
+  }
+});
+
+test("sends the book catalog the subjects and none of the writing", async () => {
+  generateText.mockResolvedValueOnce(reading("grief")).mockResolvedValueOnce(picks(1, 2, 3));
+  await runRecommendation(input);
+  const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.join()).toContain("grief");
+  expect(urls.join()).not.toMatch(/receipt|shoebox|father/);
+});
+
+test("says so when the book catalog is down", async () => {
+  generateText.mockResolvedValueOnce(reading("loss"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: false, status: 500 })),
+  );
+  const r = await runRecommendation(input);
+  expect(!r.ok && r.error).toMatch(/catalog/);
 });
 
 test.each([
   [{ name: "GatewayError" }, /not configured/],
   [{ statusCode: 403 }, /not configured/],
   [{ statusCode: 402 }, /credits/],
-  [{ statusCode: 429 }, /pila/],
+  [{ statusCode: 429 }, /line right now/],
   [{ statusCode: 500 }, /try again/],
 ])("explains %o without logging the writing", async (error, message) => {
   generateText.mockRejectedValue(error);

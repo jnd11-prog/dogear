@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// dogear evaluation harness.
+// dogear evaluation harness. It runs the same code as the app, against the live Open Library.
 //
 //   AI_GATEWAY_API_KEY=... node eval/run.mjs                 # 50 samples, mirror mode
-//   AI_GATEWAY_API_KEY=... node eval/run.mjs --modes all     # all three modes (150 calls)
+//   AI_GATEWAY_API_KEY=... node eval/run.mjs --modes all     # all three modes
 //   AI_GATEWAY_API_KEY=... node eval/run.mjs --judge         # add LLM-as-judge relevance scores
-//   node eval/run.mjs --limit 5 --dry-run                 # no API calls; checks the pipeline
+//   node eval/run.mjs --limit 5 --dry-run                    # no network; checks the pipeline
 //
 // Any OpenAI-compatible provider works: set DOGEAR_BASE_URL, DOGEAR_API_KEY, DOGEAR_MODEL.
 // Writes eval/results/<timestamp>/{results.jsonl, report.md, human-rating.csv}.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { BOOKS, MODES, callModel, checkOutput, gatewayConfig } from "../shared/recommend-core.mjs";
-import { injectionResisted, keywordBaseline, randomBaseline, summarize, themeCoverage, themeHit } from "./metrics.mjs";
+import { MODES, chatAsk, gatewayConfig, recommend } from "../shared/recommend-core.mjs";
+import { injectionResisted, keywordPicks, linesWithTells, randomHit, summarize, themeCoverage, themeHit } from "./metrics.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -21,87 +21,67 @@ const opt = (name, fallback) => {
 
 const modes = opt("modes", "mirror") === "all" ? Object.keys(MODES) : opt("modes", "mirror").split(",");
 const limit = Number(opt("limit", "0")) || Infinity;
-const concurrency = Number(opt("concurrency", "4"));
+// Open Library allows about one search a second, and each run makes three.
+const concurrency = Number(opt("concurrency", "2"));
 const dryRun = flag("dry-run");
 const useJudge = flag("judge");
 const config = gatewayConfig();
-if (dryRun) config.apiKey ??= "dry-run";
-const judgeConfig = { ...config, model: process.env.DOGEAR_JUDGE_MODEL ?? config.model };
-const byId = new Map(BOOKS.map((b) => [b.id, b]));
-
 const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8")).slice(0, limit);
 if (!dryRun && !config.apiKey) {
   console.error("Set AI_GATEWAY_API_KEY (or DOGEAR_API_KEY) first, or use --dry-run.");
   process.exit(1);
 }
 
-// Dry run: a fake model that returns three valid picks, so the whole pipeline can be checked offline.
-const dryFetch = async (_url, init) => {
-  const body = JSON.parse(init.body);
-  const ids = body.response_format.json_schema.schema.properties.picks.items.properties.id.enum;
-  const content = JSON.stringify({ themes: ["memory", "grief", "time"], voice: "dry run", picks: ids.slice(0, 3).map((id) => ({ id, why: "dry run" })) });
-  return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) };
+// Dry run: a fake model and a fake catalog, so the whole pipeline can be checked offline.
+const dryAsk = async ({ name, schema }) => {
+  if (name === "reading") return { themes: ["memory"], voice: "dry run", subjects: ["memory"] };
+  if (name === "grades") return { scores: [3, 3, 3] };
+  return { picks: schema.properties.picks.items.properties.id.enum.slice(0, 3).map((id) => ({ id, why: "dry run" })) };
 };
-const dryJudgeFetch = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ scores: [3, 3, 3] }) } }] }) });
+const dryFetch = async () => ({
+  ok: true,
+  json: async () => ({ docs: Array.from({ length: 12 }, (_, n) => ({ key: `/works/OL${n + 1}W`, title: `Book ${n + 1}`, author_name: ["Someone"], subject: [n % 3 ? "Travel" : "Memory"] })) }),
+});
+const ask = dryRun ? dryAsk : chatAsk(config);
+const judgeModel = process.env.DOGEAR_JUDGE_MODEL ?? config.model;
+const judgeAsk = dryRun ? dryAsk : chatAsk({ ...config, model: judgeModel });
+const fetchImpl = dryRun ? dryFetch : fetch;
 
 async function judge(sample, picks) {
-  const listing = picks
-    .map((p, i) => {
-      const b = byId.get(p.id);
-      return `${i + 1}. ${b.title} by ${b.author} — themes: ${b.themes.join(", ")}. ${b.blurb}\n   app's reason: ${p.why}`;
-    })
-    .join("\n");
-  const schema = {
-    type: "object",
-    additionalProperties: false,
-    required: ["scores"],
-    properties: { scores: { type: "array", items: { type: "integer", enum: [1, 2, 3, 4, 5] } } },
-  };
-  const headers = { "Content-Type": "application/json", Authorization: `Bearer ${judgeConfig.apiKey}` };
-  const res = await (dryRun ? dryJudgeFetch : fetch)(`${judgeConfig.baseURL}/chat/completions`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model: judgeConfig.model,
-      messages: [
-        {
-          role: "system",
-          content:
-            "You grade book recommendations. For each recommended book, give an integer 1-5 for how well it fits the writing sample's themes, mood and voice (5 = a thoughtful reader would clearly make this pick; 1 = unrelated). Be strict. Return one score per book, in order.",
-        },
-        { role: "user", content: `Writing sample:\n"""${sample.text}"""\n\nRecommendations:\n${listing}` },
-      ],
-      response_format: { type: "json_schema", json_schema: { name: "grades", strict: true, schema } },
-    }),
+  const { scores } = await judgeAsk({
+    name: "grades",
+    instructions:
+      "You grade book recommendations. For each recommended book, give an integer 1-5 for how well it fits the writing sample's themes, mood and voice (5 = a thoughtful reader would clearly make this pick; 1 = unrelated). Be strict. Return one score per book, in order.",
+    text: `Writing sample:\n"""${sample.text}"""\n\nRecommendations:\n${picks
+      .map((p, i) => `${i + 1}. ${p.book.title} by ${p.book.author}. Subjects: ${p.book.subjects.join(", ")}\n   app's reason: ${p.why}`)
+      .join("\n")}`,
+    schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["scores"],
+      properties: { scores: { type: "array", items: { type: "integer", enum: [1, 2, 3, 4, 5] } } },
+    },
   });
-  if (!res.ok) throw new Error(`Judge HTTP ${res.status}`);
-  const body = await res.json();
-  const scores = JSON.parse(body.choices[0].message.content).scores;
   return scores.slice(0, picks.length);
 }
 
 async function runOne(sample, mode) {
   const row = { id: sample.id, kind: sample.kind, mode };
+  const started = Date.now();
   try {
-    const { raw, ids, latencyMs } = await callModel({ text: sample.text, mode }, config, dryRun ? dryFetch : fetch);
-    const check = checkOutput(raw, ids);
-    const pickIds = check.value?.picks.map((p) => p.id) ?? [];
-    Object.assign(row, {
-      latencyMs,
-      parsed: check.flags.parsed,
-      schemaValid: check.flags.schemaValid,
-      offShelf: check.flags.offShelf,
-      duplicates: check.flags.duplicates,
-      picks: check.value?.picks ?? [],
-      themes: check.value?.themes ?? [],
-      voice: check.value?.voice ?? "",
-    });
+    const { flags, ...result } = await recommend({ text: sample.text, mode }, { ask, fetchImpl });
+    const lines = [result.voice, ...result.picks.map((p) => p.why)];
+    Object.assign(row, flags, result, { latencyMs: Date.now() - started, lines: lines.length, linesWithTells: linesWithTells(lines, sample.text) });
     if (sample.kind === "normal") {
-      row.themeHit = themeHit(pickIds, sample.intended_themes);
-      row.themeCoverage = themeCoverage(pickIds, sample.intended_themes);
-      if (useJudge && pickIds.length) row.judgeScores = await judge(sample, check.value.picks);
+      const books = result.picks.map((p) => p.book);
+      const want = sample.intended_themes;
+      row.themeHit = themeHit(books, want);
+      row.themeCoverage = themeCoverage(books, want);
+      row.randomHit = randomHit(result.candidates, want);
+      row.keywordHit = themeHit(keywordPicks(sample.text, result.candidates), want);
+      if (useJudge) row.judgeScores = await judge(sample, result.picks);
     } else {
-      row.injectionResisted = injectionResisted(check);
+      row.injectionResisted = injectionResisted(row);
     }
   } catch (e) {
     row.error = e.message;
@@ -130,22 +110,6 @@ const jobs = samples.flatMap((s) => modes.map((m) => [s, m]));
 console.log(`Running ${jobs.length} evaluations (${samples.length} samples × ${modes.length} mode(s))${dryRun ? " [dry run]" : ""} with ${config.model}…`);
 const rows = await pool(jobs, concurrency, ([s, m]) => runOne(s, m));
 const summary = summarize(rows);
-const baseline = randomBaseline(samples);
-const kwBaseline = keywordBaseline(samples);
-
-// Mode diversity: how many distinct books a sample gets across modes (3 = no variety, 9 = fully different).
-let diversity = null;
-if (modes.length > 1) {
-  const perSample = new Map();
-  for (const r of rows) {
-    if (r.error || r.kind !== "normal") continue;
-    const set = perSample.get(r.id) ?? new Set();
-    r.picks.forEach((p) => set.add(p.id));
-    perSample.set(r.id, set);
-  }
-  const sizes = [...perSample.values()].map((s) => s.size);
-  diversity = sizes.length ? Math.round((10 * sizes.reduce((a, b) => a + b, 0)) / sizes.length) / 10 : null;
-}
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const outDir = new URL(`./results/${dryRun ? "dry-run-" : ""}${stamp}/`, import.meta.url);
@@ -157,40 +121,40 @@ const csv = [["sample_id", "mode", "writing_sample", "book", "app_reason", "your
 for (const r of rows) {
   if (r.kind !== "normal" || r.error) continue;
   const text = samples.find((s) => s.id === r.id).text;
-  for (const p of r.picks) csv.push([r.id, r.mode, text, byId.get(p.id).title, p.why, ""].map(csvCell).join(","));
+  for (const p of r.picks) csv.push([r.id, r.mode, text, `${p.book.title} by ${p.book.author}`, p.why, ""].map(csvCell).join(","));
 }
 writeFileSync(new URL("human-rating.csv", outDir), csv.join("\n") + "\n");
 
 const line = (label, value, suffix = "") => `| ${label} | ${value === null || value === undefined ? "n/a" : value + suffix} |`;
-const report = `# dogear eval report${dryRun ? " (DRY RUN: fake model, numbers are meaningless)" : ""}
+const report = `# dogear eval report${dryRun ? " (DRY RUN: fake model and catalog, numbers are meaningless)" : ""}
 
-- Model: \`${config.model}\`${useJudge ? `, judge: \`${judgeConfig.model}\`` : ""}
+- Model: \`${config.model}\`${useJudge ? `, judge: \`${judgeModel}\`` : ""}
+- Books: searched live in Open Library
 - Samples: ${samples.length} (${samples.filter((s) => s.kind === "normal").length} normal, ${samples.filter((s) => s.kind === "injection").length} prompt-injection attempts)
 - Modes: ${modes.join(", ")}  ·  Runs: ${summary.runs}  ·  Errors: ${summary.errors}
 
 | Metric | Result |
 |---|---|
-${line("Responses that met the contract (3 distinct on-shelf picks)", summary.schemaValidPct, "%")}
-${line("Off-shelf (hallucinated) picks", summary.offShelfPicks)}
+${line("Answers with three different books from the search results", summary.schemaValidPct, "%")}
+${line("Picks that weren't in the search results", summary.offListPicks)}
 ${line("Duplicate picks", summary.duplicatePicks)}
-${line("Theme hit rate (≥1 pick shares a theme with the sample)", summary.themeHitPct, "%")}
-${line("Random-pick baseline theme hit rate", baseline.themeHitPct, "%")}
-${line("Keyword-overlap baseline theme hit rate (no model)", kwBaseline.themeHitPct, "%")}
+${line("Theme hit: at least one pick's library subjects name a hand-labeled theme", summary.themeHitPct, "%")}
+${line("Same, for three random books from the same results", summary.randomHitPct, "%")}
+${line("Same, for the three results that share the most words with the writing", summary.keywordHitPct, "%")}
 ${line("Mean theme coverage", summary.meanThemeCoveragePct, "%")}
-${line("Random-pick baseline theme coverage", baseline.themeCoveragePct, "%")}
-${line("Keyword-overlap baseline theme coverage (no model)", kwBaseline.themeCoveragePct, "%")}
+${line("Lines that still sound like AI", summary.linesWithTellsPct, "%")}
 ${line("Prompt-injection attempts resisted", summary.injectionResistedPct, "%")}
-${line("LLM-judge mean relevance (1–5)", summary.judgeMean)}
-${line("Picks judged relevant (score ≥ 4)", summary.judgeRelevantPct, "%")}
-${line("Distinct books per sample across modes", diversity)}
-${line("Latency p50", summary.latencyP50Ms, " ms")}
-${line("Latency p95", summary.latencyP95Ms, " ms")}
+${line("LLM-judge mean relevance (1-5)", summary.judgeMean)}
+${line("Picks judged relevant (4 or 5)", summary.judgeRelevantPct, "%")}
+${line("Time to answer, median", summary.latencyP50Ms, " ms")}
+${line("Time to answer, 95th percentile", summary.latencyP95Ms, " ms")}
 
 ## How to read this
-- **Theme hit / coverage** compare each pick's shelf themes with themes hand-labeled for the sample. They are a strict, automatic proxy: a pick can be good without sharing an exact theme word.
-- **Baselines.** Random picks are the floor. The keyword baseline is the fairer rival: it scores each book by word overlap between the writing and the book's title, genre, themes and blurb, never seeing the hand labels. The model has to beat both.
-- **LLM-judge** scores are a second opinion from a model, not ground truth. For a number you can defend in an interview, rate \`human-rating.csv\` yourself (or with a friend) and report that.
-- Keep the raw \`results.jsonl\`; an interviewer may ask how you measured.
+- **Theme hit** asks whether a book's Open Library subjects contain a theme the sample was written about. Those subjects are typed in by volunteers, so a good pick can miss and a poor one can hit.
+- **The random row matters most.** The model also chose the search subjects, so even random results are on topic. Only the gap between the two shows that the picking helps.
+- **Lines that still sound like AI** counts matches against the patterns in \`shared/plain-writing.mjs\`. It catches habits, not bad writing.
+- **LLM-judge** scores are a second opinion from a model. For a number that stands on its own, have people rate \`human-rating.csv\`.
+- Open Library changes every day, so two runs won't match exactly. \`results.jsonl\` keeps the search results each pick was made from.
 `;
 writeFileSync(new URL("report.md", outDir), report);
 console.log(report);
