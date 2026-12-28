@@ -237,7 +237,7 @@
   .d-cover {
     width: 116px;
     height: 160px;
-    padding: 12px 8px;
+    padding: 26px 8px 12px;
     border-radius: 4px;
     display: flex;
     flex-direction: column;
@@ -251,7 +251,6 @@
   }
   .d-cover b {
     font-weight: 600;
-    padding-right: 12px;
   }
   .d-link {
     background: none;

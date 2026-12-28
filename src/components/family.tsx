@@ -62,7 +62,7 @@ const PROJECTS: Project[] = [
   {
     id: "dog",
     name: "Dogear",
-    href: "https://github.com/sotextual/dogear",
+    href: "https://dogear-liard.vercel.app/",
     art: (
       <>
         <path d="M-400 24H448" />
