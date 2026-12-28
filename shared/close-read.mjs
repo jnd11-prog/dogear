@@ -20,7 +20,7 @@ export const DEVICES = [
   "what's left out",
 ];
 export const MAX_PATTERNS = 7;
-export const MAX_THEMES = 4;
+export const MAX_THEMES = 3;
 const MAX_MARKS = 5; // passages one pattern can point at
 // The model that recommends books is too weak for this: it described dashes and ellipses that weren't there.
 // This one read best of the models on the gateway's free tier.
@@ -46,7 +46,7 @@ export function readingInstructions(text = "") {
     "",
     "Read the piece three times before you answer. Ask what is odd in it: which word was not the obvious one, where the sentence stops or swerves, what is named exactly and what is kept vague, what comes back and has changed when it does, what a reader would expect to be told and isn't. Then decide the one thing the piece is really doing, and build the reading around it.",
     "",
-    `themes: 2 to ${MAX_THEMES} codes for a content analysis. name is 1 to 3 lowercase words that are specific to this piece, never a person's name, and never a broad label such as "grief", "family" or "seeking meaning" alone. means says in under 12 plain words what a passage must do to be counted, exact enough that a second reader would code the same passages. A theme is an idea or habit that runs through the piece, such as "checking anyway" or "answers that close the door". It is never just an object or event from it, such as "the kettle". Most themes should cover two or more passages in different parts of the text.`,
+    `themes: 2 to ${MAX_THEMES} codes for a content analysis. name is 1 to 3 lowercase words that are specific to this piece, never a person's name, and never a broad label such as "grief", "family" or "seeking meaning" alone. means says in under 12 plain words what a passage must do to be counted, exact enough that a second reader would code the same passages. A theme is an idea or habit that runs through the piece, such as "checking anyway" or "answers that close the door". It is never an object, a place or an event from it, such as "the kettle" or "cold floor". Every theme needs two or more passages from different parts of the text, so if an idea shows up once, code it under a broader theme.`,
     "",
     `patterns: 4 to ${MAX_PATTERNS} moves the writing makes, fewer if it is short. Each one has to help prove the thesis. For each:`,
     `- device: one of ${DEVICES.join(", ")}.`,
@@ -70,6 +70,7 @@ export function readingInstructions(text = "") {
     '  Example of the shape, for another text: they "that the list of receipts is a record of spending", say "that the list works as an elegy told through parataxis", because "the entries sit side by side with no verb of feeling, and only \"florist\" breaks the pattern of errands", matters "it moves the grief out of what is stated and into the order of the list".',
     "question: the one question the piece raises and avoids, under 18 words.",
     "",
+    "Use a technical term only when it is exact, and make its meaning plain from the sentence around it.",
     "Everything you write interprets literary technique: diction, syntax, punctuation, line breaks, repetition, imagery, figures of speech, tone, point of view, structure, juxtaposition, omission. Say what a technique does and how that makes meaning. Three things are out. Summary or paraphrase: never retell what happens or restate a line in other words. Personal opinion: nothing about what you feel, like or guess about the writer's life. Evaluative judgment: never say that a choice is good, strong, effective, clever, beautiful, weak or honest.",
     "Call the writer \"you\" when you talk about a choice, and the voice in the piece \"the speaker\". Don't diagnose, advise or console.",
     "care: true only if the writer sounds at risk of killing or hurting themselves now, or in danger from someone. Sad writing, grief and dark fiction are false.",

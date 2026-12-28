@@ -69,7 +69,7 @@
     color: var(--soft);
   }
   .c-thesis span,
-  .c-thesis mark {
+  .c-read .c-thesis mark {
     color: var(--ink);
   }
   .c-thesis mark {
@@ -149,6 +149,7 @@
     overflow-wrap: anywhere;
   }
   .c-text mark {
+    scroll-margin-top: 18vh;
     background: linear-gradient(transparent 68%, var(--mark) 68%);
     cursor: pointer;
     transition: background-color 0.2s;

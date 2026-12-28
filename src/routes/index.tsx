@@ -195,7 +195,7 @@ function Index() {
           <div aria-live="polite">
             {close && !close.result && (
               <p className="f-lead">
-                reading it closely, pencil out. this takes about half a minute.
+                reading it closely, pencil out. this can take up to a minute.
               </p>
             )}
             {close?.result && !close.result.ok && <p className="f-bad">{close.result.error}</p>}

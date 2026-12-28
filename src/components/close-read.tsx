@@ -23,7 +23,7 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     page.current
       ?.querySelector(`[data-note="${i}"]`)
-      ?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      ?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
   };
   const pick = (theme: string) => {
     const next = only === theme ? null : theme;
