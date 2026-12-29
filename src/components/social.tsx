@@ -1,12 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { AppNav } from "@/components/app-nav";
 import { FamilyFooter } from "@/components/family";
 import { Cover } from "@/components/library";
 import type { Viewer } from "@/lib/social/social.functions";
 import { favoriteEntry, likeEntry, type Result } from "@/lib/social/social.functions";
 import { listed } from "@/lib/social/ideas";
-import type { Count, EntryCard, Match, Work } from "@/lib/social/store";
+import type { Count, EntryCard, Friend, Match, Person, Work } from "@/lib/social/store";
+import { stickers } from "@/lib/word-stickers";
 import "../social.css";
 
 export function SocialPage({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
@@ -16,6 +17,121 @@ export function SocialPage({ viewer, children }: { viewer: Viewer; children: Rea
       <main className="s-main">{children}</main>
       <FamilyFooter />
     </div>
+  );
+}
+
+/** A section's name over a thin rule, with a way to see the rest. */
+export function Head({
+  children,
+  href,
+  more = "More",
+}: {
+  children: ReactNode;
+  href?: string | undefined;
+  more?: string;
+}) {
+  return (
+    <div className="s-head">
+      <h2>{children}</h2>
+      {href && <a href={href}>{more}</a>}
+    </div>
+  );
+}
+
+/** A reader's picture is the sticker their username makes, so it's the same everywhere. */
+export function Face({ of, size = 24 }: { of: Person; size?: number }) {
+  const s = stickers(of.handle.replaceAll("_", "")).find((x) => x.kind === "word");
+  if (!s) return null;
+  return (
+    <span
+      className={`s-face w-a-${s.color} w-b-${s.second}`}
+      style={{ "--size": `${size}px` } as CSSProperties}
+      aria-hidden="true"
+    >
+      <i className={`w-${s.shape}`} />
+    </span>
+  );
+}
+
+const EYE =
+  "M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
+export const HAND = "M4 12h14M13 6.5 18.5 12 13 17.5";
+export function Icon({ d }: { d: string }) {
+  return (
+    <svg className="s-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** How many read it, and how many of them would pass it on. */
+export function Counts({ readers, passOn }: { readers: number; passOn: number }) {
+  if (!readers && !passOn) return null;
+  return (
+    <p className="s-counts">
+      <span>
+        <Icon d={EYE} />
+        {readers} <span className="sr-only">read it</span>
+      </span>
+      {passOn > 0 && (
+        <span className="s-pass">
+          <Icon d={HAND} />
+          {passOn} <span className="sr-only">would pass it on</span>
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** Covers in even columns, each with its title and whatever goes under it. */
+export function Covers<T extends Work>({
+  works,
+  under,
+}: {
+  works: T[];
+  under?: (w: T) => ReactNode;
+}) {
+  return (
+    <ul className="s-covers">
+      {works.map((w) => (
+        <li key={w.workId}>
+          <a href={workHref(w)}>
+            <WorkCover work={w} />
+            <b>{w.title}</b>
+          </a>
+          {under?.(w)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Friends as pictures, each over four books they'd show you first. */
+export function People({ friends, say }: { friends: Friend[]; say?: (f: Friend) => ReactNode }) {
+  return (
+    <ul className="s-faces">
+      {friends.map((f) => (
+        <li key={f.handle}>
+          <a href={`/u/${f.handle}`}>
+            <Face of={f} size={88} />
+            <b>{f.name}</b>
+          </a>
+          <span className="f-small f-soft">
+            {f.read} {f.read === 1 ? "read" : "reads"}
+          </span>
+          {f.covers.length > 0 && (
+            <span className="s-four">
+              {f.covers.map((w) => (
+                <a key={w.workId} href={workHref(w)} aria-label={w.title} title={w.title}>
+                  <WorkCover work={w} />
+                </a>
+              ))}
+            </span>
+          )}
+          {say?.(f)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -139,7 +255,7 @@ export function WorkCover({ work }: { work: Work }) {
 
 export const workHref = (w: Work) => (w.workId > 0 ? `/read/${w.workId}` : undefined);
 
-const day = (iso: string) =>
+export const day = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -210,29 +326,31 @@ export function Entry({
         </a>
       )}
       <div>
-        {who && (
-          <p className="f-small">
-            <a href={`/u/${entry.by.handle}`}>
-              <b>{entry.by.name}</b>
-            </a>
-          </p>
-        )}
         {what && (
           <h3>
-            <a href={workHref(entry)}>{entry.title}</a>
+            <a href={workHref(entry)}>{entry.title}</a>{" "}
+            {entry.year && <span className="f-soft">{entry.year}</span>}
           </h3>
         )}
-        <p className="f-small f-soft">
-          {[
-            what && (entry.author || entry.site),
-            entry.status === "read" && entry.readOn
-              ? day(entry.readOn)
-              : entry.status === "read" && what
-                ? null
-                : DID[entry.status],
-          ]
-            .filter(Boolean)
-            .join(", ")}
+        <p className="f-small f-soft s-by">
+          {who && (
+            <a href={`/u/${entry.by.handle}`}>
+              <Face of={entry.by} />
+              <b>{entry.by.name}</b>
+            </a>
+          )}
+          <span>
+            {[
+              what && !who && (entry.author || entry.site),
+              entry.status === "read" && entry.readOn
+                ? day(entry.readOn)
+                : entry.status === "read" && what
+                  ? null
+                  : DID[entry.status],
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </span>
         </p>
         <Review entry={entry} />
         <Themes themes={entry.themes} kind={entry.kind} />

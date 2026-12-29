@@ -588,6 +588,18 @@ export async function greatReads(
   return { list: list as GreatRead[], themes };
 }
 
+/** The newest written thoughts the viewer may read, for the front page. Imports stay out. */
+export async function justLogged(db: Db, viewer: string | null) {
+  const rows = await db(
+    `select ${CARD} ${FROM}
+     where e.status = 'read' and e.review <> '' and not e.spoilers and not e.imported
+       and ${sees("p", "$1")}
+     order by e.logged_at desc limit 6`,
+    [viewer],
+  );
+  return rows.map(card);
+}
+
 export async function feed(db: Db, viewer: string, before: string | null = null) {
   const rows = await db(
     `select ${CARD} ${FROM}
@@ -616,8 +628,15 @@ export async function borrow(db: Db, viewer: string) {
 
 // ---- Friends ----
 
+export type Friend = Person & {
+  match: Match | null;
+  brought: boolean;
+  /** How much they've read, and four of those: favorites first, then the latest. */
+  read: number;
+  covers: Work[];
+};
 export type FriendsPage = {
-  friends: (Person & { match: Match | null; brought: boolean })[];
+  friends: Friend[];
   askedYou: Person[];
   asked: Person[];
 };
@@ -632,6 +651,22 @@ export async function friendsPage(db: Db, viewer: string): Promise<FriendsPage> 
     [viewer],
   );
   const person = (r: Row): Person => ({ handle: r["handle"], name: r["name"] });
+  const shelves = await db(
+    `select * from (select ${WORK}, p.handle, count(*) over (partition by p.user_id)::int as read,
+         row_number() over (partition by p.user_id
+           order by e.favorite desc, e.read_on desc nulls last, e.logged_at desc) as place
+       ${FROM} where e.status = 'read' and ${sees("p", "$1")}
+         and ${areFriends("e.user_id", "$1::text")}) t
+     where place <= 4 order by place`,
+    [viewer],
+  );
+  const shelf = (handle: string) => {
+    const theirs = shelves.filter((s) => s["handle"] === handle);
+    return {
+      read: (theirs[0]?.["read"] as number | undefined) ?? 0,
+      covers: theirs.map(({ handle: _h, read: _r, place: _p, ...w }) => w as Work),
+    };
+  };
   return {
     friends: await Promise.all(
       rows
@@ -639,6 +674,7 @@ export async function friendsPage(db: Db, viewer: string): Promise<FriendsPage> 
         .map(async (r) => ({
           ...person(r),
           brought: r["brought"],
+          ...shelf(r["handle"]),
           match: r["shares"] ? await inCommon(db, viewer, r["user_id"]) : null,
         })),
     ),

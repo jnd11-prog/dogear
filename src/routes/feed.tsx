@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   CommunityTabs,
+  Covers,
   Entry,
+  Head,
   JoinFirst,
   SocialPage,
-  WorkCover,
-  workHref,
+  People,
 } from "@/components/social";
 import { getFeed } from "@/lib/social/social.functions";
 
@@ -42,34 +43,34 @@ function Feed() {
           <a className="f-btn" href="/friends">
             {d.waiting
               ? `${d.waiting} friend ${d.waiting === 1 ? "request" : "requests"}`
-              : d.friends
+              : d.friends.length
                 ? "Your friends and invites"
                 : "Invite a friend"}
           </a>
         </div>
       </section>
 
+      {d.friends.length > 0 && (
+        <section className="f-pad f-sec">
+          <Head href="/friends" more="All friends">
+            Your friends
+          </Head>
+          <People friends={d.friends.slice(0, 5)} />
+        </section>
+      )}
+
       {d.borrow.length > 0 && (
         <section className="f-pad f-sec">
-          <h2>Borrow from your friends</h2>
-          <p className="f-lead">They'd pass these on, and you haven't logged them.</p>
-          <ul className="b-stack">
-            {d.borrow.map((w) => (
-              <li key={w.workId}>
-                <a
-                  href={workHref(w)}
-                  aria-label={`${w.title}, from ${w.from.join(", ")}`}
-                  title={`${w.title}, from ${w.from.join(", ")}`}
-                >
-                  <WorkCover work={w} />
-                </a>
-              </li>
-            ))}
-          </ul>
+          <Head>Borrow from your friends</Head>
+          <Covers
+            works={d.borrow.slice(0, 6)}
+            under={(w) => <span className="f-small f-soft">from {w.from.join(", ")}</span>}
+          />
         </section>
       )}
 
       <section className="f-pad f-sec">
+        <Head>New from friends</Head>
         {d.feed.entries.length ? (
           <ul className="s-list">
             {d.feed.entries.map((e) => (
@@ -78,7 +79,7 @@ function Feed() {
           </ul>
         ) : (
           <p className="f-lead">
-            {d.friends
+            {d.friends.length
               ? "Your friends haven't logged anything yet. Imported libraries don't show up here, only new entries."
               : "Dogear is better with a friend. You'll see the themes you share, and the books they'd pass on to you."}
           </p>

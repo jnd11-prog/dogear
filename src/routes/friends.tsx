@@ -1,6 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { JoinFirst, SocialPage, commonWords, useChange } from "@/components/social";
+import {
+  Face,
+  Head,
+  JoinFirst,
+  People,
+  SocialPage,
+  commonWords,
+  useChange,
+} from "@/components/social";
 import { changeFriend, getFriends, newInviteCode } from "@/lib/social/social.functions";
 
 export const Route = createFileRoute("/friends")({
@@ -87,7 +95,7 @@ function Friends() {
       </section>
 
       <section className="f-pad f-sec">
-        <h2>Add someone who's already here</h2>
+        <Head>Add someone who's already here</Head>
         <form
           className="s-add"
           onSubmit={(e) => {
@@ -125,11 +133,12 @@ function Friends() {
 
       {d.askedYou.length > 0 && (
         <section className="f-pad f-sec">
-          <h2>Friend requests</h2>
+          <Head>Friend requests</Head>
           <ul className="s-people">
             {d.askedYou.map((p) => (
               <li key={p.handle}>
                 <a href={`/u/${p.handle}`}>
+                  <Face of={p} size={36} />
                   <b>{p.name}</b> <span className="f-soft">@{p.handle}</span>
                 </a>
                 <button
@@ -155,25 +164,21 @@ function Friends() {
       )}
 
       <section className="f-pad f-sec">
-        <h2>{d.friends.length ? "Your friends" : "Your friends will be listed here"}</h2>
+        <Head>{d.friends.length ? "Your friends" : "Your friends will be listed here"}</Head>
         {d.friends.length > 0 && (
-          <ul className="s-people">
-            {d.friends.map((p) => (
-              <li key={p.handle}>
-                <a href={`/u/${p.handle}`}>
-                  <b>{p.name}</b> <span className="f-soft">@{p.handle}</span>
-                </a>
-                <span className="f-small f-soft">
-                  {[
-                    p.match ? commonWords(p.match) : "Nothing in common yet",
-                    p.brought && "joined through your link",
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <People
+            friends={d.friends}
+            say={(f) => (
+              <span className="f-small f-soft">
+                {[
+                  f.match ? commonWords(f.match) : "Nothing in common yet",
+                  f.brought && "joined through your link",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            )}
+          />
         )}
         {d.asked.length > 0 && (
           <p className="f-small f-soft">

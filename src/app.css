@@ -1,5 +1,6 @@
-/* dogear's look: the words themselves turn into stickers (word-sheet.css), on a plain white page.
-   A colour or a dot always means something: a word, a theme, a mode, or where you are.
+/* dogear's look: a dark page where covers and stickers are the only bright things, like a cinema
+   with the lights down. Sections are a small label over a thin rule. A colour always means
+   something: a word, a reader, a theme, or the one button that matters.
    family.css is shared with other projects, so dogear's own choices are made here.
    Archivo is under the SIL Open Font License. */
 @font-face {
@@ -10,17 +11,22 @@
   src: url(/family/archivo.woff2) format("woff2");
 }
 .fam.fam {
-  --ground: #ffffff;
-  --panel: #f5f5f4;
-  --ink: #111111;
-  --soft: #55585f;
-  --line: #85888f;
-  --rule: #e3e4e6;
-  --go: #111111;
-  --goink: #ffffff;
-  --focus: #1f55d6;
+  color-scheme: dark;
+  --ground: #121212;
+  --panel: #1e1e1e;
+  --ink: #f4f4f4;
+  --soft: #a8a8ab;
+  --line: #77777b;
+  --rule: #303032;
+  --go: #ff5a36;
+  --goink: #111111;
+  --focus: #8fb0ff;
+  --ok: #7ad3a4;
+  --bad: #f59a90;
   /* Black text passes on it. */
   --dot-red: #ff5a36;
+  /* Text and covers share these edges. */
+  --edge: max(40px, calc(50% - 540px));
   /* One step of space. */
   --cell: 30px;
   @media (max-width: 760px) {
@@ -43,27 +49,29 @@
   /* Everything lines up with the same edges. */
   .f-head,
   .f-pad {
-    padding-inline: max(56px, calc(50% - 600px));
+    padding-inline: var(--edge);
   }
   @media (max-width: 760px) {
     .f-head,
     .f-pad {
-      padding-inline: var(--cell);
+      padding-inline: 20px;
     }
   }
   .f-btn {
     font-family: inherit;
     font-weight: 700;
-    border-radius: 0;
+    border-radius: 4px;
   }
   .f-field textarea,
   .f-field input {
     font-family: inherit;
-    border-radius: 0;
+    border-width: 1px;
+    border-radius: 4px;
+    background: var(--panel);
   }
   .f-choice label,
   .j-words button {
-    border-radius: 0;
+    border-radius: 4px;
   }
   .f-ans,
   .j-pick,
@@ -81,18 +89,7 @@
   .f-ans > * {
     grid-column: 1;
   }
-  @media (prefers-color-scheme: dark) {
-    --ground: #121212;
-    --panel: #1f1f1f;
-    --ink: #f3f3f3;
-    --soft: #b4b6ba;
-    --line: #7f838a;
-    --rule: #313234;
-    --go: #f3f3f3;
-    --goink: #121212;
-    --focus: #8fb0ff;
-  }
-  /* Paper stays paper in dark mode. */
+  /* A reading is printed on a white sheet. */
   .b-paper,
   .d-found {
     color-scheme: light;
@@ -123,15 +120,33 @@
     vertical-align: -0.05em;
   }
   .f-head nav {
-    gap: 30px;
+    gap: 26px;
+    align-items: center;
   }
   .f-head nav a {
     padding: 0;
-    font-weight: 600;
-  }
-  .f-head nav [aria-current] {
+    font-size: 13px;
     font-weight: 700;
-    box-shadow: inset 0 -4px 0 var(--dot-red);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+  .f-head nav a:hover,
+  .f-head nav [aria-current] {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .f-head nav .a-log {
+    min-height: 34px;
+    padding: 0 16px;
+    border-radius: 4px;
+    background: var(--go);
+    color: var(--goink);
+  }
+  .f-head nav .a-log::before {
+    content: "+";
+    margin-right: 6px;
+    font-size: 17px;
   }
   /* Clear of the notch and the home bar when dogear runs full screen. */
   .f-head {
@@ -182,17 +197,26 @@
     .a-bar [aria-current] {
       color: var(--ink);
       font-weight: 700;
-      box-shadow: inset 0 4px 0 var(--dot-red);
     }
     .a-bar [aria-current] svg {
       stroke-width: 2.5;
     }
+    /* Logging is the thing to do, so it's the one button in the bar. */
+    .a-bar .a-log svg {
+      width: 40px;
+      height: 28px;
+      padding: 3px 0;
+      border-radius: 4px;
+      background: var(--go);
+      stroke: var(--goink);
+      stroke-width: 2.5;
+    }
   }
 
-  /* Text on the profile, logging and friends pages: title 40, section 22, item 17, body 16, detail 14. */
+  /* Text on the profile, logging and friends pages: title 36, section label 13, item 18, body 16, detail 14. */
   .s-main {
     h1 {
-      font-size: 40px;
+      font-size: 36px;
       line-height: 1.1;
       font-weight: 800;
       letter-spacing: -0.03em;
@@ -204,8 +228,12 @@
     }
     h3,
     .s-entry h3 {
-      font-size: 17px;
+      font-size: 18px;
       line-height: 1.35;
+    }
+    .s-head h2 {
+      font-size: 13px;
+      letter-spacing: 0.07em;
     }
     .f-lead {
       font-size: 16px;
@@ -236,7 +264,7 @@
   }
   @media (max-width: 760px) {
     .s-main h1 {
-      font-size: 32px;
+      font-size: 30px;
     }
     .s-main .f-say {
       padding-top: 16px;

@@ -1,7 +1,17 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { LogForm } from "@/components/log-form";
-import { Entry, SocialPage, Themes, WorkCover, themeHref, workHref } from "@/components/social";
+import {
+  Counts,
+  Covers,
+  Entry,
+  Head,
+  SocialPage,
+  Themes,
+  WorkCover,
+  themeHref,
+} from "@/components/social";
+import { WordSheet } from "@/components/word-sheet";
 import { listed } from "@/lib/social/ideas";
 import { getWork } from "@/lib/social/social.functions";
 
@@ -29,23 +39,23 @@ function Read() {
   }, []);
   return (
     <SocialPage viewer={v}>
+      <div className="s-back">
+        <WordSheet text={w.title} />
+      </div>
       <section className="f-pad s-work">
         <div className="s-stand">
           <WorkCover work={w} />
         </div>
         <div>
-          <h1>{w.title}</h1>
-          <p className="f-lead">{[w.author, w.year ?? w.site].filter(Boolean).join(", ")}</p>
+          <h1>
+            {w.title} {w.year && <span>{w.year}</span>}
+          </h1>
+          <p className="f-lead">{w.author || w.site}</p>
+          <Counts readers={readers} passOn={passOn} />
           {themes.length > 0 && <Themes themes={themes.slice(0, 5)} kind={w.kind} />}
-          {(readers > 0 || feelings.length > 0) && (
+          {feelings.length > 0 && (
             <p className="f-small f-soft">
-              {[
-                readers > 0 && `${readers} ${readers === 1 ? "reader" : "readers"}`,
-                passOn > 0 && `${passOn} would pass it on`,
-                feelings.length > 0 && `felt ${listed(feelings.slice(0, 3).map((f) => f.name))}`,
-              ]
-                .filter(Boolean)
-                .join(", ")}
+              Left readers feeling {listed(feelings.slice(0, 3).map((f) => f.name))}.
             </p>
           )}
           {w.url && (
@@ -62,7 +72,7 @@ function Read() {
       </section>
 
       <section className="f-pad f-sec">
-        <h2>{mine ? "On your shelf" : "Add it to your shelf"}</h2>
+        <Head>{mine ? "On your shelf" : "Add it to your shelf"}</Head>
         {mine && !editing ? (
           <>
             <ul className="s-list">
@@ -97,24 +107,14 @@ function Read() {
 
       {more && (
         <section className="f-pad f-sec">
-          <h2>
-            More about <a href={themeHref(more.theme, w.kind)}>{more.theme}</a>
-          </h2>
-          <ul className="b-stack">
-            {more.works.map((m) => (
-              <li key={m.workId}>
-                <a href={workHref(m)} aria-label={m.title} title={m.title}>
-                  <WorkCover work={m} />
-                </a>
-              </li>
-            ))}
-          </ul>
+          <Head href={themeHref(more.theme, w.kind)}>More about {more.theme}</Head>
+          <Covers works={more.works.slice(0, 6)} />
         </section>
       )}
 
       {friends.length > 0 && (
         <section className="f-pad f-sec">
-          <h2>What your friends think</h2>
+          <Head>What your friends think</Head>
           <ul className="s-list">
             {friends.map((e) => (
               <Entry key={e.id} entry={e} viewer={v} what={false} />
@@ -124,7 +124,7 @@ function Read() {
       )}
       {reviews.length > 0 && (
         <section className="f-pad f-sec">
-          <h2>What other readers think</h2>
+          <Head>What other readers think</Head>
           <ul className="s-list">
             {reviews.map((e) => (
               <Entry key={e.id} entry={e} viewer={v} what={false} />

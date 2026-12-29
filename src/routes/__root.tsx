@@ -79,6 +79,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "description",
         content: "Paste your writing, get three books picked by AI from open book databases.",
       },
+      { name: "theme-color", content: "#121212" },
+      { name: "color-scheme", content: "dark" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

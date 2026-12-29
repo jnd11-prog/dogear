@@ -17,7 +17,7 @@ export function FamilyHeader({
           <a
             key={l.href}
             href={l.href}
-            className={l.wide ? "f-x" : undefined}
+            className={[l.wide && "f-x", l.href === "/log" && "a-log"].filter(Boolean).join(" ")}
             aria-current={l.here ? "page" : undefined}
           >
             {l.label}

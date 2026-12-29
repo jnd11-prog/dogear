@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { seed, type OnShelf } from "@/lib/on-shelf";
 import { WordSheet } from "@/components/word-sheet";
 import "../library.css";
@@ -58,15 +58,5 @@ export function Spine({ book }: { book: OnShelf }) {
       <b>{book.title}</b>
       <span>{last.slice(0, 3).toUpperCase()}</span>
     </span>
-  );
-}
-
-/** One row of books with its name above it. Children are <li> elements. It shows as many as fit. */
-export function Shelf({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <section className="b-shelf" aria-label={name}>
-      <p className="b-plate">{name}</p>
-      <ul>{children}</ul>
-    </section>
   );
 }

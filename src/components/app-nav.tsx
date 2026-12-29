@@ -1,6 +1,16 @@
 import { useRouterState } from "@tanstack/react-router";
 import { FamilyHeader } from "@/components/family";
 
+/** The order along the top of a computer, where there's room for one more. */
+const TOP = [
+  ["Find", "/"],
+  ["Books", "/reads"],
+  ["Friends", "/feed"],
+  ["Journal", "/journal"],
+  ["You", "/me"],
+  ["Log", "/log"],
+] as const;
+
 const TABS = [
   {
     label: "Find",
@@ -32,18 +42,24 @@ const tabFor = (path: string, me: string | undefined) => {
   return null;
 };
 
-/** The same five places on every page: along the top on a computer, along the bottom on a phone. */
+/** The same places on every page: along the top on a computer, along the bottom on a phone. */
 export function AppNav({ me }: { me?: string | undefined }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const here = tabFor(path, me);
+  const top = /^\/(reads$|read\/)/.test(path) ? "/reads" : here;
   return (
     <>
       <FamilyHeader
-        links={TABS.map(({ label, href }) => ({ label, href, wide: true, here: href === here }))}
+        links={TOP.map(([label, href]) => ({ label, href, wide: true, here: href === top }))}
       />
       <nav className="a-bar" aria-label="Main">
         {TABS.map((t) => (
-          <a key={t.href} href={t.href} aria-current={t.href === here ? "page" : undefined}>
+          <a
+            key={t.href}
+            href={t.href}
+            className={t.href === "/log" ? "a-log" : undefined}
+            aria-current={t.href === here ? "page" : undefined}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={t.icon} />
             </svg>
