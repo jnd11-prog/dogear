@@ -108,7 +108,7 @@ Readers can make a profile, log books and articles, and add friends.
 - **Goodreads import:** the browser reads the export file, shows what's in it, and sends it in parts of 200. Private notes stay out of it. Importing the same file twice adds nothing new, and anything already on the shelf is left alone.
 - **Great reads:** each average starts with three pretend three-star ratings, so one five-star rating can't top the list.
 
-Email addresses are used only for signing in. Readers can download everything or delete their account in settings. Password resets are missing, because dogear can't send email yet.
+A username is all it takes to join, and the browser stays signed in for up to 400 days after the last visit. For another device, settings makes a private sign-in link. Only a hash of its secret is stored, and a new link replaces the last one. A reader who gets signed out without a saved link can't get back in. Accounts from the first day still sign in with an email and password. Readers can download everything or delete their account in settings.
 
 - **Blocking:** either reader can block the other from their profile. It ends the friendship, stops new requests and invite links between them, and hides each shelf from the other while they're signed in.
 - **Reports:** a report is a row in the `report` table. Dogear doesn't send an alert yet, so check for new ones by hand:
@@ -169,7 +169,7 @@ npm run lint
 | `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
 | `DOGEAR_CLOSE_MODEL` | Optional | The model for the close reading. Defaults to `deepseek/deepseek-v4.1-flash`. |
 | `DATABASE_URL` | For accounts | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
-| `BETTER_AUTH_SECRET` | Optional | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`. |
+| `BETTER_AUTH_SECRET` | Optional | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`, so changing the database password signs everyone out, and readers without a saved sign-in link lose their account. |
 | `DOGEAR_HOST` | Optional | A custom domain that people can sign in on. |
 | `OPEN_LIBRARY_CONTACT` | Optional | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
 

@@ -93,11 +93,31 @@ export async function getMe(db: Db, userId: string) {
 
 export type ProfileInput = { handle: string; name: string; bio: string; visibility: Visibility };
 
-export async function saveProfile(db: Db, userId: string, input: ProfileInput): Promise<Me> {
-  const handle = cleanHandle(input.handle);
+function goodHandle(typed: string) {
+  const handle = cleanHandle(typed);
   if (!HANDLE.test(handle))
-    throw new Say("Use 3 to 20 letters, numbers or underscores for your username.");
+    throw new Say(
+      "Use 3 to 20 letters, numbers or underscores, with a letter or number at each end.",
+    );
   if (RESERVED.has(handle)) throw new Say("That username is taken. Try another one.");
+  return handle;
+}
+
+/** The username someone asked for, if they can have it. */
+export async function freeHandle(db: Db, typed: string) {
+  const handle = goodHandle(typed);
+  if ((await db("select 1 from profile where handle = $1", [handle])).length)
+    throw new Say("That username is taken. Try another one.");
+  return handle;
+}
+
+/** Removes the account and everything that hangs off it. */
+export async function deleteReader(db: Db, userId: string) {
+  await db(`delete from "user" where id = $1`, [userId]);
+}
+
+export async function saveProfile(db: Db, userId: string, input: ProfileInput): Promise<Me> {
+  const handle = goodHandle(input.handle);
   try {
     const [row] = await db(
       `insert into profile (user_id, handle, name, bio, visibility, invite_code)

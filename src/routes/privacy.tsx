@@ -43,23 +43,27 @@ function Privacy() {
       <section className="f-pad f-sec">
         <h2>Daily limits</h2>
         <p>
-          Each connection gets a set number of AI requests a day. To count them, dogear turns your
-          internet address into a scrambled code that changes daily, and saves the code with the
-          number of requests. Old counts are deleted the next time someone uses an AI feature on a
-          later day.
+          Each connection gets a set number of AI requests and new profiles a day. To count them,
+          dogear turns your internet address into a scrambled code that changes daily, and saves the
+          code with the numbers. Old counts are deleted the next time someone uses an AI feature or
+          makes a profile on a later day.
         </p>
       </section>
       <section className="f-pad f-sec">
         <h2>If you make a profile</h2>
         <p>
-          Dogear stores your email address, a scrambled version of your password, your name,
-          username and bio, and what you log: books, articles, ratings, reviews, dates, likes and
-          friends. It also stores the readers you block and the reports you send. Each sign-in is
-          saved with its internet address and browser type.
+          All you need is a username. Dogear stores your username, name and bio, and what you log:
+          books, articles, ratings, reviews, dates, likes and friends. It also stores the readers
+          you block, the reports you send and a scrambled version of your sign-in link. Each sign-in
+          is saved with its internet address and browser type.
+        </p>
+        <p>
+          If you joined with an email, dogear also stores that address and a scrambled version of
+          your password. Other readers never see your email.
         </p>
         <p>
           A new shelf is open to friends only. You can open it to everyone or hide it in{" "}
-          <a href="/settings">settings</a>. Your email address isn't shown to other readers.
+          <a href="/settings">settings</a>.
         </p>
       </section>
       <section className="f-pad f-sec">
