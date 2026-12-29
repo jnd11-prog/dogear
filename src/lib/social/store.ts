@@ -1,0 +1,651 @@
+import type { ImportRow, Status } from "./goodreads";
+import { HANDLE, RESERVED, articleUrl, bookKey, cleanHandle } from "./works";
+
+/**
+ * Everything dogear keeps about accounts, in one place. Each function takes the viewer's id, and
+ * every read of someone else's shelf goes through sees(), so privacy is decided in the query.
+ */
+// Rows come straight from SQL, so their shape is only known where each query is written.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
+export type Db = (sql: string, params?: unknown[]) => Promise<Row[]>;
+
+export type Visibility = "public" | "friends" | "private";
+export type Person = { handle: string; name: string };
+export type Me = Person & { bio: string; visibility: Visibility; inviteCode: string };
+export type Work = {
+  workId: number;
+  kind: "book" | "article";
+  title: string;
+  author: string;
+  year: number | null;
+  cover: number | null;
+  url: string | null;
+  site: string | null;
+};
+export type EntryCard = Work & {
+  id: number;
+  status: Status;
+  rating: number | null;
+  review: string;
+  spoilers: boolean;
+  readOn: string | null;
+  loggedAt: string;
+  favorite: boolean;
+  by: Person;
+  likes: number;
+  liked: boolean;
+};
+export type Match = { percent: number; shared: number };
+export type Relation = "self" | "friends" | "asked" | "asked-you" | "none";
+
+/** A message that's safe to show to the reader as it is. */
+export class Say extends Error {}
+
+export const PAGE = 48;
+const FEED_PAGE = 30;
+const MAX_ENTRIES = 20_000;
+const MAX_OPEN_ASKS = 50;
+
+/** True when `viewer` may see the shelf of the profile aliased `p`. */
+const sees = (p: string, viewer: string) => `(${p}.user_id = ${viewer}::text
+  or ${p}.visibility = 'public'
+  or (${p}.visibility = 'friends' and ${areFriends(`${p}.user_id`, `${viewer}::text`)}))`;
+
+const areFriends = (a: string, b: string) => `exists (select 1 from friendship f where f.accepted
+  and ((f.asker = ${a} and f.answerer = ${b}) or (f.asker = ${b} and f.answerer = ${a})))`;
+
+const CARD = `e.id, e.status, e.rating, e.review, e.spoilers, e.read_on::text as "readOn",
+  e.logged_at as "loggedAt", e.favorite, w.id as "workId", w.kind, w.title, w.author, w.year,
+  w.cover, w.url, w.site, p.handle, p.name,
+  (select count(*)::int from entry_like l where l.entry_id = e.id) as likes,
+  exists (select 1 from entry_like l where l.entry_id = e.id and l.user_id = $1::text) as liked`;
+const FROM = `from entry e join work w on w.id = e.work_id join profile p on p.user_id = e.user_id`;
+
+const card = ({ handle, name, loggedAt, ...r }: Row) =>
+  ({
+    ...r,
+    loggedAt: new Date(loggedAt).toISOString(),
+    by: { handle, name },
+  }) as EntryCard;
+
+// ---- Profiles ----
+
+const code = () =>
+  Array.from(
+    crypto.getRandomValues(new Uint8Array(12)),
+    (n) => "abcdefghjkmnpqrstuvwxyz23456789"[n % 31],
+  ).join("");
+
+const ME = `handle, name, bio, visibility, invite_code as "inviteCode"`;
+
+export async function getMe(db: Db, userId: string) {
+  const [row] = await db(`select ${ME} from profile where user_id = $1`, [userId]);
+  return (row as Me | undefined) ?? null;
+}
+
+export type ProfileInput = { handle: string; name: string; bio: string; visibility: Visibility };
+
+export async function saveProfile(db: Db, userId: string, input: ProfileInput): Promise<Me> {
+  const handle = cleanHandle(input.handle);
+  if (!HANDLE.test(handle))
+    throw new Say("Use 3 to 20 letters, numbers or underscores for your username.");
+  if (RESERVED.has(handle)) throw new Say("That username is taken. Try another one.");
+  try {
+    const [row] = await db(
+      `insert into profile (user_id, handle, name, bio, visibility, invite_code)
+       values ($1, $2, $3, $4, $5, $6)
+       on conflict (user_id) do update
+         set handle = $2, name = $3, bio = $4, visibility = $5
+       returning ${ME}`,
+      [userId, handle, input.name.trim(), input.bio.trim(), input.visibility, code()],
+    );
+    return row as Me;
+  } catch (e) {
+    if ((e as { constraint?: string }).constraint === "profile_handle_key")
+      throw new Say("That username is taken. Try another one.");
+    throw e;
+  }
+}
+
+export async function newInviteCode(db: Db, userId: string) {
+  const [row] = await db(
+    `update profile set invite_code = $2 where user_id = $1 returning invite_code as c`,
+    [userId, code()],
+  );
+  return row?.["c"] as string;
+}
+
+export type ProfilePage = Person & {
+  bio: string;
+  relation: Relation;
+  /** False when the shelf is for friends and the viewer isn't one yet. The rest is then empty. */
+  open: boolean;
+  stats: { read: number; thisYear: number; articles: number; want: number; friends: number };
+  /** How many times each rating was given, from half a star to five stars. */
+  ratings: number[];
+  favorites: EntryCard[];
+  /** People who joined because of this reader, or who brought them. */
+  gold: { name: string | null }[];
+  match: Match | null;
+  tab: Status | "reviews";
+  entries: EntryCard[];
+  more: boolean;
+};
+
+export async function profilePage(
+  db: Db,
+  viewer: string | null,
+  rawHandle: string,
+  { tab = "read" as ProfilePage["tab"], page = 0, year = new Date().getUTCFullYear() } = {},
+): Promise<ProfilePage | null> {
+  const [p] = await db(
+    `select p.user_id, p.handle, p.name, p.bio, p.visibility, ${sees("p", "$2")} as open,
+       (select case when f.accepted then 'friends' when f.asker = $2::text then 'asked'
+          else 'asked-you' end
+        from friendship f where (f.asker = p.user_id and f.answerer = $2::text)
+          or (f.asker = $2::text and f.answerer = p.user_id)) as relation
+     from profile p where p.handle = $1`,
+    [cleanHandle(rawHandle), viewer],
+  );
+  // A private profile looks the same as one that doesn't exist.
+  if (!p || (p["visibility"] === "private" && p["user_id"] !== viewer)) return null;
+  const owner = p["user_id"] as string;
+  const base = {
+    handle: p["handle"] as string,
+    name: p["name"] as string,
+    relation: (owner === viewer ? "self" : (p["relation"] ?? "none")) as Relation,
+    tab,
+  };
+  if (!p["open"])
+    return {
+      ...base,
+      open: false,
+      bio: "",
+      stats: { read: 0, thisYear: 0, articles: 0, want: 0, friends: 0 },
+      ratings: Array<number>(10).fill(0),
+      favorites: [],
+      gold: [],
+      match: null,
+      entries: [],
+      more: false,
+    };
+
+  const filter =
+    tab === "reviews"
+      ? `e.review <> ''`
+      : `e.status = '${tab === "want" || tab === "reading" ? tab : "read"}'`;
+  const [stats, ratings, favorites, gold, match, entries] = await Promise.all([
+    db(
+      `select count(*) filter (where e.status = 'read' and w.kind = 'book')::int as read,
+         count(*) filter (where e.status = 'read' and w.kind = 'article')::int as articles,
+         count(*) filter (where extract(year from e.read_on) = $2::int)::int as "thisYear",
+         count(*) filter (where e.status = 'want')::int as want,
+         (select count(*)::int from friendship f
+           where f.accepted and $1::text in (f.asker, f.answerer)) as friends
+       from entry e join work w on w.id = e.work_id where e.user_id = $1::text`,
+      [owner, year],
+    ),
+    db(
+      `select rating, count(*)::int as n from entry
+       where user_id = $1 and rating is not null group by rating`,
+      [owner],
+    ),
+    db(`select ${CARD} ${FROM} where e.user_id = $2 and e.favorite order by w.title limit 4`, [
+      viewer,
+      owner,
+    ]),
+    goldBooks(db, viewer, owner),
+    viewer && viewer !== owner ? tasteMatch(db, viewer, owner) : null,
+    db(
+      `select ${CARD} ${FROM} where e.user_id = $2 and ${filter}
+       order by e.read_on desc nulls last, e.logged_at desc, e.id desc
+       limit ${PAGE + 1} offset $3`,
+      [viewer, owner, page * PAGE],
+    ),
+  ]);
+  const counts = Array<number>(10).fill(0);
+  for (const r of ratings) counts[r["rating"] - 1] = r["n"];
+  return {
+    ...base,
+    open: true,
+    bio: p["bio"],
+    stats: stats[0] as ProfilePage["stats"],
+    ratings: counts,
+    favorites: favorites.map(card),
+    gold,
+    match,
+    entries: entries.slice(0, PAGE).map(card),
+    more: entries.length > PAGE,
+  };
+}
+
+/**
+ * A gold book for each friend who came through an invite, once the new reader has logged something
+ * they read. Both people get one. The name shows only to people who can see that friend's shelf.
+ */
+async function goldBooks(db: Db, viewer: string | null, owner: string) {
+  const rows = await db(
+    `select case when ${sees("o", "$1")} then o.name end as name
+     from friendship f
+     join profile o on o.user_id = case when f.asker = $2 then f.answerer else f.asker end
+     where f.accepted and f.brought and $2 in (f.asker, f.answerer)
+       and exists (select 1 from entry e where e.user_id = f.answerer and e.status = 'read')
+     order by f.created_at limit 24`,
+    [viewer, owner],
+  );
+  return rows as { name: string | null }[];
+}
+
+/** 100% means the same rating every time. It takes three things you've both rated. */
+export async function tasteMatch(db: Db, a: string, b: string): Promise<Match | null> {
+  const [r] = await db(
+    `select count(*)::int as shared, avg(abs(x.rating - y.rating))::float as gap
+     from entry x join entry y on y.work_id = x.work_id
+     where x.user_id = $1 and y.user_id = $2 and x.rating is not null and y.rating is not null`,
+    [a, b],
+  );
+  return r && r["shared"] >= 3
+    ? { shared: r["shared"], percent: Math.round(100 - (r["gap"] / 9) * 100) }
+    : null;
+}
+
+// ---- Logging ----
+
+export type EntryInput = {
+  work:
+    | { workId: number }
+    | {
+        kind: "book";
+        title: string;
+        author: string;
+        year?: number | null | undefined;
+        cover?: number | null | undefined;
+      }
+    | { kind: "article"; title: string; author: string; url: string };
+  status: Status;
+  rating: number | null;
+  review: string;
+  spoilers: boolean;
+  readOn: string | null;
+};
+
+async function workFor(db: Db, viewer: string, w: EntryInput["work"]): Promise<number> {
+  if ("workId" in w) {
+    if (!(await reachable(db, viewer, w.workId))) throw new Say("That book isn't on dogear.");
+    return w.workId;
+  }
+  const link = w.kind === "article" ? articleUrl(w.url) : null;
+  if (w.kind === "article" && !link)
+    throw new Say("That link doesn't look right. Copy it from your browser's address bar.");
+  const [row] = await db(
+    // An existing page keeps its title. A later reader can only fill in a missing cover or year.
+    `insert into work (key, kind, title, author, year, cover, url, site)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)
+     on conflict (key) do update set cover = coalesce(work.cover, excluded.cover),
+       year = coalesce(work.year, excluded.year)
+     returning id`,
+    [
+      link?.key ?? bookKey(w.title, w.author),
+      w.kind,
+      w.title.trim(),
+      w.author.trim(),
+      w.kind === "book" ? (w.year ?? null) : null,
+      w.kind === "book" ? (w.cover ?? null) : null,
+      link?.url ?? null,
+      link?.site ?? null,
+    ],
+  );
+  return row!["id"];
+}
+
+/** A page exists for someone only when an entry they're allowed to see is on it. */
+async function reachable(db: Db, viewer: string | null, workId: number) {
+  const rows = await db(`select 1 ${FROM} where w.id = $2 and ${sees("p", "$1")} limit 1`, [
+    viewer,
+    workId,
+  ]);
+  return rows.length > 0;
+}
+
+async function room(db: Db, viewer: string, adding: number) {
+  const [r] = await db(`select count(*)::int as n from entry where user_id = $1`, [viewer]);
+  if (r!["n"] + adding > MAX_ENTRIES)
+    throw new Say(
+      `A shelf holds ${MAX_ENTRIES.toLocaleString("en-US")} things, and yours is full.`,
+    );
+}
+
+export async function saveEntry(db: Db, viewer: string, input: EntryInput) {
+  await room(db, viewer, 1);
+  const workId = await workFor(db, viewer, input.work);
+  const read = input.status === "read";
+  const [row] = await db(
+    `insert into entry (user_id, work_id, status, rating, review, spoilers, read_on)
+     values ($1, $2, $3, $4, $5, $6, $7)
+     on conflict (user_id, work_id) do update set status = $3, rating = $4, review = $5,
+       spoilers = $6, read_on = $7, imported = false, logged_at = now(),
+       favorite = entry.favorite and $3 = 'read'
+     returning id`,
+    [
+      viewer,
+      workId,
+      input.status,
+      read ? input.rating : null,
+      read ? input.review.trim() : "",
+      read && input.spoilers,
+      read ? input.readOn : null,
+    ],
+  );
+  return { id: row!["id"] as number, workId };
+}
+
+export async function deleteEntry(db: Db, viewer: string, id: number) {
+  await db(`delete from entry where id = $1 and user_id = $2`, [id, viewer]);
+}
+
+export async function setFavorite(db: Db, viewer: string, id: number, on: boolean) {
+  const rows = await db(
+    `update entry set favorite = $3 where id = $1 and user_id = $2 and status = 'read'
+       and (not $3 or (select count(*) from entry where user_id = $2 and favorite and id <> $1) < 4)
+     returning id`,
+    [id, viewer, on],
+  );
+  if (!rows.length && on) throw new Say("You have four favorites. Take one off first.");
+}
+
+export async function setLike(db: Db, viewer: string, entryId: number, on: boolean) {
+  if (!on)
+    await db(`delete from entry_like where user_id = $1 and entry_id = $2`, [viewer, entryId]);
+  else
+    await db(
+      `insert into entry_like (user_id, entry_id)
+       select $1::text, e.id from entry e join profile p on p.user_id = e.user_id
+       where e.id = $2 and p.user_id <> $1::text and ${sees("p", "$1")}
+       on conflict do nothing`,
+      [viewer, entryId],
+    );
+}
+
+export async function importEntries(db: Db, viewer: string, rows: ImportRow[]) {
+  await room(db, viewer, rows.length);
+  const byKey = new Map(rows.map((r) => [bookKey(r.title, r.author), r]));
+  const list = JSON.stringify([...byKey].map(([key, r]) => ({ key, ...r })));
+  await db(
+    `insert into work (key, kind, title, author, year, isbn)
+     select key, 'book', title, author, year, isbn
+     from jsonb_to_recordset($1::jsonb) as r(key text, title text, author text, year int, isbn text)
+     order by key
+     on conflict (key) do update set isbn = coalesce(work.isbn, excluded.isbn),
+       year = coalesce(work.year, excluded.year)`,
+    [list],
+  );
+  // Something already on the shelf wins over the copy in the file, so importing twice is safe.
+  const added = await db(
+    `insert into entry (user_id, work_id, status, rating, review, read_on, imported, logged_at)
+     select $2, w.id, r.status, r.rating, r.review, r."readOn", true,
+       least(coalesce(r."addedOn"::timestamptz, now()), now())
+     from jsonb_to_recordset($1::jsonb) as r(key text, status text, rating smallint, review text,
+       "readOn" date, "addedOn" date)
+     join work w on w.key = r.key
+     on conflict (user_id, work_id) do nothing returning id`,
+    [list, viewer],
+  );
+  return added.length;
+}
+
+export type Bare = { workId: number; title: string; author: string; isbn: string | null };
+
+/** Books on the reader's own shelf that still need a cover, newest first. */
+export async function bareWorks(db: Db, viewer: string, after = 0) {
+  return (await db(
+    `select w.id as "workId", w.title, w.author, w.isbn ${FROM}
+     where e.user_id = $1 and w.kind = 'book' and w.cover is null and w.isbn is not null
+       and w.id > $2 order by w.id limit 40`,
+    [viewer, after],
+  )) as Bare[];
+}
+
+export async function fillCovers(
+  db: Db,
+  viewer: string,
+  covers: { workId: number; cover: number }[],
+) {
+  await db(
+    `update work w set cover = r.cover
+     from jsonb_to_recordset($1::jsonb) as r("workId" int, cover int)
+     where w.id = r."workId" and w.cover is null and w.kind = 'book'
+       and exists (select 1 from entry e where e.work_id = w.id and e.user_id = $2)`,
+    [JSON.stringify(covers), viewer],
+  );
+}
+
+// ---- Pages for one book, great reads, and the feed ----
+
+export type WorkPage = {
+  work: Work;
+  mine: EntryCard | null;
+  average: number | null;
+  rated: number;
+  friends: EntryCard[];
+  reviews: EntryCard[];
+};
+
+export async function workPage(
+  db: Db,
+  viewer: string | null,
+  id: number,
+): Promise<WorkPage | null> {
+  if (!(await reachable(db, viewer, id))) return null;
+  const seen = `e.work_id = $2 and ${sees("p", "$1")}`;
+  const [work, score, mine, friends, reviews] = await Promise.all([
+    db(
+      `select id as "workId", kind, title, author, year, cover, url, site from work where id = $1`,
+      [id],
+    ),
+    // Only ratings this viewer could look up one by one, so the average can't give away a hidden one.
+    db(
+      `select avg(e.rating)::float as average, count(e.rating)::int as rated ${FROM} where ${seen}`,
+      [viewer, id],
+    ),
+    db(`select ${CARD} ${FROM} where e.work_id = $2 and e.user_id = $1::text`, [viewer, id]),
+    db(
+      `select ${CARD} ${FROM} where ${seen} and ${areFriends("e.user_id", "$1::text")}
+       order by e.logged_at desc limit 20`,
+      [viewer, id],
+    ),
+    db(
+      `select ${CARD} ${FROM} where ${seen} and e.review <> ''
+         and e.user_id is distinct from $1::text and not ${areFriends("e.user_id", "$1::text")}
+       order by likes desc, e.logged_at desc limit 30`,
+      [viewer, id],
+    ),
+  ]);
+  return {
+    work: work[0] as Work,
+    mine: mine[0] ? card(mine[0]) : null,
+    average: score[0]!["average"],
+    rated: score[0]!["rated"],
+    friends: friends.map(card),
+    reviews: reviews.map(card),
+  };
+}
+
+export type GreatRead = Work & { average: number; rated: number };
+
+/**
+ * The best-rated things the viewer can see. Every score starts with three pretend ratings of three
+ * stars, so one five-star rating can't beat twenty of four and a half.
+ */
+export async function greatReads(db: Db, viewer: string | null, kind: "book" | "article") {
+  return (await db(
+    `select w.id as "workId", w.kind, w.title, w.author, w.year, w.cover, w.url, w.site,
+       avg(e.rating)::float as average, count(e.rating)::int as rated
+     ${FROM} where w.kind = $2 and e.rating is not null and ${sees("p", "$1")}
+     group by w.id having avg(e.rating) >= 7
+     order by (sum(e.rating) + 18.0) / (count(e.rating) + 3) desc, w.title limit 40`,
+    [viewer, kind],
+  )) as GreatRead[];
+}
+
+export async function feed(db: Db, viewer: string, before: string | null = null) {
+  const rows = await db(
+    `select ${CARD} ${FROM}
+     where e.user_id <> $1::text and not e.imported and ${sees("p", "$1")}
+       and ${areFriends("e.user_id", "$1::text")}
+       and ($2::timestamptz is null or e.logged_at < $2::timestamptz)
+     order by e.logged_at desc limit ${FEED_PAGE + 1}`,
+    [viewer, before],
+  );
+  return { entries: rows.slice(0, FEED_PAGE).map(card), more: rows.length > FEED_PAGE };
+}
+
+export type Borrow = Work & { rating: number; from: string[] };
+
+/** What friends rated four stars or more that the viewer hasn't logged. */
+export async function borrow(db: Db, viewer: string) {
+  return (await db(
+    `select w.id as "workId", w.kind, w.title, w.author, w.year, w.cover, w.url, w.site,
+       avg(e.rating)::float as rating, array_agg(p.name order by e.rating desc, p.name) as from
+     ${FROM} where e.rating >= 8 and e.user_id <> $1::text and ${sees("p", "$1")}
+       and ${areFriends("e.user_id", "$1::text")}
+       and not exists (select 1 from entry m where m.user_id = $1::text and m.work_id = w.id)
+     group by w.id order by count(*) desc, rating desc, w.title limit 14`,
+    [viewer],
+  )) as Borrow[];
+}
+
+// ---- Friends ----
+
+export type FriendsPage = {
+  friends: (Person & { match: Match | null; brought: boolean })[];
+  askedYou: Person[];
+  asked: Person[];
+};
+
+export async function friendsPage(db: Db, viewer: string): Promise<FriendsPage> {
+  const rows = await db(
+    `select o.user_id, o.handle, o.name, f.accepted, f.asker = $1 as mine,
+       f.brought and f.asker = $1 as brought, o.visibility <> 'private' as shares
+     from friendship f
+     join profile o on o.user_id = case when f.asker = $1 then f.answerer else f.asker end
+     where $1 in (f.asker, f.answerer) order by lower(o.name)`,
+    [viewer],
+  );
+  const person = (r: Row): Person => ({ handle: r["handle"], name: r["name"] });
+  return {
+    friends: await Promise.all(
+      rows
+        .filter((r) => r["accepted"])
+        .map(async (r) => ({
+          ...person(r),
+          brought: r["brought"],
+          match: r["shares"] ? await tasteMatch(db, viewer, r["user_id"]) : null,
+        })),
+    ),
+    askedYou: rows.filter((r) => !r["accepted"] && !r["mine"]).map(person),
+    asked: rows.filter((r) => !r["accepted"] && r["mine"]).map(person),
+  };
+}
+
+const userByHandle = async (db: Db, handle: string) =>
+  (await db(`select user_id, visibility from profile where handle = $1`, [cleanHandle(handle)]))[0];
+
+export async function askFriend(db: Db, viewer: string, handle: string): Promise<Relation> {
+  const other = await userByHandle(db, handle);
+  if (other?.["user_id"] === viewer) throw new Say("That's you.");
+  if (!other || other["visibility"] === "private")
+    throw new Say("Dogear can't find that username. Check the spelling, or send your invite link.");
+  // If they already asked you, asking back is a yes.
+  if (await answerFriend(db, viewer, handle, true)) return "friends";
+  const [open] = await db(
+    `select count(*)::int as n from friendship where asker = $1 and not accepted`,
+    [viewer],
+  );
+  if (open!["n"] >= MAX_OPEN_ASKS)
+    throw new Say(
+      `You have ${MAX_OPEN_ASKS} requests waiting. Let some of them get answered first.`,
+    );
+  await db(`insert into friendship (asker, answerer) values ($1, $2) on conflict do nothing`, [
+    viewer,
+    other["user_id"],
+  ]);
+  return "asked";
+}
+
+/** Says yes or no to a request. Returns false when there wasn't one waiting. */
+export async function answerFriend(db: Db, viewer: string, handle: string, yes: boolean) {
+  const other = await userByHandle(db, handle);
+  if (!other) return false;
+  const rows = await db(
+    yes
+      ? `update friendship set accepted = true
+         where asker = $2 and answerer = $1 and not accepted returning 1`
+      : `delete from friendship where asker = $2 and answerer = $1 and not accepted returning 1`,
+    [viewer, other["user_id"]],
+  );
+  return rows.length > 0;
+}
+
+/** Ends a friendship, or takes back a request. */
+export async function removeFriend(db: Db, viewer: string, handle: string) {
+  const other = await userByHandle(db, handle);
+  if (other)
+    await db(
+      `delete from friendship where (asker = $1 and answerer = $2) or (asker = $2 and answerer = $1)`,
+      [viewer, other["user_id"]],
+    );
+}
+
+export async function inviter(db: Db, inviteCode: string) {
+  const [row] = await db(`select handle, name from profile where invite_code = $1`, [inviteCode]);
+  return (row as Person | undefined) ?? null;
+}
+
+/**
+ * Following an invite link makes you friends at once, because the link is the inviter's yes.
+ * `joined` is true when the link is what brought this reader to dogear.
+ */
+export async function acceptInvite(db: Db, viewer: string, inviteCode: string, joined: boolean) {
+  const [from] = await db(`select user_id, handle, name from profile where invite_code = $1`, [
+    inviteCode,
+  ]);
+  if (!from) throw new Say("That invite link has been replaced. Ask your friend for a new one.");
+  if (from["user_id"] === viewer)
+    throw new Say("That's your own invite link. Send it to a friend.");
+  const waiting = await db(
+    `update friendship set accepted = true where (asker = $1 and answerer = $2)
+       or (asker = $2 and answerer = $1) returning 1`,
+    [viewer, from["user_id"]],
+  );
+  if (!waiting.length)
+    await db(
+      // Only a new reader's first invite earns the gold books, whatever the browser says.
+      `insert into friendship (asker, answerer, accepted, brought)
+       select $2, p.user_id, true, $3 and p.created_at > now() - interval '1 hour'
+         and not exists (select 1 from friendship f where f.answerer = p.user_id and f.brought)
+       from profile p where p.user_id = $1
+       on conflict do nothing`,
+      [viewer, from["user_id"], joined],
+    );
+  return { handle: from["handle"], name: from["name"] } as Person;
+}
+
+// ---- A reader's own copy ----
+
+export async function exportAll(db: Db, viewer: string) {
+  const [me, entries, people] = await Promise.all([
+    getMe(db, viewer),
+    db(`select ${CARD} ${FROM} where e.user_id = $1::text order by e.id`, [viewer]),
+    friendsPage(db, viewer),
+  ]);
+  return {
+    dogear: "profile" as const,
+    version: 1 as const,
+    profile: me && { handle: me.handle, name: me.name, bio: me.bio, visibility: me.visibility },
+    friends: people.friends.map((f) => f.handle),
+    entries: entries
+      .map(card)
+      .map(({ by: _by, liked: _liked, id: _id, workId: _work, ...rest }) => rest),
+  };
+}
