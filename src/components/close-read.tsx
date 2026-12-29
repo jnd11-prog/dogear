@@ -1,6 +1,7 @@
-import { Fragment, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import type { Reading } from "@/lib/close-read.functions";
 import { pauses, repeats } from "../../shared/text-marks.mjs";
+import { WordSheet } from "@/components/word-sheet";
 import "../close-read.css";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -73,12 +74,11 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
       return { ...x, after };
     });
   }, [patterns]);
-  /** A dot sits at the middle of its passage and grows with it. */
-  const dot = (from: number, to: number) =>
-    ({
-      "--at": (from + to) / 2 / text.length,
-      "--d": `${Math.min(56, 28 + (to - from) / 3)}px`,
-    }) as CSSProperties;
+  /** The theme a word belongs to, for the stickers. */
+  const hueAt = (from: number, to: number) => {
+    const x = pieces.find((p) => from < p.to && p.from < to);
+    return x ? color(patterns[x.i]!.theme) : null;
+  };
 
   return (
     <article className="c-read b-paper">
@@ -92,6 +92,20 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
           matters because <span>{reading.thesis.matters}</span>.
         </p>
       )}
+
+      <figure className="c-map">
+        <WordSheet text={text} hue={hueAt} />
+        <figcaption>
+          <ul>
+            {themes.map((t) => (
+              <li key={t.name} className={color(t.name)}>
+                <b>{t.name}</b> {t.means}. {plural(t.passages, "passage")}, in {t.sentences} of{" "}
+                {plural(m.sentences, "sentence")}.
+              </li>
+            ))}
+          </ul>
+        </figcaption>
+      </figure>
 
       <section className={`c-best ${color(best.theme)}`}>
         <p className="c-small">The line to look at twice</p>
@@ -207,41 +221,6 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
           </nav>
         </div>
       </div>
-
-      <h3 className="c-rule">Where each theme shows up</h3>
-      <p className="c-small">
-        Each line runs from your first word to your last. A bigger dot is a longer passage. Tap one
-        to go there.
-      </p>
-      <ul className="c-lanes">
-        {themes.map((t) => (
-          <li key={t.name} className={color(t.name)}>
-            <p>
-              <b>{t.name}</b> <span>{t.means}</span>
-            </p>
-            <div className="c-lane">
-              {pieces
-                .filter((x) => patterns[x.i]!.theme === t.name)
-                .map((x) => (
-                  <button
-                    key={x.from}
-                    type="button"
-                    title={text.slice(x.from, x.to)}
-                    aria-label={`Go to “${text.slice(x.from, x.to)}”`}
-                    style={dot(x.from, x.to)}
-                    onClick={() => {
-                      setOnly(null);
-                      go(x.i);
-                    }}
-                  />
-                ))}
-            </div>
-            <p className="c-small">
-              {plural(t.passages, "passage")}, in {t.sentences} of {plural(m.sentences, "sentence")}
-            </p>
-          </li>
-        ))}
-      </ul>
 
       {reading.question && (
         <section className="c-ask">

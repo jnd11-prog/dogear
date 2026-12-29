@@ -113,7 +113,7 @@
   }
   .s-panel {
     background: var(--panel);
-    border-radius: 24px;
+    border-radius: 0;
     padding: 24px;
     display: grid;
     gap: 12px;
@@ -212,9 +212,6 @@
     font-size: 40px;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
-  }
-  .s-shelf {
-    min-height: 200px;
   }
   .s-gold {
     width: 36px;
@@ -321,14 +318,7 @@
     justify-items: start;
   }
   .s-stand {
-    --row: 264px;
-    --h: 204px;
-    height: 264px;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    padding-bottom: 37px;
-    border-radius: 6px;
+    --h: 240px;
   }
   .s-great {
     display: grid;
@@ -384,10 +374,6 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 24px;
       padding-top: 0;
-    }
-    .s-work .s-stand {
-      margin: 0 -24px;
-      border-radius: 0;
     }
   }
 }

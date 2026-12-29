@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { Care, CloseRead } from "@/components/close-read";
 import { AiAsk, useAiAsk } from "@/components/ai-ask";
 import { AppNav } from "@/components/app-nav";
 import { FamilyFooter } from "@/components/family";
-import { Cover, Shelf, Spine } from "@/components/library";
-import { height } from "@/lib/on-shelf";
+import { WordSheet } from "@/components/word-sheet";
+import { Cover, Shelf } from "@/components/library";
 import { readClosely, type CloseReadResult } from "@/lib/close-read.functions";
 import { findCovers } from "@/lib/find-book";
 import { frontShelves } from "@/lib/front-shelves";
@@ -144,6 +144,9 @@ function Index() {
   }
 
   const length = text.trim().length;
+  const [peek, setPeek] = useState(false);
+  // Typing stays quick on a long piece, because the stickers may lag a moment behind.
+  const shown = useDeferredValue(text.trim() ? text : SAMPLE);
   const reading = close?.result?.ok ? close.result.reading : null;
   // Books wait for the reading, so the page doesn’t jump and nobody in danger is handed a book list.
   const books = close?.result && !reading?.care && result?.ok ? result : null;
@@ -160,26 +163,8 @@ function Index() {
             asking.ask(() => void submit());
           }}
         >
-          <fieldset className="d-tabs">
-            <legend className="sr-only">Pick a mode</legend>
-            {MODES.map((m) => (
-              <label key={m.id} title={m.hint}>
-                <input
-                  type="radio"
-                  name="mode"
-                  value={m.id}
-                  checked={mode === m.id}
-                  onChange={() => setMode(m.id)}
-                />
-                {m.label}
-              </label>
-            ))}
-          </fieldset>
-          <div className="d-sheet b-paper">
-            <h1>
-              Paste your writing. Get a <span className="d-tape t-1">close read</span> and{" "}
-              <span className="d-tape t-3">three books</span>.
-            </h1>
+          <div className="d-sheet">
+            <h1>Paste your writing. Get a close read and three books.</h1>
             <div className="d-write">
               <label htmlFor="sample">Your writing: notes, drafts, texts</label>
               <textarea
@@ -200,13 +185,28 @@ function Index() {
               {exclude.length > 0 &&
                 ` ${exclude.length} book${exclude.length > 1 ? "s" : ""} ruled out.`}
             </p>
-            <div className="f-row">
-              <button type="submit" className="f-btn" disabled={loading || length < 40}>
-                {loading ? "reading…" : "read it and find three books"}
+            <fieldset className="d-tabs">
+              <legend>Which books?</legend>
+              {MODES.map((m) => (
+                <label key={m.id} title={m.hint}>
+                  <input
+                    type="radio"
+                    name="mode"
+                    value={m.id}
+                    checked={mode === m.id}
+                    onChange={() => setMode(m.id)}
+                  />
+                  {m.label}
+                </label>
+              ))}
+            </fieldset>
+            <div className="d-go">
+              <button type="submit" className="d-dot" disabled={loading || length < 40}>
+                {loading ? "reading…" : "read it"}
               </button>
               <button
                 type="button"
-                className="f-btn f-q"
+                className="d-link"
                 onClick={() => {
                   setText(SAMPLE);
                   asking.no();
@@ -221,20 +221,37 @@ function Index() {
               libraries, then forgets it.
             </p>
           </div>
-          <div className="d-case">
-            {frontShelves(visit).map((s) => (
-              <Shelf key={s.name} name={s.name}>
-                {s.books.map((b) => (
-                  <li key={b.id} style={height(b)}>
-                    <a href={workUrl(b)} aria-label={`${b.title} by ${b.author}, on Open Library`}>
-                      {b.cover ? <Cover book={b} /> : <Spine book={b} />}
-                    </a>
-                  </li>
-                ))}
-              </Shelf>
-            ))}
+          <div className="d-mine">
+            <WordSheet text={shown} className={peek ? "w-peek" : ""} />
+            <p className="f-small">
+              {text.trim()
+                ? "Your words as stickers. The same word gets the same sticker."
+                : "A sample, as stickers. Start typing and it becomes yours."}{" "}
+              <button
+                type="button"
+                className="d-link"
+                aria-pressed={peek}
+                onClick={() => setPeek((p) => !p)}
+              >
+                {peek ? "back to stickers" : "peek at the words"}
+              </button>
+            </p>
           </div>
         </form>
+
+        <section className="f-pad d-case" aria-label="Some books dogear could find">
+          {frontShelves(visit).map((s) => (
+            <Shelf key={s.name} name={s.name}>
+              {s.books.map((b) => (
+                <li key={b.id}>
+                  <a href={workUrl(b)} aria-label={`${b.title} by ${b.author}, on Open Library`}>
+                    <Cover book={b} />
+                  </a>
+                </li>
+              ))}
+            </Shelf>
+          ))}
+        </section>
 
         <section className="f-pad f-sec d-found" id="reading">
           <div aria-live="polite">
@@ -261,10 +278,8 @@ function Index() {
               </div>
               {books.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
-                  <div className="b-bay">
-                    <Cover book={b} large />
-                  </div>
-                  <div className="b-card b-paper">
+                  <Cover book={b} large />
+                  <div>
                     <div>
                       <h3>{b.title}</h3>
                       <p className="f-small f-soft">
@@ -301,7 +316,7 @@ function Index() {
             <ul className="d-saved">
               {saved.map((b) => (
                 <li key={b.id}>
-                  <a className="b-bay" href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
+                  <a href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
                     <Cover book={b} />
                   </a>
                   <a
@@ -357,8 +372,9 @@ function Index() {
           </p>
           <p>
             The covers are real and load from Open Library, so it can tell which ones your browser
-            asked for. A book without a cover there gets a plain cloth one. The bookcase at the top
-            changes each visit and is only for show, and your picks come from the full catalog.
+            asked for. A book without a cover there gets one made from its title. The bookcase at
+            the top changes each visit and is only for show, and your picks come from the full
+            catalog.
           </p>
         </section>
       </main>

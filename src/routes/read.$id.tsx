@@ -30,7 +30,7 @@ function Read() {
   return (
     <SocialPage viewer={v}>
       <section className="f-pad s-work">
-        <div className="b-shelves s-stand">
+        <div className="s-stand">
           <WorkCover work={w} />
         </div>
         <div>
@@ -100,7 +100,7 @@ function Read() {
           <h2>
             More about <a href={themeHref(more.theme, w.kind)}>{more.theme}</a>
           </h2>
-          <ul className="b-shelves b-stack">
+          <ul className="b-stack">
             {more.works.map((m) => (
               <li key={m.workId}>
                 <a href={workHref(m)} aria-label={m.title} title={m.title}>

@@ -7,7 +7,7 @@
     margin: 0;
     padding: 8px;
     border: 2px solid var(--line);
-    border-radius: 24px;
+    border-radius: 0;
   }
   ul[hidden] {
     display: none;
