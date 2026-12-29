@@ -31,10 +31,11 @@ function Privacy() {
         <h2>Your writing</h2>
         <p>
           When you ask for books, a close reading or a theme, your words go to dogear's server, then
-          through Vercel AI Gateway to Google, which runs the Gemini model. Dogear asks you before
-          the first time. It tells the gateway to use only services that agree not to train on your
-          writing. They may still hold a copy for a while under their own rules, so leave out
-          anything you couldn't risk sharing.
+          through Vercel AI Gateway to an AI model. Google's Gemini finds themes and books.
+          DeepSeek, an open model, writes the close reading, and Vercel picks which company runs it
+          each time. Dogear asks you before the first time. It tells the gateway to use only
+          services that agree not to train on your writing. They may still hold a copy for a while
+          under their own rules, so leave out anything you couldn't risk sharing.
         </p>
         <p>
           Dogear's server doesn't store your writing or put it in its logs. Your journal and saved

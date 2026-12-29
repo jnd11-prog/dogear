@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-const KEY = "dogear-ai-ok";
+const KEY = "dogear-ai-ok-2";
 const agreed = () => {
   try {
     return localStorage.getItem(KEY) === "yes";
@@ -11,8 +11,9 @@ const agreed = () => {
 
 /**
  * Asks once, before any writing leaves for the AI. `ask(run)` runs straight away if this browser has
- * already said yes, and otherwise shows <AiAsk/> and waits. The model is DEFAULT_MODEL in
- * shared/recommend-core.mjs: if its company changes, change the words here and rename KEY.
+ * already said yes, and otherwise shows <AiAsk/> and waits. The models are DEFAULT_MODEL in
+ * shared/recommend-core.mjs and CLOSE_MODEL in shared/close-read.mjs: if either one's company
+ * changes, change the words here and on the privacy page, and rename KEY so everyone is asked again.
  */
 export function useAiAsk() {
   const [waiting, setWaiting] = useState<(() => void) | null>(null);
@@ -43,10 +44,11 @@ export function AiAsk({ asking, no }: { asking: ReturnType<typeof useAiAsk>; no:
   if (!asking.waiting) return null;
   return (
     <div className="f-ans" role="group" aria-labelledby="ai-ask" tabIndex={-1} ref={box}>
-      <h2 id="ai-ask">Send your writing to Google's AI?</h2>
+      <h2 id="ai-ask">Send your writing to an AI?</h2>
       <p>
-        Dogear uses Google's Gemini to read it, and sends it through Vercel. Dogear asks them not to
-        train on it and doesn't keep a copy.{" "}
+        Google's Gemini finds your themes and books. DeepSeek, an open model run by other companies,
+        writes the close reading. Dogear sends your writing through Vercel, only to companies that
+        agree not to train on it. They may keep a copy for a while, but dogear doesn't.{" "}
         <a className="underline" href="/privacy">
           How dogear handles your writing
         </a>
