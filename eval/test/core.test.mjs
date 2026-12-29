@@ -135,6 +135,13 @@ test("checkPicks counts and drops made-up and repeated books", () => {
   assert.deepEqual(checkPicks(null, ids).picks, []);
 });
 
+test("a catalog that drops out once is asked again", async () => {
+  let calls = 0;
+  const good = catalog([doc(1), doc(2), doc(3)]);
+  const flaky = async (...args) => (++calls <= 2 ? { ok: false, status: 503 } : good(...args));
+  assert.equal((await findBooks(["grief"], { trend: "community", fetchImpl: flaky })).length, 3);
+});
+
 test("three picks come from three countries, and a repeat only fills a gap", () => {
   const ids = ["a", "b", "c", "d"];
   const books = [{ id: "a", author: "A", place: "Myanmar" }, { id: "b", author: "B" }, { id: "c", author: "C" }, { id: "d", author: "C" }];

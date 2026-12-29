@@ -120,7 +120,10 @@ export async function findBooks(subjects, { writers = [], trend = "", exclude = 
       about && [`${about} AND ${adult} AND readinglog_count:[10 TO *] AND ratings_average:[3.7 TO *]`, 16],
       about && trend && [`${about} AND subject:"${trend}" AND ${adult} AND readinglog_count:[5 TO *]`, 6],
     ].filter(Boolean);
-    const found = await Promise.allSettled(searches.map(([q, limit]) => search(q, limit, sort, fetchImpl)));
+    const ask = () => Promise.allSettled(searches.map(([q, limit]) => search(q, limit, sort, fetchImpl)));
+    let found = await ask();
+    // The catalog drops out for a second now and then, so a total miss gets one more go.
+    if (found.every((r) => r.status === "rejected")) found = await ask();
     if (found.every((r) => r.status === "rejected")) throw found[0].reason;
     const seen = new Set(exclude);
     const lists = found.map((r) =>
