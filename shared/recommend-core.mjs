@@ -166,7 +166,12 @@ export function checkPicks(data, ids, books = []) {
   }
   flags.schemaValid = raw.length >= 3 && picks.size === raw.length;
   const fresh = [...picks.keys()].filter((id) => !repeats.includes(id));
-  return { flags, picks: [...fresh, ...repeats].slice(0, 3).map((id) => picks.get(id)) };
+  return {
+    flags,
+    picks: [...fresh, ...repeats].slice(0, 3).map((id) => picks.get(id)),
+    // Books by other writers from other countries, for when the answer had too few.
+    others: fresh.length < 3 ? books.filter((b) => !picks.has(b.id) && !seen.has(b.author?.toLowerCase()) && !seen.has(country(b.place))) : [],
+  };
 }
 
 export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl = fetch, random = Math.random }) {
@@ -187,7 +192,13 @@ export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl =
 
   const ids = candidates.map((b) => b.id);
   const answer = await ask({ name: "picks", instructions: pickInstructions(mode, candidates, trendId), text, schema: pickSchema(ids) });
-  const { flags, picks } = checkPicks(answer, ids, candidates);
+  const first = checkPicks(answer, ids, candidates);
+  const { flags } = first;
+  let { picks } = first;
+  if (picks.length && first.others.length) {
+    const more = await ask({ name: "picks", instructions: pickInstructions(mode, first.others, trendId), text, schema: pickSchema(first.others.map((b) => b.id)) }).catch(() => null);
+    if (Array.isArray(more?.picks)) picks = checkPicks({ picks: [...answer.picks, ...more.picks] }, ids, candidates).picks;
+  }
   if (!picks.length) throw fail(502, "We couldn't read that just now. Please try again.");
   const voice = typeof read.voice === "string" ? read.voice : "";
   const books = picks.map((p) => candidates.find((b) => b.id === p.id));

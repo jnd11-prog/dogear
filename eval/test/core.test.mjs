@@ -142,6 +142,8 @@ test("three picks come from three countries, and a repeat only fills a gap", () 
   const kept = (...picks) => checkPicks({ picks }, ids, books).picks.map((p) => p.id);
   assert.deepEqual(kept(from("a", "Japan"), from("b", "Burma"), from("c", "the UK"), from("d", "France")), ["a", "c", "b"]);
   assert.deepEqual(kept(from("b", "China"), from("a", ""), from("c", "England")), ["b", "a", "c"]);
+  const short = checkPicks({ picks: [from("c", "Korea"), from("d", "Korea")] }, ids, books);
+  assert.deepEqual(short.others.map((b) => b.id), ["a", "b"]);
 });
 
 test("recommend goes from writing to books that were really found", async () => {
