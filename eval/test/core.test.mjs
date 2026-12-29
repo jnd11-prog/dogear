@@ -10,9 +10,11 @@ import {
   TREND_LENSES,
   chatAsk,
   checkPicks,
+  knownHeadings,
   pickInstructions,
   pickSchema,
   readInstructions,
+  readSchema,
   recommend,
   validateInput,
 } from "../../shared/recommend-core.mjs";
@@ -143,6 +145,16 @@ test("only subjects from the catalog's own list are searched", async () => {
   assert.match(seen[0], /subject:"grief"/);
   assert.doesNotMatch(seen.join(), /momentary/);
   assert.equal(new Set(HEADINGS).size, HEADINGS.length);
+  assert.deepEqual(knownHeadings(["Grief", "widows and widowers", "momentary peace", 7]), ["grief", "widows", "widowers"]);
+  assert.deepEqual(knownHeadings(undefined), []);
+});
+
+test("the reading's schema stays small enough for Gemini", () => {
+  const { subjects, trend } = readSchema(["Japan"]).properties;
+  // A list of 160 choices in the schema made every reading fail with HTTP 400.
+  assert.equal(subjects.items.enum, undefined);
+  assert.ok(trend.enum.length < 10);
+  for (const h of HEADINGS) assert.ok(readInstructions("mirror", ["Japan"]).includes(h));
 });
 
 test("both prompts carry the prompt-injection guard and the writing rules", () => {

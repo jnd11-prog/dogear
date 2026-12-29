@@ -115,6 +115,11 @@ async function pool(items, size, fn) {
       while (next < items.length) {
         const i = next++;
         out[i] = await fn(items[i]);
+        const early = out.slice(0, 3);
+        if (early.length === 3 && early.every((r) => r?.error)) {
+          console.error(`\nStopped, because the first three samples all failed: ${early[0].error}`);
+          process.exit(1);
+        }
         process.stdout.write(".");
       }
     }),
