@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { verifyQuote } from "../../shared/quotes.mjs";
+import { MAX_QUOTE_CHARS, verifyQuote } from "../../shared/quotes.mjs";
 
 const text =
   "My father kept every receipt in a shoebox under the stairs. I didn’t know — a florist\nin March of a year my mother says nothing happened.";
@@ -32,6 +32,13 @@ test("partial words, tiny quotes and junk are rejected", () => {
   assert.equal(verifyQuote(text, "the stairs"), null);
   for (const junk of ["", "   ", "... ... ...", null, undefined, 42])
     assert.equal(verifyQuote(text, junk), null);
+});
+
+test("the maximum quote length is inclusive", () => {
+  const prefix = "one two ";
+  const atLimit = `${prefix}${"x".repeat(MAX_QUOTE_CHARS - prefix.length)}`;
+  assert.equal(verifyQuote(atLimit, atLimit), atLimit);
+  assert.equal(verifyQuote(`${atLimit}x`, `${atLimit}x`), null);
 });
 
 test("unusual letters don't shift the returned words", () => {
