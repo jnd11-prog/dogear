@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FamilyFooter, FamilyHeader } from "@/components/family";
 import { Cover, Spine } from "@/components/library";
 import { height } from "@/lib/on-shelf";
@@ -543,12 +544,10 @@ function Journal() {
                       key={w}
                       onClick={() => {
                         const text = startWith(form.text, form.kind, w);
-                        setForm((f) => ({ ...f, text }));
-                        // After React has put the new words in the box.
-                        setTimeout(() => {
-                          textBox.current?.focus();
-                          textBox.current?.setSelectionRange(text.length, text.length);
-                        });
+                        // Drawn right away, so the cursor lands after the new words before anyone types.
+                        flushSync(() => setForm((f) => ({ ...f, text })));
+                        textBox.current?.focus();
+                        textBox.current?.setSelectionRange(text.length, text.length);
                       }}
                     >
                       {w}
