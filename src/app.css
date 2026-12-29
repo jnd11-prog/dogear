@@ -27,12 +27,18 @@
   --tape-teal: #6fd3dc;
   --tape-orange: #ffb673;
   --tape-green: #a5ee8a;
-  /* Squared paper. */
-  --cell: 24px;
-  --square: #e4e8ef;
+  /* Squared paper. Type, boxes and gaps on it are whole squares, so lines never cut through words. */
+  --cell: 30px;
+  --square: #e6eaf0;
+  --gx: calc(50% + var(--cell) / 2);
   --grid:
     linear-gradient(var(--square) 1px, transparent 1px) 0 0 / var(--cell) var(--cell),
-    linear-gradient(90deg, var(--square) 1px, transparent 1px) 0 0 / var(--cell) var(--cell);
+    linear-gradient(90deg, var(--square) 1px, transparent 1px) var(--gx) 0 / var(--cell) var(--cell);
+  @media (max-width: 760px) {
+    /* Thirteen squares across any phone. */
+    --cell: calc(100vw / 13);
+    --gx: 0px;
+  }
   font-family: Archivo, system-ui, sans-serif;
   h1,
   h2 {
@@ -44,29 +50,48 @@
   }
   :focus-visible {
     outline-color: var(--focus);
-    border-radius: 4px;
+    border-radius: 0;
+  }
+  /* Everything lines up with the squared paper's columns. */
+  .f-head,
+  .f-pad {
+    padding-inline: max(56px, calc(50% - 600px));
+  }
+  @media (max-width: 760px) {
+    .f-head,
+    .f-pad {
+      padding-inline: var(--cell);
+    }
   }
   .f-btn {
     font-family: inherit;
     font-weight: 700;
-    border-radius: 6px;
+    border-radius: 0;
   }
   .f-field textarea,
   .f-field input {
     font-family: inherit;
-    border-radius: 6px;
+    border-radius: 0;
   }
   .f-choice label,
   .j-words button {
-    border-radius: 6px;
+    border-radius: 0;
   }
   .f-ans,
   .j-pick,
   .j-says li {
-    border-radius: 8px;
+    border-radius: 0;
+  }
+  .f-ans {
+    grid-template-columns: minmax(0, 1fr);
+    border: 2px solid var(--ink);
+    background: var(--ground);
   }
   .f-ans::before {
-    background: var(--dot-red);
+    display: none;
+  }
+  .f-ans > * {
+    grid-column: 1;
   }
   @media (prefers-color-scheme: dark) {
     --ground: #121212;
@@ -80,8 +105,11 @@
     --focus: #8fb0ff;
   }
   /* Paper stays paper in dark mode. */
-  .b-paper {
+  .b-paper,
+  .d-desk,
+  .d-found {
     color-scheme: light;
+    color: var(--ink);
     --ground: #ffffff;
     --panel: #f5f5f4;
     --ink: #111111;
@@ -108,16 +136,15 @@
     vertical-align: -0.05em;
   }
   .f-head nav {
-    gap: 8px;
+    gap: 30px;
   }
   .f-head nav a {
-    padding: 0 14px;
+    padding: 0;
     font-weight: 600;
   }
   .f-head nav [aria-current] {
     font-weight: 700;
-    color: #111;
-    background: var(--tape-yellow);
+    box-shadow: inset 0 -4px 0 var(--dot-red);
   }
   /* Clear of the notch and the home bar when dogear runs full screen. */
   .f-head {
@@ -168,7 +195,7 @@
     .a-bar [aria-current] {
       color: var(--ink);
       font-weight: 700;
-      box-shadow: inset 0 5px 0 var(--dot-red);
+      box-shadow: inset 0 4px 0 var(--dot-red);
     }
     .a-bar [aria-current] svg {
       stroke-width: 2.5;

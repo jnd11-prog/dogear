@@ -159,58 +159,55 @@
 
 /* What only dogear has. The shared look is in family.css. */
 .fam {
-  /* An open notebook on a woven cover. The modes are strips of tape along its top edge. */
+  /* Two columns of nineteen squares on one sheet of squared paper. */
   .d-desk {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    padding: 20px 56px 40px;
-    background:
-      repeating-linear-gradient(90deg, rgb(60 38 0 / 0.12) 0 2px, transparent 2px 5px),
-      repeating-linear-gradient(0deg, rgb(255 226 140 / 0.2) 0 2px, transparent 2px 5px), #c0932f;
-  }
-  .d-sheet.b-paper,
-  .d-case {
+    grid-template-columns: repeat(2, calc(var(--cell) * 19));
+    column-gap: calc(var(--cell) * 2);
+    justify-content: center;
+    padding: calc(var(--cell) * 2) 0;
     background: var(--grid), #fff;
-    box-shadow: 0 10px 24px rgb(40 25 0 / 0.35);
+    border-block: 2px solid var(--ink);
+    line-height: var(--cell);
   }
   .d-sheet {
-    grid-area: 2 / 1;
-    padding: 40px 40px 32px;
-    border-radius: 18px 0 0 18px;
-    display: grid;
-    gap: 18px;
-    align-content: start;
+    align-self: start;
+  }
+  .d-sheet.b-paper,
+  .c-read.b-paper {
+    background: none;
   }
   .d-sheet h1 {
-    font-size: clamp(44px, 4.6vw, 72px);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
+    font-size: 58px;
+    line-height: calc(var(--cell) * 2);
+    letter-spacing: -0.04em;
+    text-wrap: wrap;
   }
-  .d-tape {
-    padding: 0 0.14em;
-    margin: 0 -0.04em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-    background: linear-gradient(transparent 12%, var(--tape) 12% 92%, transparent 92%);
+  .d-write {
+    margin-top: var(--cell);
   }
-  .d-write label {
+  .d-write label,
+  .d-tabs legend {
     display: block;
-    margin-bottom: 8px;
+    padding: 0;
+    font-size: 18px;
+    line-height: var(--cell);
     font-weight: 700;
   }
   .d-write textarea {
     display: block;
     width: 100%;
-    height: 264px;
-    resize: vertical;
-    border: 2px solid var(--ink);
-    border-radius: 6px;
-    padding: 12px 16px;
+    height: calc(var(--cell) * 8);
+    resize: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: inset 0 0 0 2px var(--ink);
+    padding: calc(var(--cell) / 2);
     font:
-      500 19px/1.6 Archivo,
+      400 18px/30px Archivo,
       system-ui,
       sans-serif;
+    line-height: var(--cell);
     color: var(--ink);
     background: #fff;
   }
@@ -218,24 +215,27 @@
     color: var(--soft);
     opacity: 1;
   }
+  .d-sheet .f-small {
+    line-height: var(--cell);
+  }
   .d-tabs {
-    display: flex;
-    gap: 12px;
-    margin: 0;
-    padding: 0 32px;
+    margin: var(--cell) 0;
+    padding: 0;
     border: 0;
-    grid-area: 1 / 1 / 2 / 3;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--cell);
+  }
+  .d-tabs legend {
+    float: left;
+    width: 100%;
   }
   .d-tabs label {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 48px;
-    padding: 4px 18px 4px 14px;
-    color: #111;
-    font-weight: 700;
-    background: var(--tape);
+    gap: 8px;
+    height: calc(var(--cell) * 1.5);
     cursor: pointer;
   }
   .d-tabs label::before {
@@ -243,11 +243,15 @@
     flex: none;
     width: 20px;
     height: 20px;
-    border: 2px solid #111;
+    border: 2px solid var(--ink);
     border-radius: 50%;
+    background: #fff;
+  }
+  .d-tabs label:has(:checked) {
+    font-weight: 700;
   }
   .d-tabs label:has(:checked)::before {
-    background: #111;
+    background: var(--dot-red);
   }
   .d-tabs input {
     position: absolute;
@@ -256,110 +260,121 @@
     cursor: pointer;
   }
   .d-tabs label:has(:focus-visible) {
-    outline: 3px solid #111;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
-  .d-tabs label:nth-of-type(1),
-  .t-1 {
-    --tape: var(--tape-pink);
+  .d-go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--cell);
+    margin-bottom: calc(var(--cell) / 2);
   }
-  .d-tabs label:nth-of-type(2),
-  .t-2 {
-    --tape: var(--tape-teal);
+  .d-go .f-btn {
+    height: calc(var(--cell) * 2);
   }
-  .d-tabs label:nth-of-type(3),
-  .t-3 {
-    --tape: var(--tape-yellow);
+  .d-sheet > .f-ans {
+    margin-bottom: var(--cell);
+    line-height: 1.55;
   }
   .d-case {
-    grid-area: 2 / 2;
+    display: grid;
+    gap: var(--cell);
+    align-content: start;
     min-width: 0;
-    padding: 24px 0 32px;
-    border-radius: 0 18px 18px 0;
-    /* The fold down the middle. */
-    background: linear-gradient(90deg, rgb(20 25 40 / 0.16), transparent 22px), var(--grid), #fff;
   }
-  .d-case .b-shelf ul {
-    margin-right: 18px;
-  }
-  /* The tape runs past the edge of the page, like a divider tab. */
-  .d-case .b-shelf {
-    margin-right: -18px;
-    background: linear-gradient(transparent calc(100% - var(--board)), var(--tape) 0);
-  }
-  .d-case .b-shelf:nth-child(3n + 1) {
-    --tape: var(--tape-orange);
-  }
-  .d-case .b-shelf:nth-child(3n + 2) {
+  .d-case .b-shelf:nth-child(1) {
     --tape: var(--tape-pink);
   }
-  .d-case .b-shelf:nth-child(3n) {
+  .d-case .b-shelf:nth-child(2) {
+    --tape: var(--tape-yellow);
+  }
+  .d-case .b-shelf:nth-child(3) {
     --tape: var(--tape-teal);
   }
+  .d-case .b-shelf:nth-child(4) {
+    --tape: var(--tape-orange);
+  }
+  /* The reading and its books run on one sheet, in a column of twenty-two squares. */
   .d-found {
-    padding-top: 56px;
+    padding: 0;
+    gap: 0;
+    background: var(--grid), #fff;
+    border-bottom: 2px solid var(--ink);
   }
   .d-found:not(:has(p, article)) {
     display: none;
   }
-  /* One book to a shelf, in the same column as the reading. */
+  .d-found .f-lead,
+  .d-found .f-bad,
+  .d-grid {
+    width: calc(var(--cell) * 22);
+    max-width: none;
+    margin: 0 auto;
+    line-height: var(--cell);
+  }
+  .d-found .f-lead,
+  .d-found .f-bad {
+    padding: calc(var(--cell) * 2) 0;
+  }
   .d-grid {
     display: grid;
-    gap: 32px;
-    width: 100%;
-    max-width: 860px;
-    margin: 0 auto;
+    gap: calc(var(--cell) * 2);
+    padding-bottom: calc(var(--cell) * 2);
   }
-  .d-grid > div:first-child {
-    display: grid;
-    gap: 8px;
-    padding-top: 24px;
+  .d-grid h2 {
+    font-size: 40px;
+    line-height: calc(var(--cell) * 2);
+  }
+  .d-grid .f-small {
+    line-height: var(--cell);
   }
   .d-book {
+    --h: calc(var(--cell) * 6);
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    border: 2px solid var(--ink);
-    border-radius: 8px;
-    overflow: hidden;
+    grid-template-columns: calc(var(--cell) * 4) minmax(0, 1fr);
+    column-gap: calc(var(--cell) * 2);
+    align-items: start;
   }
-  .d-book .b-bay {
-    height: 100%;
-    min-height: var(--row);
-    background-size:
-      100% 100%,
-      var(--cell) var(--cell),
-      var(--cell) var(--cell),
-      auto;
+  .d-book h3 {
+    font-size: 22px;
+    line-height: var(--cell);
   }
-  .d-book:nth-child(2) .b-bay {
-    --tape: var(--tape-orange);
+  .d-book p {
+    font-size: 18px;
   }
-  .d-book:nth-child(3) .b-bay {
-    --tape: var(--tape-pink);
+  .d-book p.f-small {
+    font-size: 16px;
   }
-  .d-book:nth-child(4) .b-bay {
-    --tape: var(--tape-teal);
+  .d-book .b-cloth {
+    font-size: 14px;
   }
-  .d-book .b-card {
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    padding: 24px 28px 16px;
+  .d-book .f-row {
+    gap: 0 var(--cell);
   }
   .d-saved {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    row-gap: 24px;
+    grid-template-columns: repeat(auto-fill, 150px);
+    gap: 32px 24px;
   }
-  .d-desk ~ .f-sec {
+  .d-saved li {
+    --h: 180px;
+  }
+  .d-saved li > a:first-child {
+    display: block;
+    width: fit-content;
+  }
+  /* Notes under the desk, in one readable measure. */
+  .d-desk ~ .f-sec:not(.d-found) p {
+    max-width: 62ch;
+    color: var(--ink);
+  }
+  .d-desk ~ .f-sec:not(.d-found) {
     padding-top: 56px;
     padding-bottom: 0;
   }
   .d-desk ~ .f-sec:last-child {
     padding-bottom: 56px;
-  }
-  .d-saved .d-link {
-    margin-left: 16px;
   }
   .d-link {
     display: inline-flex;
@@ -383,54 +398,73 @@
     color: var(--soft);
     cursor: not-allowed;
   }
+  /* One column until both fit. */
+  @media (max-width: 1240px) {
+    .d-desk {
+      grid-template-columns: calc(var(--cell) * 19);
+      row-gap: calc(var(--cell) * 2);
+    }
+    .d-desk,
+    .c-read,
+    .d-found {
+      --gx: calc(50% + var(--cell) / 2);
+    }
+  }
   @media (max-width: 760px) {
     .d-desk {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 14px 10px 20px;
+      grid-template-columns: calc(var(--cell) * 11);
+      padding: var(--cell) 0;
+      row-gap: var(--cell);
     }
-    .d-tabs,
-    .d-sheet {
-      grid-area: auto;
-    }
-    .d-sheet {
-      padding: 28px 18px 24px;
-      border-radius: 14px 14px 0 0;
+    .d-desk,
+    .c-read,
+    .d-found {
+      --gx: 0px;
     }
     .d-sheet h1 {
-      font-size: 42px;
+      font-size: calc(var(--cell) * 1.36);
+      line-height: calc(var(--cell) * 1.5);
     }
     .d-write textarea {
-      height: 240px;
+      height: calc(var(--cell) * 6);
+      font-size: 17px;
     }
     .d-tabs {
-      gap: 6px;
-      padding: 0 8px;
+      justify-content: space-between;
+      column-gap: 0;
     }
     .d-tabs label {
-      flex: 1;
-      gap: 6px;
-      padding: 4px 8px;
+      gap: 5px;
       font-size: 14px;
-      line-height: 1.15;
+      letter-spacing: -0.01em;
     }
     .d-tabs label::before {
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
     }
-    .d-case {
-      grid-area: auto;
-      padding-top: 0;
-      border-radius: 0 0 14px 14px;
-      background: var(--grid), #fff;
+    .d-go .f-btn {
+      width: 100%;
+      justify-content: center;
     }
-    .d-case .b-shelf {
-      margin-right: -10px;
+    .d-found .f-lead,
+    .d-found .f-bad,
+    .d-grid {
+      width: calc(var(--cell) * 11);
     }
-    .d-case .b-shelf ul {
-      margin-right: 10px;
+    .d-grid h2 {
+      font-size: 28px;
+      line-height: var(--cell);
     }
     .d-book {
-      grid-template-columns: minmax(0, 1fr);
+      --h: calc(var(--cell) * 4.5);
+      grid-template-columns: calc(var(--cell) * 3) minmax(0, 1fr);
+      column-gap: var(--cell);
+    }
+    .d-book h3 {
+      font-size: 19px;
+    }
+    .d-book p {
+      font-size: 16px;
     }
   }
 }

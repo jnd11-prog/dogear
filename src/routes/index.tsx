@@ -4,8 +4,7 @@ import { Care, CloseRead } from "@/components/close-read";
 import { AiAsk, useAiAsk } from "@/components/ai-ask";
 import { AppNav } from "@/components/app-nav";
 import { FamilyFooter } from "@/components/family";
-import { Cover, Shelf, Spine } from "@/components/library";
-import { height } from "@/lib/on-shelf";
+import { Cover, Shelf } from "@/components/library";
 import { readClosely, type CloseReadResult } from "@/lib/close-read.functions";
 import { findCovers } from "@/lib/find-book";
 import { frontShelves } from "@/lib/front-shelves";
@@ -160,26 +159,8 @@ function Index() {
             asking.ask(() => void submit());
           }}
         >
-          <fieldset className="d-tabs">
-            <legend className="sr-only">Pick a mode</legend>
-            {MODES.map((m) => (
-              <label key={m.id} title={m.hint}>
-                <input
-                  type="radio"
-                  name="mode"
-                  value={m.id}
-                  checked={mode === m.id}
-                  onChange={() => setMode(m.id)}
-                />
-                {m.label}
-              </label>
-            ))}
-          </fieldset>
           <div className="d-sheet b-paper">
-            <h1>
-              Paste your writing. Get a <span className="d-tape t-1">close read</span> and{" "}
-              <span className="d-tape t-3">three books</span>.
-            </h1>
+            <h1>Paste your writing. Get a close read and three books.</h1>
             <div className="d-write">
               <label htmlFor="sample">Your writing: notes, drafts, texts</label>
               <textarea
@@ -200,13 +181,28 @@ function Index() {
               {exclude.length > 0 &&
                 ` ${exclude.length} book${exclude.length > 1 ? "s" : ""} ruled out.`}
             </p>
-            <div className="f-row">
+            <fieldset className="d-tabs">
+              <legend>Which books?</legend>
+              {MODES.map((m) => (
+                <label key={m.id} title={m.hint}>
+                  <input
+                    type="radio"
+                    name="mode"
+                    value={m.id}
+                    checked={mode === m.id}
+                    onChange={() => setMode(m.id)}
+                  />
+                  {m.label}
+                </label>
+              ))}
+            </fieldset>
+            <div className="d-go">
               <button type="submit" className="f-btn" disabled={loading || length < 40}>
                 {loading ? "reading…" : "read it and find three books"}
               </button>
               <button
                 type="button"
-                className="f-btn f-q"
+                className="d-link"
                 onClick={() => {
                   setText(SAMPLE);
                   asking.no();
@@ -225,9 +221,9 @@ function Index() {
             {frontShelves(visit).map((s) => (
               <Shelf key={s.name} name={s.name}>
                 {s.books.map((b) => (
-                  <li key={b.id} style={height(b)}>
+                  <li key={b.id}>
                     <a href={workUrl(b)} aria-label={`${b.title} by ${b.author}, on Open Library`}>
-                      {b.cover ? <Cover book={b} /> : <Spine book={b} />}
+                      <Cover book={b} />
                     </a>
                   </li>
                 ))}
@@ -261,10 +257,8 @@ function Index() {
               </div>
               {books.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
-                  <div className="b-bay">
-                    <Cover book={b} large />
-                  </div>
-                  <div className="b-card b-paper">
+                  <Cover book={b} large />
+                  <div>
                     <div>
                       <h3>{b.title}</h3>
                       <p className="f-small f-soft">
@@ -301,7 +295,7 @@ function Index() {
             <ul className="d-saved">
               {saved.map((b) => (
                 <li key={b.id}>
-                  <a className="b-bay" href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
+                  <a href={workUrl(b)} aria-label={`${b.title} on Open Library`}>
                     <Cover book={b} />
                   </a>
                   <a

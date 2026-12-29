@@ -354,7 +354,7 @@ function Journal() {
         {entries.length > 0 && (
           <section className="f-pad f-sec" id="shelf">
             <h2>{example ? "The example shelf" : "Your shelf"}</h2>
-            <ul className="b-shelves b-stack">
+            <ul className="b-stack">
               {entries.map((e) => (
                 <li key={e.id} style={height(e)}>
                   <a

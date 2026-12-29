@@ -210,8 +210,7 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
 
       <h3 className="c-rule">Where each theme shows up</h3>
       <p className="c-small">
-        Each line runs from your first word to your last. A bigger dot is a longer passage. Tap one
-        to go there.
+        Each line is your whole text. Bigger dots are longer passages. Tap one to see it.
       </p>
       <ul className="c-lanes">
         {themes.map((t) => (

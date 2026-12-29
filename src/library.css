@@ -1,92 +1,78 @@
-/* The shelves: squared paper, with a strip of tape for each board and the books standing on it. */
+/* Rows of books on squared paper. Every cover is three squares by four and a half. */
 .fam {
   .b-paper {
     background: var(--ground);
     color: var(--ink);
   }
-  .b-shelves,
-  .b-shelf,
-  .b-bay {
-    --row: 200px;
-    --board: 28px;
-    --tape: var(--tape-pink);
-    color: #111;
-    background:
-      linear-gradient(transparent calc(100% - var(--board)), var(--tape) 0) 0 0 / 100% var(--row),
-      var(--grid),
-      #fff;
-  }
   .b-shelf {
-    position: relative;
-    height: var(--row);
+    --h: calc(var(--cell) * 4.5);
     min-width: 0;
   }
-  .b-shelf ul,
+  .b-shelf ul {
+    display: grid;
+    grid-template-columns: repeat(5, calc(var(--cell) * 3));
+    column-gap: var(--cell);
+  }
+  .b-shelf li:nth-child(n + 6) {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .b-shelf ul {
+      grid-template-columns: repeat(3, calc(var(--cell) * 3));
+    }
+    .b-shelf li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+  .b-shelf a {
+    display: block;
+  }
+  /* A bookcase that grows a row when the books don't fit on one. */
   .b-stack {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
+    gap: 24px;
   }
-  .b-shelf ul {
-    height: 100%;
-    gap: 5px;
-    padding: 0 24px 28px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .b-shelf li,
   .b-stack li {
     flex: none;
     display: flex;
     align-items: flex-end;
   }
-  .b-shelf li {
-    height: 160px;
-  }
-  /* A bookcase that grows a shelf when the books don't fit on one. */
-  .b-stack {
-    flex-wrap: wrap;
-    padding: 0 24px;
-    column-gap: 8px;
-    border-radius: 8px;
-  }
-  .b-stack li {
-    height: 200px;
-    padding-bottom: 28px;
-  }
-  .b-stack .b-spine {
-    max-height: 150px;
-  }
-  .b-shelf a,
   .b-stack a {
     display: flex;
     align-items: flex-end;
     height: 100%;
     text-decoration: none;
   }
-  .b-shelf a:focus-visible,
-  .b-stack a:focus-visible {
-    outline-offset: -3px;
+  /* One height for the whole row, over the sizes set on each book. */
+  .b-stack .b-cover,
+  .b-stack .b-spine {
+    height: 148px !important;
   }
+  .b-stack .b-spine {
+    width: 36px !important;
+  }
+  /* The shelf's name on a strip of tape. */
   .b-plate {
-    position: absolute;
-    left: 24px;
-    bottom: 2px;
-    font-size: 15px;
-    line-height: 24px;
+    width: calc(var(--cell) * 4);
+    margin-bottom: calc(var(--cell) / 2);
+    padding-left: 8px;
+    font-size: 16px;
+    line-height: var(--cell);
     font-weight: 700;
     color: #111;
+    background: var(--tape);
   }
   .b-cover {
     position: relative;
     display: block;
     flex: none;
     height: var(--h, 146px);
-    aspect-ratio: 0.66;
+    aspect-ratio: 2 / 3;
     overflow: hidden;
-    border-radius: 2px 4px 4px 2px;
-    box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.35),
-      4px 2px 8px rgb(0 0 0 / 0.22);
+    outline: 1px solid rgb(0 0 0 / 0.18);
+    outline-offset: -1px;
   }
   .b-cover img {
     position: absolute;
@@ -94,21 +80,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-  /* The groove beside the spine, and a little light from above. */
-  .b-cover::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(
-        90deg,
-        rgb(255 255 255 / 0.22) 0 1.5%,
-        rgb(0 0 0 / 0.22) 3.5%,
-        rgb(255 255 255 / 0.1) 6%,
-        transparent 9%
-      ),
-      linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 40%, rgb(0 0 0 / 0.14));
   }
   .b-cloth {
     position: absolute;
@@ -122,6 +93,7 @@
     color: #fff;
     overflow: hidden;
     overflow-wrap: break-word;
+    hyphens: auto;
   }
   .b-cloth b,
   .b-spine b {
@@ -134,11 +106,6 @@
     align-items: center;
     padding: 10px 0 8px;
     color: #fff;
-    border-radius: 2px;
-    box-shadow:
-      inset 5px 0 6px -4px rgb(255 255 255 / 0.4),
-      inset -6px 0 7px -3px rgb(0 0 0 / 0.55),
-      2px 1px 4px rgb(0 0 0 / 0.25);
   }
   .b-spine b {
     writing-mode: vertical-rl;
@@ -158,32 +125,6 @@
     color: #111;
     background: #fff;
     border-radius: 1px;
-  }
-  /* One bay with one book in it, and its catalog card below. Side by side they make one long shelf. */
-  .b-bay {
-    --row: 264px;
-    --board: 37px;
-    --h: 204px;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    height: var(--row);
-    padding-bottom: 37px;
-    text-decoration: none;
-  }
-  .b-bay .b-cloth {
-    font-size: 14px;
-    padding: 18px 10px 14px 18px;
-  }
-  .b-card {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    margin: 20px 12px 0;
-    padding: 20px;
-    background: var(--ground);
-    border: 1px solid var(--line);
-    border-radius: 4px;
   }
   .b-small {
     --h: 108px;

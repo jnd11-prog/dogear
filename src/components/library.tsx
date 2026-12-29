@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { seed, type OnShelf } from "@/lib/on-shelf";
 import "../library.css";
 
-const cloth = (b: OnShelf) => `oklch(0.42 0.09 ${seed(b.title + b.author) % 360})`;
+const cloth = (b: OnShelf) => `oklch(0.42 0.1 ${seed(b.title + b.author) % 360})`;
 
 // default=false makes Open Library answer 404 for a missing cover, not a blank picture.
 const coverUrl = (id: number, size: "M" | "L") =>
@@ -59,12 +59,12 @@ export function Spine({ book }: { book: OnShelf }) {
   );
 }
 
-/** One shelf of a wooden bookcase. Children are <li> elements. It scrolls sideways when it's full. */
+/** One row of books with its name on a strip of tape. Children are <li> elements. It shows as many as fit. */
 export function Shelf({ name, children }: { name: string; children: ReactNode }) {
   return (
     <section className="b-shelf" aria-label={name}>
-      <ul>{children}</ul>
       <p className="b-plate">{name}</p>
+      <ul>{children}</ul>
     </section>
   );
 }
