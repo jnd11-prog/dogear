@@ -150,6 +150,7 @@ function Index() {
       <FamilyHeader
         links={[
           { label: "Journal", href: "/journal" },
+          { label: "Friends", href: "/feed" },
           { label: "The books", href: "#books", wide: true },
           { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
         ]}

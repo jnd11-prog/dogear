@@ -311,6 +311,7 @@ function Journal() {
         links={[
           { label: "Find books", href: "/#order" },
           { label: "Journal", href: "/journal" },
+          { label: "Friends", href: "/feed" },
           { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
         ]}
       />

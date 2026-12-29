@@ -11,6 +11,9 @@ dogear never saves your writing.
 - Three modes: mirror me, challenge me, surprise me
 - Save books in your browser, and rule out ones you don't want
 - A link to each book, marked when it's free to read online
+- [Profiles](https://dogear-liard.vercel.app/u/example) with half-star ratings, reviews and four favorites, for books and articles
+- Friends, invite links, a feed, and a taste match between two readers
+- Import from Goodreads
 - A [journal](https://dogear-liard.vercel.app/journal) of what you read and write, which shows how your themes change over time
 
 ## Why dogear
@@ -24,6 +27,7 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 - Vite
 - TanStack Start / React Router
 - Tailwind CSS
+- Postgres ([Neon](https://neon.com)) and [Better Auth](https://better-auth.com) for accounts
 - Vercel AI Gateway via the AI SDK (`ai`)
 - Hosted on Vercel, built with Nitro
 - Vitest for tests
@@ -49,6 +53,7 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 │   ├── components/
 │   ├── hooks/
 │   ├── lib/
+│   │   ├── social/              # accounts, shelves, friends and the Goodreads import
 │   │   ├── journal.ts           # saving, and what changed over time
 │   │   ├── recommend.functions.ts
 │   │   ├── recommend.server.ts
@@ -92,6 +97,18 @@ Open Library's subjects come from volunteers, so the search is only as good as t
 The journal is saved in the browser's `localStorage`, without an account or a database. You can export and import it as a JSON file. The server reads one entry at a time and doesn't store or log it. The search box sends what you type in it to Open Library.
 
 How well the model names themes hasn't been measured yet. The quote check proves the words are the reader's, not that the theme is the right one.
+
+## Profiles and friends
+
+Readers can make a profile, log books and articles, and add friends.
+
+- **Who sees what:** a shelf is for friends only unless its owner opens it to everyone or hides it. The rule is one SQL condition, `sees()` in `src/lib/social/store.ts`, and every page that shows someone else's entries uses it. Averages count only the ratings the viewer could look up one by one.
+- **Taste match:** 100% minus the average gap between two readers' ratings, once they've both rated three of the same things. The number of shared ratings is shown beside it.
+- **Invites:** an invite link makes two people friends. When the new reader logs something they've read, both get a gold book on their shelf.
+- **Goodreads import:** the browser reads the export file, shows what's in it, and sends it in parts of 200. Private notes stay out of it. Importing the same file twice adds nothing new, and anything already on the shelf is left alone.
+- **Great reads:** each average starts with three pretend three-star ratings, so one five-star rating can't top the list.
+
+Email addresses are used only for signing in. Readers can download everything or delete their account in settings. Two things are missing: password resets, because dogear can't send email yet, and a way to report a reader.
 
 ## Local development
 
@@ -138,6 +155,9 @@ npm run lint
 | `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
 | `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
 | `DOGEAR_CLOSE_MODEL` | Optional | The model for the close reading. Defaults to `deepseek/deepseek-v4.1-flash`. |
+| `DATABASE_URL` | For accounts | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
+| `BETTER_AUTH_SECRET` | Optional | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`. |
+| `DOGEAR_HOST` | Optional | A custom domain that people can sign in on. |
 | `OPEN_LIBRARY_CONTACT` | Optional | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
 
 The key is a secret, so pass it on the command line. `.env` files are ignored by git.
