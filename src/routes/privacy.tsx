@@ -57,10 +57,11 @@ function Privacy() {
         <h2>Other companies involved</h2>
         <p>
           Vercel hosts the site and Neon hosts the database. Open Library gets the subjects, titles
-          and writers that dogear searches for. When you search in the journal, what you type in the
-          search box goes from your browser to Open Library and Wikidata. Book covers load straight
-          from Open Library. Both sites can see your internet address. Dogear has no ads and doesn't
-          sell your data.
+          and writers that dogear searches for. When you look up a book in the journal or while
+          logging one, what you type in the search box goes from your browser to Open Library and
+          Wikidata. If you import from Goodreads, your browser sends the books' ISBNs to Open
+          Library to find covers. Covers load straight from Open Library. Both sites can see your
+          internet address. Dogear has no ads and doesn't sell your data.
         </p>
       </section>
       <section className="f-pad f-sec">
