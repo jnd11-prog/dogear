@@ -158,14 +158,15 @@
 
 /* What only dogear has. The shared look is in family.css. */
 .fam {
-  /* A sheet of paper lies over a bookcase, with the modes as index tabs down its side. */
+  /* A sheet of paper lies over a bookcase, with the modes as index tabs along its top. */
   .d-desk {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 100px minmax(320px, 42vw);
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 46vw);
+    grid-template-rows: auto 1fr;
     min-height: 800px;
   }
   .d-sheet {
-    margin: 28px 0 28px 28px;
+    margin: 0 28px 28px;
     padding: 36px 32px 28px 56px;
     background: var(--ground);
     border-radius: 4px;
@@ -184,9 +185,12 @@
   }
   .d-write label {
     position: absolute;
-    left: 56px;
-    top: 9px;
+    left: 0;
+    right: 20px;
+    top: 2px;
+    padding: 7px 0 5px 56px;
     font-weight: 600;
+    background: var(--ground);
   }
   .d-write textarea {
     display: block;
@@ -214,27 +218,23 @@
     opacity: 1;
   }
   .d-tabs {
-    border: 0;
-    padding: 0;
-    margin: 0;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 10px;
-    position: relative;
-    z-index: 1;
+    gap: 8px;
+    margin: 0;
+    padding: 24px 52px 0;
+    border: 0;
   }
   .d-tabs label {
     position: relative;
-    writing-mode: vertical-rl;
-    width: 72px;
-    padding: 26px 0;
+    flex: 1;
     display: grid;
     place-content: center;
+    min-height: 52px;
+    padding: 8px 4px;
+    text-align: center;
     background: var(--panel);
-    border-radius: 0 24px 24px 0;
+    border-radius: 14px 14px 0 0;
     cursor: pointer;
-    transition: width 0.2s;
   }
   .d-tabs input {
     position: absolute;
@@ -243,7 +243,6 @@
     cursor: pointer;
   }
   .d-tabs label:has(:checked) {
-    width: 100px;
     background: #1746b8;
     color: #fff;
     font-weight: 600;
@@ -253,6 +252,7 @@
     outline-offset: 3px;
   }
   .d-case {
+    grid-area: 1 / 2 / 3 / 3;
     min-width: 0;
     box-shadow: inset 14px 0 18px -12px rgb(0 0 0 / 0.7);
   }
@@ -265,11 +265,36 @@
   .d-found:not(:has(p, article)) {
     display: none;
   }
-  /* Three bays side by side read as one long shelf. */
+  /* One book to a shelf, in the same column as the reading. */
   .d-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 40px;
+    gap: 32px;
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .d-grid > div:first-child {
+    display: grid;
+    gap: 8px;
+    padding-top: 24px;
+  }
+  .d-book {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    background: #2a170d;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .d-book .b-bay {
+    height: 100%;
+    min-height: var(--row);
+    background-position: 0 100%;
+  }
+  .d-book .b-card {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: 24px 28px 16px;
   }
   .d-saved {
     display: grid;
@@ -338,7 +363,7 @@
       margin: 0 -24px;
     }
     .d-write label {
-      left: 24px;
+      padding-left: 24px;
     }
     .d-write textarea {
       height: 288px;
@@ -346,22 +371,12 @@
     }
     .d-tabs {
       order: -1;
-      flex-direction: row;
-      gap: 8px;
       padding: 12px 24px 0;
     }
-    .d-tabs label,
-    .d-tabs label:has(:checked) {
-      flex: 1;
-      width: auto;
-      min-height: 56px;
-      padding: 8px 4px;
-      writing-mode: horizontal-tb;
-      text-align: center;
-      border-radius: 14px 14px 0 0;
+    .d-tabs label {
       font-size: 14px;
     }
-    .d-grid {
+    .d-book {
       grid-template-columns: minmax(0, 1fr);
     }
   }

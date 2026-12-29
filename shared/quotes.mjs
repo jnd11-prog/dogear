@@ -28,23 +28,32 @@ function fold(text) {
 
 const isWordChar = (c) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
 
+const words = (s) => s.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+/** Every place `quote` stands in `text` as whole words, as [start, end] positions. */
+export function findSpans(text, quote, { max = 1 } = {}) {
+  if (typeof text !== "string" || typeof quote !== "string") return [];
+  const needle = fold(quote)
+    .out.replace(/^[\s"'.…]+|[\s"'.…,;:]+$/g, "");
+  if (!words(needle) || needle.length > MAX_QUOTE_CHARS) return [];
+  const { out, at } = fold(text);
+  const spans = [];
+  for (let i = out.indexOf(needle); i !== -1 && spans.length < max; i = out.indexOf(needle, i + 1)) {
+    const end = i + needle.length;
+    // Whole words only: "he art" must not match inside "the artist".
+    if (isWordChar(needle[0]) && isWordChar(out[i - 1])) continue;
+    if (isWordChar(needle.at(-1)) && isWordChar(out[end])) continue;
+    spans.push([at[i], at[end - 1] + 1]);
+  }
+  return spans;
+}
+
 /**
  * Finds `quote` in `text` and returns the writer's exact words, or null if it isn't there.
  * Forgives case, curly quotes, dashes and spacing. Never forgives a changed, added or missing word.
  */
 export function verifyQuote(text, quote) {
-  if (typeof text !== "string" || typeof quote !== "string") return null;
-  const needle = fold(quote)
-    .out.replace(/^[\s"'.…]+|[\s"'.…,;:]+$/g, "");
-  if (needle.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length < MIN_QUOTE_WORDS) return null;
-  if (needle.length > MAX_QUOTE_CHARS) return null;
-  const { out, at } = fold(text);
-  for (let i = out.indexOf(needle); i !== -1; i = out.indexOf(needle, i + 1)) {
-    const end = i + needle.length;
-    // Whole words only: "he art" must not match inside "the artist".
-    if (isWordChar(needle[0]) && isWordChar(out[i - 1])) continue;
-    if (isWordChar(needle.at(-1)) && isWordChar(out[end])) continue;
-    return text.slice(at[i], at[end - 1] + 1).replace(/\s+/g, " ");
-  }
-  return null;
+  const [span] = findSpans(text, quote);
+  if (!span || words(fold(quote).out) < MIN_QUOTE_WORDS) return null;
+  return text.slice(...span).replace(/\s+/g, " ");
 }

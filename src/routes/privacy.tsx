@@ -30,10 +30,10 @@ function Privacy() {
       <section className="f-pad f-sec">
         <h2>Your writing</h2>
         <p>
-          When you ask for books or a theme, your words go to dogear's server, then through Vercel
-          AI Gateway to a company that runs the AI model. Dogear asks the gateway to use only
-          companies that agree not to train on it. They may still hold a copy for a while under
-          their own rules, so leave out anything you couldn't risk sharing.
+          When you ask for books, a close reading or a theme, your words go to dogear's server, then
+          through Vercel AI Gateway to a company that runs the AI model. Dogear asks the gateway to
+          use only companies that agree not to train on it. They may still hold a copy for a while
+          under their own rules, so leave out anything you couldn't risk sharing.
         </p>
         <p>
           Dogear's server doesn't store your writing or put it in its logs. Your journal and saved
@@ -56,9 +56,10 @@ function Privacy() {
       <section className="f-pad f-sec">
         <h2>Other companies involved</h2>
         <p>
-          Vercel hosts the site and Neon hosts the database. Open Library gets the subject words or
-          titles that dogear searches for. Book covers load straight from Open Library, so it can
-          see your internet address and which covers you looked at. Dogear has no ads and doesn't
+          Vercel hosts the site and Neon hosts the database. Open Library gets the subjects, titles
+          and writers that dogear searches for. When you search in the journal, what you type in the
+          search box goes from your browser to Open Library and Wikidata. Book covers load straight
+          from Open Library. Both sites can see your internet address. Dogear has no ads and doesn't
           sell your data.
         </p>
       </section>

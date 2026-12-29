@@ -9,4 +9,6 @@ export type Book = {
   free: boolean;
   /** Open Library cover id. Books saved before dogear had covers don't have the field. */
   cover?: number | null;
+  /** The country its writer was looked up for. */
+  place?: string;
 };
