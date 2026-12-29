@@ -209,6 +209,10 @@ function Index() {
               <div>
                 <h2>Three books that sit near it</h2>
                 <p>{books.voice}</p>
+                <p className="f-small f-soft">
+                  Reading trend lens: {books.trend.label} ·{" "}
+                  <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>
+                </p>
               </div>
               {books.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
@@ -300,7 +304,9 @@ function Index() {
           <p>
             An AI model reads your writing through Vercel, which only sends it to providers that
             don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”.
-            dogear never saves your writing.
+            It also gets one cleaned subject from a current reading trend in{" "}
+            <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>, chosen as a
+            secondary lens. dogear never saves your writing.
           </p>
           <p>
             The covers are real and load from Open Library, so it can tell which ones your browser

@@ -11,7 +11,13 @@ const Input = z.object({
 });
 
 export type RecommendResult =
-  | { ok: true; themes: string[]; voice: string; picks: { book: Book; why: string }[] }
+  | {
+      ok: true;
+      themes: string[];
+      voice: string;
+      trend: { id: string; label: string };
+      picks: { book: Book; why: string }[];
+    }
   | { ok: false; error: string };
 
 export const recommendBooks = createServerFn({ method: "POST" })

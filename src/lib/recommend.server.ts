@@ -34,8 +34,8 @@ export async function runRecommendation(input: {
   exclude: string[];
 }): Promise<RecommendResult> {
   try {
-    const { themes, voice, picks } = await recommend(input, { ask });
-    return { ok: true, themes, voice, picks };
+    const { themes, voice, trend, picks } = await recommend(input, { ask });
+    return { ok: true, themes, voice, trend, picks };
   } catch (e: unknown) {
     const { name, statusCode, message } = (e ?? {}) as {
       name?: string;

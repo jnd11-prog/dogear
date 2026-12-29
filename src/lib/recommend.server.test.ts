@@ -21,7 +21,12 @@ const docs = [1, 2, 3, 4].map((n) => ({
 }));
 // Searches are cached, so each test asks for its own subject.
 const reading = (subject: string) => ({
-  output: { themes: ["grief"], voice: "quiet", subjects: [subject] },
+  output: {
+    themes: ["grief"],
+    voice: "quiet",
+    subjects: [subject],
+    trend: "collective-kinship",
+  },
 });
 const picks = (...ns: number[]) => ({
   output: { picks: ns.map((n) => ({ id: `OL${n}W`, why: "it has receipts too" })) },
@@ -40,6 +45,7 @@ test("asks the gateway not to allow training on the writing, and drops repeated 
   generateText.mockResolvedValueOnce(reading("memory")).mockResolvedValueOnce(picks(1, 1, 2, 3));
   const r = await runRecommendation(input);
   expect(r.ok && r.picks.map((p) => p.book.title)).toEqual(["Book 1", "Book 2", "Book 3"]);
+  expect(r.ok && r.trend).toEqual({ id: "collective-kinship", label: "Collective Kinship" });
   expect(generateText).toHaveBeenCalledTimes(2);
   for (const [sent] of generateText.mock.calls) {
     expect(sent.model).toMatch(/^[a-z]+\/.+/);

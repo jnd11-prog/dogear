@@ -17,6 +17,7 @@ export function recommend(
 ): Promise<{
   themes: string[];
   voice: string;
+  trend: { id: string; label: string };
   picks: { book: Book; why: string }[];
   subjects: string[];
   candidates: Book[];
