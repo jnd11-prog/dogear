@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Care, CloseRead } from "@/components/close-read";
+import { AiAsk, useAiAsk } from "@/components/ai-ask";
 import { AppNav } from "@/components/app-nav";
 import { FamilyFooter } from "@/components/family";
 import { Cover, Shelf, Spine } from "@/components/library";
@@ -114,6 +115,7 @@ function Index() {
   const toggleExclude = (id: string) =>
     setExclude((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id].slice(-100)));
 
+  const asking = useAiAsk();
   async function submit() {
     const sent = text.trim();
     const lost = "That didn’t go through. Check your connection and try again.";
@@ -155,7 +157,7 @@ function Index() {
           id="order"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            asking.ask(() => void submit());
           }}
         >
           <fieldset className="d-tabs">
@@ -180,7 +182,11 @@ function Index() {
               <textarea
                 id="sample"
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  // The question was about the text as it was.
+                  asking.no();
+                }}
                 maxLength={6000}
                 aria-describedby="sample-count"
                 placeholder="ok so basically... (we never save this.)"
@@ -195,10 +201,18 @@ function Index() {
               <button type="submit" className="f-btn" disabled={loading || length < 40}>
                 {loading ? "reading…" : "read it and find three books"}
               </button>
-              <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
+              <button
+                type="button"
+                className="f-btn f-q"
+                onClick={() => {
+                  setText(SAMPLE);
+                  asking.no();
+                }}
+              >
                 i’ve got nothing, give me a sample
               </button>
             </div>
+            <AiAsk asking={asking} no="Not now" />
             <p className="f-soft">
               dogear reads your writing closely, marks the patterns, finds 3 books in open
               libraries, then forgets it.

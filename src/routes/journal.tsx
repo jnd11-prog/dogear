@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { AiAsk, useAiAsk } from "@/components/ai-ask";
 import { AppNav } from "@/components/app-nav";
 import { FamilyFooter } from "@/components/family";
 import { Cover, Spine } from "@/components/library";
@@ -230,6 +231,7 @@ function Journal() {
     }
   }
 
+  const asking = useAiAsk();
   function add() {
     const { cover, ...fields } = form;
     const entry: Entry = {
@@ -250,7 +252,7 @@ function Journal() {
     setVia("search");
     setDated(false);
     setTurn((n) => n + 1);
-    if (entry.text.length >= MIN_TEXT) void readThemes(entry);
+    if (entry.text.length >= MIN_TEXT) asking.ask(() => void readThemes(entry));
   }
 
   async function addCovers() {
@@ -605,6 +607,7 @@ function Journal() {
               </button>
             )}
           </div>
+          <AiAsk asking={asking} no="Keep it on this device" />
           <ul className="j-list">
             {entries.map((e) => (
               <li
@@ -691,7 +694,7 @@ function Journal() {
                           type="button"
                           className="j-link"
                           disabled={busy !== null}
-                          onClick={() => void readThemes(e)}
+                          onClick={() => asking.ask(() => void readThemes(e))}
                         >
                           {busy === e.id ? "Finding themes…" : "Find themes with AI"}
                         </button>

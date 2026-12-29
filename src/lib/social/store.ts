@@ -1,5 +1,6 @@
 import type { ImportRow, Status } from "./goodreads";
 import { HANDLE, RESERVED, articleUrl, bookKey, cleanHandle } from "./works";
+import { cleanAsName, cleanAsReview } from "./kind";
 
 /**
  * Everything dogear keeps about accounts, in one place. Each function takes the viewer's id, and
@@ -106,6 +107,7 @@ function goodHandle(typed: string) {
       "Use 3 to 20 letters, numbers or underscores, with a letter or number at each end.",
     );
   if (RESERVED.has(handle)) throw new Say("That username is taken. Try another one.");
+  if (!cleanAsName(handle)) throw new Say("Pick a different username. That one has a rude word.");
   return handle;
 }
 
@@ -124,6 +126,8 @@ export async function deleteReader(db: Db, userId: string) {
 
 export async function saveProfile(db: Db, userId: string, input: ProfileInput): Promise<Me> {
   const handle = goodHandle(input.handle);
+  if (!cleanAsName(input.name)) throw new Say("Pick a different name. That one has a rude word.");
+  if (!cleanAsReview(input.bio)) throw new Say("Take the slur out of your bio, then save again.");
   try {
     const [row] = await db(
       `insert into profile (user_id, handle, name, bio, visibility, invite_code)
@@ -374,6 +378,8 @@ async function room(db: Db, viewer: string, adding: number) {
 }
 
 export async function saveEntry(db: Db, viewer: string, input: EntryInput) {
+  if (!cleanAsReview(input.review))
+    throw new Say("Dogear doesn't publish slurs, even in a quote. Take it out, then save again.");
   await room(db, viewer, 1);
   const workId = await workFor(db, viewer, input.work);
   const read = input.status === "read";
@@ -433,7 +439,9 @@ export async function setLike(db: Db, viewer: string, entryId: number, on: boole
 export async function importEntries(db: Db, viewer: string, rows: ImportRow[]) {
   await room(db, viewer, rows.length);
   const byKey = new Map(rows.map((r) => [bookKey(r.title, r.author), r]));
-  const list = JSON.stringify([...byKey].map(([key, r]) => ({ key, ...r })));
+  const list = JSON.stringify(
+    [...byKey].map(([key, r]) => ({ key, ...r, review: cleanAsReview(r.review) ? r.review : "" })),
+  );
   await db(
     `insert into work (key, kind, title, author, year, isbn)
      select key, 'book', title, author, year, isbn

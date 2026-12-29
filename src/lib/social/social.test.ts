@@ -535,3 +535,46 @@ describe("keys", () => {
     expect(articleUrl("https://a.com/x?id=2&utm_medium=y")?.url).toBe("https://a.com/x?id=2");
   });
 });
+
+describe("words other readers will see", () => {
+  // Built from parts, so the words themselves aren't in the code.
+  const slur = ["ki", "ke"].join("");
+
+  it("turns away rude usernames and names, and lets ordinary ones through", async () => {
+    await expect(freeHandle(db, "big_sh1t")).rejects.toThrow("rude word");
+    expect(await freeHandle(db, "scunthorpe_reader")).toBe("scunthorpe_reader");
+    await person("ann");
+    const me = { handle: "ann", name: "Dick Francis", bio: "", visibility: "friends" } as const;
+    expect((await saveProfile(db, "ann", me)).name).toBe("Dick Francis");
+    await expect(saveProfile(db, "ann", { ...me, name: "Shithead" })).rejects.toThrow("rude word");
+    await expect(saveProfile(db, "ann", { ...me, bio: `a ${slur}` })).rejects.toThrow("bio");
+  });
+
+  it("lets a review swear and discuss hard subjects, but not use slurs", async () => {
+    await person("ann");
+    const review = "A fucking brilliant memoir about surviving rape.";
+    await saveEntry(db, "ann", book("Hard", { review }));
+    await expect(saveEntry(db, "ann", book("Bad", { review: `that ${slur}` }))).rejects.toThrow(
+      "slurs",
+    );
+    expect((await exportAll(db, "ann")).entries).toHaveLength(1);
+  });
+
+  it("brings in an imported book without its review when the review has a slur", async () => {
+    await person("ann");
+    const row: ImportRow = {
+      title: "Old",
+      author: "A",
+      isbn: null,
+      year: null,
+      status: "read",
+      passOn: false,
+      readOn: null,
+      addedOn: null,
+      review: `such a ${slur}`,
+    };
+    expect(await importEntries(db, "ann", [row])).toBe(1);
+    const [saved] = await db("select review from entry");
+    expect(saved!["review"]).toBe("");
+  });
+});
