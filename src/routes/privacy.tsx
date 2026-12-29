@@ -41,6 +41,15 @@ function Privacy() {
         </p>
       </section>
       <section className="f-pad f-sec">
+        <h2>Daily limits</h2>
+        <p>
+          Each connection gets a set number of AI requests a day. To count them, dogear turns your
+          internet address into a scrambled code that changes daily, and saves the code with the
+          number of requests. Old counts are deleted the next time someone uses an AI feature on a
+          later day.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
         <h2>If you make a profile</h2>
         <p>
           Dogear stores your email address, a scrambled version of your password, your name,

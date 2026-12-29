@@ -1,5 +1,5 @@
 /** Raise this when SCHEMA changes. Every statement has to be safe to run again. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 // The first five tables are the ones Better Auth asks for (npx auth generate).
 export const SCHEMA = `
@@ -120,4 +120,13 @@ create table if not exists report (
   handled boolean not null default false
 );
 create index if not exists report_reporter_idx on report (reporter, created_at);
+
+-- How often each connection used the AI today. The visitor is a keyed hash that changes every day.
+create table if not exists ai_use (
+  day date not null,
+  visitor text not null,
+  kind text not null,
+  uses integer not null,
+  primary key (day, visitor, kind)
+);
 `;
