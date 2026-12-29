@@ -37,7 +37,9 @@ export type EntryCard = Work & {
   liked: boolean;
 };
 export type Match = { percent: number; shared: number };
-export type Relation = "self" | "friends" | "asked" | "asked-you" | "none";
+export type Relation = "self" | "friends" | "asked" | "asked-you" | "blocked" | "none";
+export const REASONS = ["harassment", "hate", "sexual", "spam", "other"] as const;
+export type Reason = (typeof REASONS)[number];
 
 /** A message that's safe to show to the reader as it is. */
 export class Say extends Error {}
@@ -46,11 +48,16 @@ export const PAGE = 48;
 const FEED_PAGE = 30;
 const MAX_ENTRIES = 20_000;
 const MAX_OPEN_ASKS = 50;
+const MAX_REPORTS_A_DAY = 10;
 
 /** True when `viewer` may see the shelf of the profile aliased `p`. */
 const sees = (p: string, viewer: string) => `(${p}.user_id = ${viewer}::text
-  or ${p}.visibility = 'public'
-  or (${p}.visibility = 'friends' and ${areFriends(`${p}.user_id`, `${viewer}::text`)}))`;
+  or (not ${apart(`${p}.user_id`, `${viewer}::text`)} and (${p}.visibility = 'public'
+    or (${p}.visibility = 'friends' and ${areFriends(`${p}.user_id`, `${viewer}::text`)}))))`;
+
+/** True when either one has blocked the other. */
+const apart = (a: string, b: string) => `exists (select 1 from block x
+  where (x.blocker = ${a} and x.blocked = ${b}) or (x.blocker = ${b} and x.blocked = ${a}))`;
 
 const areFriends = (a: string, b: string) => `exists (select 1 from friendship f where f.accepted
   and ((f.asker = ${a} and f.answerer = ${b}) or (f.asker = ${b} and f.answerer = ${a})))`;
@@ -144,17 +151,25 @@ export async function profilePage(
        (select case when f.accepted then 'friends' when f.asker = $2::text then 'asked'
           else 'asked-you' end
         from friendship f where (f.asker = p.user_id and f.answerer = $2::text)
-          or (f.asker = $2::text and f.answerer = p.user_id)) as relation
+          or (f.asker = $2::text and f.answerer = p.user_id)) as relation,
+       exists (select 1 from block x where x.blocker = $2::text and x.blocked = p.user_id) as shut,
+       exists (select 1 from block x where x.blocker = p.user_id and x.blocked = $2::text) as "shutOut"
      from profile p where p.handle = $1`,
     [cleanHandle(rawHandle), viewer],
   );
-  // A private profile looks the same as one that doesn't exist.
-  if (!p || (p["visibility"] === "private" && p["user_id"] !== viewer)) return null;
+  // A private profile, or one that blocked the viewer, looks the same as one that doesn't exist.
+  // Someone the viewer blocked still shows up by name, so the block can be undone.
+  if (!p || p["shutOut"]) return null;
+  if (p["visibility"] === "private" && p["user_id"] !== viewer && !p["shut"]) return null;
   const owner = p["user_id"] as string;
   const base = {
     handle: p["handle"] as string,
     name: p["name"] as string,
-    relation: (owner === viewer ? "self" : (p["relation"] ?? "none")) as Relation,
+    relation: (owner === viewer
+      ? "self"
+      : p["shut"]
+        ? "blocked"
+        : (p["relation"] ?? "none")) as Relation,
     tab,
   };
   if (!p["open"])
@@ -551,10 +566,28 @@ export async function friendsPage(db: Db, viewer: string): Promise<FriendsPage> 
 const userByHandle = async (db: Db, handle: string) =>
   (await db(`select user_id, visibility from profile where handle = $1`, [cleanHandle(handle)]))[0];
 
+/** Who blocked whom: "you" when the viewer did it, "them" when the other reader did. */
+async function blockBetween(db: Db, viewer: string, other: string): Promise<"you" | "them" | null> {
+  const [row] = await db(
+    `select blocker = $1 as mine from block
+     where (blocker = $1 and blocked = $2) or (blocker = $2 and blocked = $1)
+     order by mine desc limit 1`,
+    [viewer, other],
+  );
+  return row ? (row["mine"] ? "you" : "them") : null;
+}
+
+const UNBLOCK_FIRST = "You blocked this reader. Unblock them in settings first.";
+
 export async function askFriend(db: Db, viewer: string, handle: string): Promise<Relation> {
   const other = await userByHandle(db, handle);
   if (other?.["user_id"] === viewer) throw new Say("That's you.");
   if (!other || other["visibility"] === "private")
+    throw new Say("Dogear can't find that username. Check the spelling, or send your invite link.");
+  const wall = await blockBetween(db, viewer, other["user_id"]);
+  if (wall === "you") throw new Say(UNBLOCK_FIRST);
+  // The same words as a wrong username, so a block doesn't announce itself.
+  if (wall)
     throw new Say("Dogear can't find that username. Check the spelling, or send your invite link.");
   // If they already asked you, asking back is a yes.
   if (await answerFriend(db, viewer, handle, true)) return "friends";
@@ -613,6 +646,9 @@ export async function acceptInvite(db: Db, viewer: string, inviteCode: string, j
   if (!from) throw new Say("That invite link has been replaced. Ask your friend for a new one.");
   if (from["user_id"] === viewer)
     throw new Say("That's your own invite link. Send it to a friend.");
+  const wall = await blockBetween(db, viewer, from["user_id"]);
+  if (wall === "you") throw new Say(UNBLOCK_FIRST);
+  if (wall) throw new Say("That invite link has been replaced. Ask your friend for a new one.");
   const waiting = await db(
     `update friendship set accepted = true where (asker = $1 and answerer = $2)
        or (asker = $2 and answerer = $1) returning 1`,
@@ -631,19 +667,69 @@ export async function acceptInvite(db: Db, viewer: string, inviteCode: string, j
   return { handle: from["handle"], name: from["name"] } as Person;
 }
 
+// ---- Blocking and reporting ----
+
+/** Ends any friendship or request between the two, and hides each from the other. */
+export async function blockReader(db: Db, viewer: string, handle: string) {
+  const other = await userByHandle(db, handle);
+  if (!other) return;
+  if (other["user_id"] === viewer) throw new Say("That's you.");
+  // One statement, so a friendship can't outlive the block.
+  await db(
+    `with gone as (delete from friendship
+       where (asker = $1 and answerer = $2) or (asker = $2 and answerer = $1))
+     insert into block (blocker, blocked) values ($1, $2) on conflict do nothing`,
+    [viewer, other["user_id"]],
+  );
+}
+
+export async function unblockReader(db: Db, viewer: string, handle: string) {
+  const other = await userByHandle(db, handle);
+  if (other)
+    await db(`delete from block where blocker = $1 and blocked = $2`, [viewer, other["user_id"]]);
+}
+
+export async function blockedReaders(db: Db, viewer: string) {
+  return (await db(
+    `select p.handle, p.name from block b join profile p on p.user_id = b.blocked
+     where b.blocker = $1 order by lower(p.name)`,
+    [viewer],
+  )) as Person[];
+}
+
+export async function reportReader(
+  db: Db,
+  viewer: string,
+  { handle, reason, details }: { handle: string; reason: Reason; details: string },
+) {
+  const other = await userByHandle(db, handle);
+  if (!other) throw new Say("Dogear can't find that reader.");
+  if (other["user_id"] === viewer) throw new Say("That's you.");
+  const rows = await db(
+    `insert into report (reporter, reported, reason, details)
+     select $1, $2, $3, $4 where (select count(*) from report
+       where reporter = $1 and created_at > now() - interval '1 day') < ${MAX_REPORTS_A_DAY}
+     returning id`,
+    [viewer, other["user_id"], reason, details.trim()],
+  );
+  if (!rows.length) throw new Say("You've sent a lot of reports today. Try again tomorrow.");
+}
+
 // ---- A reader's own copy ----
 
 export async function exportAll(db: Db, viewer: string) {
-  const [me, entries, people] = await Promise.all([
+  const [me, entries, people, blocked] = await Promise.all([
     getMe(db, viewer),
     db(`select ${CARD} ${FROM} where e.user_id = $1::text order by e.id`, [viewer]),
     friendsPage(db, viewer),
+    blockedReaders(db, viewer),
   ]);
   return {
     dogear: "profile" as const,
     version: 1 as const,
     profile: me && { handle: me.handle, name: me.name, bio: me.bio, visibility: me.visibility },
     friends: people.friends.map((f) => f.handle),
+    blocked: blocked.map((p) => p.handle),
     entries: entries
       .map(card)
       .map(({ by: _by, liked: _liked, id: _id, workId: _work, ...rest }) => rest),

@@ -105,7 +105,16 @@ Readers can make a profile, log books and articles, and add friends.
 - **Goodreads import:** the browser reads the export file, shows what's in it, and sends it in parts of 200. Private notes stay out of it. Importing the same file twice adds nothing new, and anything already on the shelf is left alone.
 - **Great reads:** each average starts with three pretend three-star ratings, so one five-star rating can't top the list.
 
-Email addresses are used only for signing in. Readers can download everything or delete their account in settings. Two things are missing: password resets, because dogear can't send email yet, and a way to report a reader.
+Email addresses are used only for signing in. Readers can download everything or delete their account in settings. Password resets are missing, because dogear can't send email yet.
+
+- **Blocking:** either reader can block the other from their profile. It ends the friendship, stops new requests and invite links between them, and hides each shelf from the other while they're signed in.
+- **Reports:** a report is a row in the `report` table. Dogear doesn't send an alert yet, so check for new ones by hand:
+
+```sql
+select r.id, p.handle, r.reason, r.details, r.created_at
+from report r join profile p on p.user_id = r.reported
+where not r.handled order by r.created_at;
+```
 
 ## Local development
 
@@ -147,14 +156,14 @@ npm run lint
 
 ## Environment variables
 
-| Name | Needed | What it does |
-|---|---|---|
-| `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
-| `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
-| `DATABASE_URL` | For accounts | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
-| `BETTER_AUTH_SECRET` | Optional | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`. |
-| `DOGEAR_HOST` | Optional | A custom domain that people can sign in on. |
-| `OPEN_LIBRARY_CONTACT` | Optional | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
+| Name                   | Needed              | What it does                                                                                                                                                                                          |
+| ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_GATEWAY_API_KEY`   | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in.                                                                                        |
+| `DOGEAR_MODEL`         | Optional            | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers.                                                                           |
+| `DATABASE_URL`         | For accounts        | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
+| `BETTER_AUTH_SECRET`   | Optional            | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`.                                                                                                                           |
+| `DOGEAR_HOST`          | Optional            | A custom domain that people can sign in on.                                                                                                                                                           |
+| `OPEN_LIBRARY_CONTACT` | Optional            | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without.                                                                  |
 
 The key is a secret, so pass it on the command line. `.env` files are ignored by git.
 

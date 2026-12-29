@@ -1,7 +1,14 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useState } from "react";
 import { Entry, SocialPage, Stars, WorkCover, useChange, workHref } from "@/components/social";
 import { exampleProfile } from "@/lib/social/example";
-import { changeFriend, getProfile, viewer } from "@/lib/social/social.functions";
+import {
+  changeBlock,
+  changeFriend,
+  getProfile,
+  sendReport,
+  viewer,
+} from "@/lib/social/social.functions";
 import type { ProfilePage } from "@/lib/social/store";
 import { starWords } from "@/lib/social/works";
 
@@ -106,7 +113,11 @@ function Profile() {
 
       {!p.open ? (
         <section className="f-pad f-sec">
-          <h2>{p.name} shares this shelf with friends.</h2>
+          <h2>
+            {p.relation === "blocked"
+              ? `You blocked ${p.name}, so you can't see each other's shelves.`
+              : `${p.name} shares this shelf with friends.`}
+          </h2>
         </section>
       ) : (
         <>
@@ -206,7 +217,87 @@ function Profile() {
           </section>
         </>
       )}
+      {v.me && !mine && !example && <Safety key={p.handle} p={p} />}
     </SocialPage>
+  );
+}
+
+const WHY = [
+  ["harassment", "Harassment or threats"],
+  ["hate", "Hate"],
+  ["sexual", "Sexual content"],
+  ["spam", "Spam"],
+  ["other", "Something else"],
+] as const;
+
+function Safety({ p }: { p: ProfilePage }) {
+  const { busy, error, change } = useChange();
+  const [sent, setSent] = useState(false);
+  const blocked = p.relation === "blocked";
+  return (
+    <section className="f-pad f-sec">
+      <details className="s-safe">
+        <summary>Block or report {p.name}</summary>
+        <p>
+          {blocked
+            ? "Unblocking lets you find each other again. You won't become friends unless one of you asks."
+            : "Blocking ends any friendship and hides your shelves from each other while you're both signed in. A shelf set to Everyone can still be opened by someone who is signed out."}
+        </p>
+        <button
+          type="button"
+          className="f-btn f-q"
+          disabled={busy}
+          onClick={() =>
+            void change(() => changeBlock({ data: { handle: p.handle, on: !blocked } }))
+          }
+        >
+          {blocked ? "Unblock" : "Block"} {p.name}
+        </button>
+        {sent ? (
+          <p role="status">Report sent. {p.name} won't be told.</p>
+        ) : (
+          <form
+            className="s-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void change(() =>
+                sendReport({
+                  data: {
+                    handle: p.handle,
+                    reason: String(f.get("reason")) as (typeof WHY)[number][0],
+                    details: String(f.get("details")),
+                  },
+                }),
+              ).then((ok) => ok && setSent(true));
+            }}
+          >
+            <fieldset>
+              <legend>Report {p.name}. What's wrong?</legend>
+              {WHY.map(([value, words]) => (
+                <label key={value} className="s-why">
+                  <input type="radio" name="reason" value={value} required /> {words}
+                </label>
+              ))}
+            </fieldset>
+            <div className="f-field">
+              <label htmlFor="details">Anything that helps, such as which review (optional)</label>
+              <textarea id="details" name="details" maxLength={1000} rows={3} />
+            </div>
+            <div>
+              <button type="submit" className="f-btn f-q" disabled={busy}>
+                Send report
+              </button>
+            </div>
+          </form>
+        )}
+        {error && (
+          <p className="f-bad" role="alert">
+            {error}
+          </p>
+        )}
+      </details>
+    </section>
   );
 }
 

@@ -113,6 +113,10 @@ export const getFriends = createServerFn({ method: "GET" }).handler(() =>
   look(async (o, v) => (v ? o.store.friendsPage(o.db, v) : null)),
 );
 
+export const getBlocked = createServerFn({ method: "GET" }).handler(() =>
+  look(async (o, v) => (v ? o.store.blockedReaders(o.db, v) : [])),
+);
+
 export const getInviter = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.string().max(40).parse(d))
   .handler(({ data }) => look((o) => o.store.inviter(o.db, data)));
@@ -165,6 +169,27 @@ export const changeFriend = createServerFn({ method: "POST" })
       return null;
     }),
   );
+
+export const changeBlock = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ handle, on: z.boolean() }).parse(d))
+  .handler(({ data }) =>
+    act(async (db, me, s) => {
+      await (data.on ? s.blockReader : s.unblockReader)(db, me, data.handle);
+      return null;
+    }),
+  );
+
+export const sendReport = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        handle,
+        reason: z.enum(["harassment", "hate", "sexual", "spam", "other"]),
+        details: z.string().max(1000),
+      })
+      .parse(d),
+  )
+  .handler(({ data }) => act(async (db, me, s) => (await s.reportReader(db, me, data), true)));
 
 export const logEntry = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
