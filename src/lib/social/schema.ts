@@ -1,5 +1,5 @@
 /** Raise this when SCHEMA changes. Every statement has to be safe to run again. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 // The first five tables are the ones Better Auth asks for (npx auth generate).
 export const SCHEMA = `
@@ -76,6 +76,17 @@ create table if not exists entry (
   unique (user_id, work_id),
   check (status = 'read' or (rating is null and review = '' and read_on is null))
 );
+-- Themes and feelings took the place of star ratings. The old ratings stay in their column unused,
+-- and four stars or more became "I'd pass this on" once, when the columns were added.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = current_schema()
+      and table_name = 'entry' and column_name = 'pass_on') then
+    alter table entry add column themes text[] not null default '{}',
+      add column feelings text[] not null default '{}',
+      add column pass_on boolean not null default false;
+    update entry set pass_on = true where rating >= 8;
+  end if;
+end $$;
 create index if not exists entry_work_idx on entry (work_id);
 create index if not exists entry_feed_idx on entry (user_id, logged_at desc);
 

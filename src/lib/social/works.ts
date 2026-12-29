@@ -49,12 +49,6 @@ export function articleUrl(raw: string): ArticleUrl | null {
   return { url: u.href, site, key: `url:${site}${path}${u.search}` };
 }
 
-/** 7 is three and a half stars. Ratings are kept as whole numbers from 1 to 10. */
-export const starWords = (rating: number) => {
-  const n = rating / 2;
-  return `${n} ${n === 1 ? "star" : "stars"}`;
-};
-
 export const HANDLE = /^[a-z0-9](?:[a-z0-9_]{1,18})[a-z0-9]$/;
 export const RESERVED = new Set([
   "admin",

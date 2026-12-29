@@ -13,7 +13,7 @@ function Mark() {
 export function FamilyHeader({
   links,
 }: {
-  links: { label: string; href: string; wide?: boolean }[];
+  links: { label: string; href: string; wide?: boolean; here?: boolean }[];
 }) {
   return (
     <header className="f-head">
@@ -23,7 +23,12 @@ export function FamilyHeader({
       </a>
       <nav aria-label="Main">
         {links.map((l) => (
-          <a key={l.href} href={l.href} className={l.wide ? "f-x" : undefined}>
+          <a
+            key={l.href}
+            href={l.href}
+            className={l.wide ? "f-x" : undefined}
+            aria-current={l.here ? "page" : undefined}
+          >
             {l.label}
           </a>
         ))}
@@ -43,8 +48,8 @@ export function FamilyPhoto({ src, alt }: { src: string; alt: string }) {
 export function FamilyFooter() {
   return (
     <footer>
-      <p className="f-pad f-small">
-        <a href="/privacy">Privacy</a>
+      <p className="f-pad f-small a-foot">
+        <a href="/privacy">Privacy</a> <a href="https://github.com/sotextual/dogear">Code</a>
       </p>
     </footer>
   );

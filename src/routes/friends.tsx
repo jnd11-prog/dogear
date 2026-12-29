@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { JoinFirst, SocialPage, useChange } from "@/components/social";
+import { JoinFirst, SocialPage, commonWords, useChange } from "@/components/social";
 import { changeFriend, getFriends, newInviteCode } from "@/lib/social/social.functions";
 
 export const Route = createFileRoute("/friends")({
@@ -165,9 +165,7 @@ function Friends() {
                 </a>
                 <span className="f-small f-soft">
                   {[
-                    p.match
-                      ? `${p.match.percent}% taste match`
-                      : "Rate three of the same things to see your taste match",
+                    p.match ? commonWords(p.match) : "Nothing in common yet",
                     p.brought && "joined through your link",
                   ]
                     .filter(Boolean)

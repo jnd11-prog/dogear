@@ -1,34 +1,35 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { FamilyFooter, FamilyHeader } from "@/components/family";
+import { AppNav } from "@/components/app-nav";
+import { FamilyFooter } from "@/components/family";
 import { Cover } from "@/components/library";
 import type { Viewer } from "@/lib/social/social.functions";
 import { favoriteEntry, likeEntry, type Result } from "@/lib/social/social.functions";
-import type { EntryCard, Work } from "@/lib/social/store";
-import { starWords } from "@/lib/social/works";
+import { listed } from "@/lib/social/ideas";
+import type { Count, EntryCard, Match, Work } from "@/lib/social/store";
 import "../social.css";
 
 export function SocialPage({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
-  const { me } = viewer;
   return (
     <div className="fam">
-      <FamilyHeader
-        links={[
-          { label: "Find books", href: "/", wide: true },
-          { label: "Journal", href: "/journal", wide: true },
-          { label: "Great reads", href: "/reads", wide: Boolean(me) },
-          ...(me
-            ? [
-                { label: "Friends", href: "/feed" },
-                { label: "Log", href: "/log" },
-                { label: "You", href: `/u/${me.handle}` },
-              ]
-            : [{ label: "Join", href: "/join" }]),
-        ]}
-      />
+      <AppNav me={viewer.me?.handle} />
       <main className="s-main">{children}</main>
       <FamilyFooter />
     </div>
+  );
+}
+
+/** Friends and great reads are two views of one place. */
+export function CommunityTabs({ here }: { here: "/feed" | "/reads" }) {
+  return (
+    <nav className="s-tabs" aria-label="Friends and great reads">
+      <a href="/feed" aria-current={here === "/feed" ? "page" : undefined}>
+        From friends
+      </a>
+      <a href="/reads" aria-current={here === "/reads" ? "page" : undefined}>
+        Great reads
+      </a>
+    </nav>
   );
 }
 
@@ -54,67 +55,75 @@ export function JoinFirst({ viewer, title, why }: { viewer: Viewer; title: strin
   );
 }
 
-const STAR = "M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.4L7 14.1 1.8 9.2l7.1-.9z";
-
-/** Five stars filled to the rating. Ratings run from 1 to 10, two for each star. */
-export function Stars({ rating, plain = false }: { rating: number; plain?: boolean }) {
-  return (
-    <span
-      className="s-stars"
-      role={plain ? undefined : "img"}
-      aria-hidden={plain || undefined}
-      aria-label={plain ? undefined : starWords(rating)}
-    >
-      <span style={{ width: `${rating * 10}%` }}>
-        <StarRow />
-      </span>
-      <StarRow />
-    </span>
-  );
-}
-const StarRow = () => (
-  <svg viewBox="0 0 120 24" aria-hidden="true">
-    {[0, 1, 2, 3, 4].map((n) => (
-      <path key={n} d={STAR} transform={`translate(${n * 24} 0)`} />
-    ))}
-  </svg>
-);
-
-/** Ten radio buttons laid over five stars, so half a star is one tap or one arrow key. */
-export function StarPicker({
+/** Words to tap, so saying what a book was about takes a second. */
+export function Chips({
+  title,
+  options,
   value,
+  max,
   onChange,
 }: {
-  value: number | null;
-  onChange: (v: number | null) => void;
+  title: string;
+  options: string[];
+  value: string[];
+  max: number;
+  onChange: (next: string[]) => void;
 }) {
+  const full = value.length >= max;
   return (
-    <fieldset className="s-pick">
-      <legend>Rating (optional)</legend>
-      <div className="f-row">
-        <span className="s-pick-stars">
-          <Stars rating={value ?? 0} plain />
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <input
-              key={n}
-              type="radio"
-              name="rating"
-              aria-label={starWords(n)}
-              checked={value === n}
-              onChange={() => onChange(n)}
-              style={{ left: `${(n - 1) * 10}%` }}
-            />
-          ))}
-        </span>
-        <span aria-live="polite">{value ? starWords(value) : "Not rated"}</span>
-        {value && (
-          <button type="button" className="s-link" onClick={() => onChange(null)}>
-            Clear rating
-          </button>
-        )}
+    <fieldset>
+      <legend>
+        {title} <span className="f-small f-soft">Pick up to {max}</span>
+      </legend>
+      <div className="f-choice">
+        {options.map((o) => {
+          const on = value.includes(o);
+          return (
+            <label key={o}>
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={full && !on}
+                onChange={() => onChange(on ? value.filter((v) => v !== o) : [...value, o])}
+              />
+              {o}
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );
+}
+
+export const themeHref = (theme: string, kind: Work["kind"] = "book") =>
+  `/reads?${new URLSearchParams({ ...(kind === "article" ? { kind } : {}), theme })}`;
+
+/** Themes as links. Each one opens everything filed under it. */
+export function Themes({ themes, kind }: { themes: (string | Count)[]; kind?: Work["kind"] }) {
+  if (!themes.length) return null;
+  return (
+    <ul className="s-themes">
+      {themes.map((t) => {
+        const { name, n } = typeof t === "string" ? { name: t, n: 0 } : t;
+        return (
+          <li key={name}>
+            <a href={themeHref(name, kind)}>
+              {name}
+              {n > 1 && <span className="f-soft"> {n}</span>}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "4 books in common, and you both read about family and home" */
+export function commonWords({ books, themes }: Match) {
+  const shared = books ? `${books} ${books === 1 ? "book" : "books"} in common` : "";
+  const about = themes.length ? `you both read about ${listed(themes)}` : "";
+  const s = [shared, about].filter(Boolean).join(", and ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** A book shows its cover. An article shows a sheet of paper with the site's name on it. */
@@ -217,7 +226,7 @@ export function Entry({
           {[
             what && (entry.author || entry.site),
             entry.status === "read" && entry.readOn
-              ? `Read ${day(entry.readOn)}`
+              ? day(entry.readOn)
               : entry.status === "read" && what
                 ? null
                 : DID[entry.status],
@@ -225,8 +234,18 @@ export function Entry({
             .filter(Boolean)
             .join(", ")}
         </p>
-        {entry.rating && <Stars rating={entry.rating} />}
         <Review entry={entry} />
+        <Themes themes={entry.themes} kind={entry.kind} />
+        {(entry.feelings.length > 0 || entry.passOn) && (
+          <p className="f-small f-soft">
+            {[
+              entry.feelings.length > 0 && `Felt ${listed(entry.feelings)}`,
+              entry.passOn && (entry.feelings.length ? "would pass it on" : "Would pass it on"),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+        )}
         <div className="f-row">
           {real && viewer.me && !mine && entry.status === "read" && (
             <button
@@ -247,7 +266,7 @@ export function Entry({
             </span>
           )}
           {real && mine && what && (
-            <a className="s-link" href={workHref(entry)}>
+            <a className="s-link" href={`${workHref(entry)}#edit`}>
               Edit
             </a>
           )}

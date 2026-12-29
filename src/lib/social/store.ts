@@ -26,7 +26,10 @@ export type Work = {
 export type EntryCard = Work & {
   id: number;
   status: Status;
-  rating: number | null;
+  themes: string[];
+  feelings: string[];
+  /** The reader would hand it to a friend. */
+  passOn: boolean;
   review: string;
   spoilers: boolean;
   readOn: string | null;
@@ -36,7 +39,9 @@ export type EntryCard = Work & {
   likes: number;
   liked: boolean;
 };
-export type Match = { percent: number; shared: number };
+/** What two readers have in common: books on both shelves, and themes they both keep picking. */
+export type Match = { books: number; themes: string[] };
+export type Count = { name: string; n: number };
 export type Relation = "self" | "friends" | "asked" | "asked-you" | "blocked" | "none";
 export const REASONS = ["harassment", "hate", "sexual", "spam", "other"] as const;
 export type Reason = (typeof REASONS)[number];
@@ -62,11 +67,12 @@ const apart = (a: string, b: string) => `exists (select 1 from block x
 const areFriends = (a: string, b: string) => `exists (select 1 from friendship f where f.accepted
   and ((f.asker = ${a} and f.answerer = ${b}) or (f.asker = ${b} and f.answerer = ${a})))`;
 
-const CARD = `e.id, e.status, e.rating, e.review, e.spoilers, e.read_on::text as "readOn",
+const CARD = `e.id, e.status, e.themes, e.feelings, e.pass_on as "passOn", e.review, e.spoilers, e.read_on::text as "readOn",
   e.logged_at as "loggedAt", e.favorite, w.id as "workId", w.kind, w.title, w.author, w.year,
   w.cover, w.url, w.site, p.handle, p.name,
   (select count(*)::int from entry_like l where l.entry_id = e.id) as likes,
   exists (select 1 from entry_like l where l.entry_id = e.id and l.user_id = $1::text) as liked`;
+const WORK = `w.id as "workId", w.kind, w.title, w.author, w.year, w.cover, w.url, w.site`;
 const FROM = `from entry e join work w on w.id = e.work_id join profile p on p.user_id = e.user_id`;
 
 const card = ({ handle, name, loggedAt, ...r }: Row) =>
@@ -149,8 +155,9 @@ export type ProfilePage = Person & {
   /** False when the shelf is for friends and the viewer isn't one yet. The rest is then empty. */
   open: boolean;
   stats: { read: number; thisYear: number; articles: number; want: number; friends: number };
-  /** How many times each rating was given, from half a star to five stars. */
-  ratings: number[];
+  /** What this reader's books are about and how they felt, most often first. */
+  themes: Count[];
+  feelings: Count[];
   favorites: EntryCard[];
   /** People who joined because of this reader, or who brought them. */
   gold: { name: string | null }[];
@@ -198,7 +205,8 @@ export async function profilePage(
       open: false,
       bio: "",
       stats: { read: 0, thisYear: 0, articles: 0, want: 0, friends: 0 },
-      ratings: Array<number>(10).fill(0),
+      themes: [],
+      feelings: [],
       favorites: [],
       gold: [],
       match: null,
@@ -210,7 +218,7 @@ export async function profilePage(
     tab === "reviews"
       ? `e.review <> ''`
       : `e.status = '${tab === "want" || tab === "reading" ? tab : "read"}'`;
-  const [stats, ratings, favorites, gold, match, entries] = await Promise.all([
+  const [stats, themes, feelings, favorites, gold, match, entries] = await Promise.all([
     db(
       `select count(*) filter (where e.status = 'read' and w.kind = 'book')::int as read,
          count(*) filter (where e.status = 'read' and w.kind = 'article')::int as articles,
@@ -221,17 +229,14 @@ export async function profilePage(
        from entry e join work w on w.id = e.work_id where e.user_id = $1::text`,
       [owner, year],
     ),
-    db(
-      `select rating, count(*)::int as n from entry
-       where user_id = $1 and rating is not null group by rating`,
-      [owner],
-    ),
+    counts(db, "themes", "e.user_id = $1::text", [owner]),
+    counts(db, "feelings", "e.user_id = $1::text", [owner]),
     db(`select ${CARD} ${FROM} where e.user_id = $2 and e.favorite order by w.title limit 4`, [
       viewer,
       owner,
     ]),
     goldBooks(db, viewer, owner),
-    viewer && viewer !== owner ? tasteMatch(db, viewer, owner) : null,
+    viewer && viewer !== owner ? inCommon(db, viewer, owner) : null,
     db(
       `select ${CARD} ${FROM} where e.user_id = $2 and ${filter}
        order by e.read_on desc nulls last, e.logged_at desc, e.id desc
@@ -239,14 +244,13 @@ export async function profilePage(
       [viewer, owner, page * PAGE],
     ),
   ]);
-  const counts = Array<number>(10).fill(0);
-  for (const r of ratings) counts[r["rating"] - 1] = r["n"];
   return {
     ...base,
     open: true,
     bio: p["bio"],
     stats: stats[0] as ProfilePage["stats"],
-    ratings: counts,
+    themes: themes.slice(0, 6),
+    feelings: feelings.slice(0, 4),
     favorites: favorites.map(card),
     gold,
     match,
@@ -272,17 +276,32 @@ async function goldBooks(db: Db, viewer: string | null, owner: string) {
   return rows as { name: string | null }[];
 }
 
-/** 100% means the same rating every time. It takes three things you've both rated. */
-export async function tasteMatch(db: Db, a: string, b: string): Promise<Match | null> {
-  const [r] = await db(
-    `select count(*)::int as shared, avg(abs(x.rating - y.rating))::float as gap
-     from entry x join entry y on y.work_id = x.work_id
-     where x.user_id = $1 and y.user_id = $2 and x.rating is not null and y.rating is not null`,
-    [a, b],
-  );
-  return r && r["shared"] >= 3
-    ? { shared: r["shared"], percent: Math.round(100 - (r["gap"] / 9) * 100) }
-    : null;
+/** How often each word was picked in the entries that `where` lets through. */
+async function counts(db: Db, column: "themes" | "feelings", where: string, params: unknown[]) {
+  return (await db(
+    `select word as name, count(*)::int as n ${FROM} cross join unnest(e.${column}) as word
+     where ${where} group by word order by n desc, word`,
+    params,
+  )) as Count[];
+}
+
+/** Null until two readers share a book or a theme. */
+export async function inCommon(db: Db, a: string, b: string): Promise<Match | null> {
+  const [[books], themes] = await Promise.all([
+    db(
+      `select count(*)::int as n from entry x join entry y on y.work_id = x.work_id
+       where x.user_id = $1 and y.user_id = $2 and x.status = 'read' and y.status = 'read'`,
+      [a, b],
+    ),
+    db(
+      `select word from (select e.user_id, unnest(e.themes) as word from entry e
+         where e.user_id in ($1, $2)) t
+       group by word having count(distinct user_id) = 2 order by count(*) desc, word limit 3`,
+      [a, b],
+    ),
+  ]);
+  const n = books!["n"] as number;
+  return n || themes.length ? { books: n, themes: themes.map((t) => t["word"]) } : null;
 }
 
 // ---- Logging ----
@@ -299,10 +318,13 @@ export type EntryInput = {
       }
     | { kind: "article"; title: string; author: string; url: string };
   status: Status;
-  rating: number | null;
+  themes: string[];
+  feelings: string[];
+  passOn: boolean;
   review: string;
   spoilers: boolean;
-  readOn: string | null;
+  /** The reader's own date today. It counts only the first time something is marked as read. */
+  today: string;
 };
 
 async function workFor(db: Db, viewer: string, w: EntryInput["work"]): Promise<number> {
@@ -356,20 +378,26 @@ export async function saveEntry(db: Db, viewer: string, input: EntryInput) {
   const workId = await workFor(db, viewer, input.work);
   const read = input.status === "read";
   const [row] = await db(
-    `insert into entry (user_id, work_id, status, rating, review, spoilers, read_on)
-     values ($1, $2, $3, $4, $5, $6, $7)
-     on conflict (user_id, work_id) do update set status = $3, rating = $4, review = $5,
-       spoilers = $6, read_on = $7, imported = false, logged_at = now(),
+    // Editing something that's already read keeps its date, even when that date isn't known.
+    `insert into entry
+       (user_id, work_id, status, themes, feelings, pass_on, review, spoilers, read_on)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     on conflict (user_id, work_id) do update set status = $3, themes = $4, feelings = $5,
+       pass_on = $6, review = $7, spoilers = $8, imported = false, logged_at = now(),
+       rating = case when $3 = 'read' then entry.rating end,
+       read_on = case when $3 = 'read' and entry.status = 'read' then entry.read_on else $9 end,
        favorite = entry.favorite and $3 = 'read'
      returning id`,
     [
       viewer,
       workId,
       input.status,
-      read ? input.rating : null,
+      input.status === "want" ? [] : input.themes,
+      input.status === "want" ? [] : input.feelings,
+      read && input.passOn,
       read ? input.review.trim() : "",
       read && input.spoilers,
-      read ? input.readOn : null,
+      read ? input.today : null,
     ],
   );
   return { id: row!["id"] as number, workId };
@@ -417,10 +445,10 @@ export async function importEntries(db: Db, viewer: string, rows: ImportRow[]) {
   );
   // Something already on the shelf wins over the copy in the file, so importing twice is safe.
   const added = await db(
-    `insert into entry (user_id, work_id, status, rating, review, read_on, imported, logged_at)
-     select $2, w.id, r.status, r.rating, r.review, r."readOn", true,
+    `insert into entry (user_id, work_id, status, pass_on, review, read_on, imported, logged_at)
+     select $2, w.id, r.status, r."passOn", r.review, r."readOn", true,
        least(coalesce(r."addedOn"::timestamptz, now()), now())
-     from jsonb_to_recordset($1::jsonb) as r(key text, status text, rating smallint, review text,
+     from jsonb_to_recordset($1::jsonb) as r(key text, status text, "passOn" boolean, review text,
        "readOn" date, "addedOn" date)
      join work w on w.key = r.key
      on conflict (user_id, work_id) do nothing returning id`,
@@ -460,10 +488,14 @@ export async function fillCovers(
 export type WorkPage = {
   work: Work;
   mine: EntryCard | null;
-  average: number | null;
-  rated: number;
+  readers: number;
+  passOn: number;
+  themes: Count[];
+  feelings: Count[];
   friends: EntryCard[];
   reviews: EntryCard[];
+  /** Other things about the same theme. */
+  more: { theme: string; works: Work[] } | null;
 };
 
 export async function workPage(
@@ -473,16 +505,19 @@ export async function workPage(
 ): Promise<WorkPage | null> {
   if (!(await reachable(db, viewer, id))) return null;
   const seen = `e.work_id = $2 and ${sees("p", "$1")}`;
-  const [work, score, mine, friends, reviews] = await Promise.all([
+  const [work, score, themes, feelings, mine, friends, reviews] = await Promise.all([
     db(
       `select id as "workId", kind, title, author, year, cover, url, site from work where id = $1`,
       [id],
     ),
-    // Only ratings this viewer could look up one by one, so the average can't give away a hidden one.
+    // Only entries this viewer could look up one by one, so a count can't give away a hidden one.
     db(
-      `select avg(e.rating)::float as average, count(e.rating)::int as rated ${FROM} where ${seen}`,
+      `select count(*) filter (where e.status = 'read')::int as readers,
+         count(*) filter (where e.pass_on)::int as "passOn" ${FROM} where ${seen}`,
       [viewer, id],
     ),
+    counts(db, "themes", seen, [viewer, id]),
+    counts(db, "feelings", seen, [viewer, id]),
     db(`select ${CARD} ${FROM} where e.work_id = $2 and e.user_id = $1::text`, [viewer, id]),
     db(
       `select ${CARD} ${FROM} where ${seen} and ${areFriends("e.user_id", "$1::text")}
@@ -496,31 +531,53 @@ export async function workPage(
       [viewer, id],
     ),
   ]);
+  const theme = (mine[0]?.["themes"] as string[] | undefined)?.[0] ?? themes[0]?.name;
+  const more = theme
+    ? ((await db(
+        `select ${WORK} ${FROM} where w.id <> $2 and $3 = any(e.themes) and ${sees("p", "$1")}
+         group by w.id order by count(*) desc, w.title limit 8`,
+        [viewer, id, theme],
+      )) as Work[])
+    : [];
   return {
     work: work[0] as Work,
     mine: mine[0] ? card(mine[0]) : null,
-    average: score[0]!["average"],
-    rated: score[0]!["rated"],
+    readers: score[0]!["readers"],
+    passOn: score[0]!["passOn"],
+    themes,
+    feelings,
+    more: theme && more.length ? { theme, works: more } : null,
     friends: friends.map(card),
     reviews: reviews.map(card),
   };
 }
 
-export type GreatRead = Work & { average: number; rated: number };
+export type GreatRead = Work & { passOn: number; readers: number };
+export type GreatReads = { list: GreatRead[]; themes: Count[] };
 
 /**
- * The best-rated things the viewer can see. Every score starts with three pretend ratings of three
- * stars, so one five-star rating can't beat twenty of four and a half.
+ * What readers would hand to a friend, out of the shelves the viewer can see. With a theme, it's
+ * everything they filed under it.
  */
-export async function greatReads(db: Db, viewer: string | null, kind: "book" | "article") {
-  return (await db(
-    `select w.id as "workId", w.kind, w.title, w.author, w.year, w.cover, w.url, w.site,
-       avg(e.rating)::float as average, count(e.rating)::int as rated
-     ${FROM} where w.kind = $2 and e.rating is not null and ${sees("p", "$1")}
-     group by w.id having avg(e.rating) >= 7
-     order by (sum(e.rating) + 18.0) / (count(e.rating) + 3) desc, w.title limit 40`,
-    [viewer, kind],
-  )) as GreatRead[];
+export async function greatReads(
+  db: Db,
+  viewer: string | null,
+  kind: "book" | "article",
+  theme: string | null = null,
+): Promise<GreatReads> {
+  const seen = `w.kind = $2 and ${sees("p", "$1")}`;
+  const [list, themes] = await Promise.all([
+    db(
+      `select ${WORK}, count(*) filter (where e.pass_on)::int as "passOn",
+         count(*) filter (where e.status = 'read')::int as readers
+       ${FROM} where ${seen} and ($3::text is null or $3 = any(e.themes))
+       group by w.id having $3::text is not null or bool_or(e.pass_on)
+       order by "passOn" desc, readers desc, w.title limit 40`,
+      [viewer, kind, theme],
+    ),
+    counts(db, "themes", seen, [viewer, kind]),
+  ]);
+  return { list: list as GreatRead[], themes };
 }
 
 export async function feed(db: Db, viewer: string, before: string | null = null) {
@@ -535,17 +592,16 @@ export async function feed(db: Db, viewer: string, before: string | null = null)
   return { entries: rows.slice(0, FEED_PAGE).map(card), more: rows.length > FEED_PAGE };
 }
 
-export type Borrow = Work & { rating: number; from: string[] };
+export type Borrow = Work & { from: string[] };
 
-/** What friends rated four stars or more that the viewer hasn't logged. */
+/** What friends would pass on that the viewer hasn't logged. */
 export async function borrow(db: Db, viewer: string) {
   return (await db(
-    `select w.id as "workId", w.kind, w.title, w.author, w.year, w.cover, w.url, w.site,
-       avg(e.rating)::float as rating, array_agg(p.name order by e.rating desc, p.name) as from
-     ${FROM} where e.rating >= 8 and e.user_id <> $1::text and ${sees("p", "$1")}
+    `select ${WORK}, array_agg(p.name order by p.name) as from
+     ${FROM} where e.pass_on and e.user_id <> $1::text and ${sees("p", "$1")}
        and ${areFriends("e.user_id", "$1::text")}
        and not exists (select 1 from entry m where m.user_id = $1::text and m.work_id = w.id)
-     group by w.id order by count(*) desc, rating desc, w.title limit 14`,
+     group by w.id order by count(*) desc, max(e.logged_at) desc, w.title limit 14`,
     [viewer],
   )) as Borrow[];
 }
@@ -575,7 +631,7 @@ export async function friendsPage(db: Db, viewer: string): Promise<FriendsPage> 
         .map(async (r) => ({
           ...person(r),
           brought: r["brought"],
-          match: r["shares"] ? await tasteMatch(db, viewer, r["user_id"]) : null,
+          match: r["shares"] ? await inCommon(db, viewer, r["user_id"]) : null,
         })),
     ),
     askedYou: rows.filter((r) => !r["accepted"] && !r["mine"]).map(person),

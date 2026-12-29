@@ -53,9 +53,11 @@ function Privacy() {
         <h2>If you make a profile</h2>
         <p>
           All you need is a username. Dogear stores your username, name and bio, and what you log:
-          books, articles, ratings, reviews, dates, likes and friends. It also stores the readers
-          you block, the reports you send and a scrambled version of your sign-in link. Each sign-in
-          is saved with its internet address and browser type.
+          books, articles, themes, feelings, whether you'd pass something on, reviews, dates, likes
+          and friends. Star ratings from before themes replaced them are kept too, and you can
+          download or delete them with the rest. It also stores the readers you block, the reports
+          you send and a scrambled version of your sign-in link. Each sign-in is saved with its
+          internet address and browser type.
         </p>
         <p>
           If you joined with an email, dogear also stores that address and a scrambled version of

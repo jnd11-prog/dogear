@@ -14,8 +14,6 @@ export const Route = createFileRoute("/import")({
   component: Import,
 });
 
-const FEELING = { loved: 10, fine: 6, no: 3 } as const;
-
 /** Books from the journal in this browser. What you wrote about them stays there. */
 function fromJournal(): ParsedImport {
   let raw: string | null = null;
@@ -32,7 +30,7 @@ function fromJournal(): ParsedImport {
       isbn: null,
       year: null,
       status: "read",
-      rating: e.feeling && FEELING[e.feeling],
+      passOn: e.feeling === "loved",
       readOn: e.date,
       addedOn: e.date,
       review: "",
@@ -56,7 +54,7 @@ function Import() {
         <JoinFirst
           viewer={v}
           title="Bring your Goodreads library."
-          why="Make a profile first. Then your books, ratings, dates and reviews can move over."
+          why="Make a profile first. Then your books, dates and reviews can move over."
         />
       </SocialPage>
     );
@@ -118,8 +116,8 @@ function Import() {
         <h1>{welcome ? `Welcome, ${me.name}. Bring your books.` : "Bring your books"}</h1>
         <div className="f-do">
           <p className="f-lead">
-            Your books, star ratings, dates and reviews can move over from Goodreads. Dogear skips
-            your private notes.
+            Your books, dates and reviews can move over from Goodreads. Dogear skips your private
+            notes, and it has no stars, so books you gave four or five become ones you'd pass on.
           </p>
           {welcome && <a href="/log">Skip this and log one book</a>}
         </div>
@@ -187,8 +185,8 @@ function Import() {
               {rows.length} {rows.length === 1 ? "book" : "books"} ready to add
             </h2>
             <p>
-              {count("read")} read, {count("reading")} reading now, {count("want")} to read.{" "}
-              {rows.filter((r) => r.rating).length} have a rating.
+              {count("read")} read, {count("reading")} reading now, {count("want")} to read. You'd
+              pass on {rows.filter((r) => r.passOn).length} of them.
             </p>
             {found.skipped.length > 0 && (
               <p className="f-small f-soft">

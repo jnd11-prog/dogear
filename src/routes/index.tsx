@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Care, CloseRead } from "@/components/close-read";
-import { FamilyFooter, FamilyHeader } from "@/components/family";
+import { AppNav } from "@/components/app-nav";
+import { FamilyFooter } from "@/components/family";
 import { Cover, Shelf, Spine } from "@/components/library";
 import { height } from "@/lib/on-shelf";
 import { readClosely, type CloseReadResult } from "@/lib/close-read.functions";
@@ -147,14 +148,7 @@ function Index() {
 
   return (
     <div className="fam">
-      <FamilyHeader
-        links={[
-          { label: "Journal", href: "/journal" },
-          { label: "Friends", href: "/feed" },
-          { label: "The books", href: "#books", wide: true },
-          { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
-        ]}
-      />
+      <AppNav />
       <main>
         <form
           className="d-desk b-wood"

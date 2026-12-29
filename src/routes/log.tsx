@@ -27,7 +27,7 @@ function Log() {
         <JoinFirst
           viewer={v}
           title="Log what you read."
-          why="Make a profile to rate books and articles and keep them on your shelf."
+          why="Pick a username, and what you read stays on your shelf."
         />
       ) : (
         <>

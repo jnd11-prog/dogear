@@ -45,10 +45,12 @@ const person = async (id: string, visibility: Visibility = "friends") => {
 const book = (title: string, more: Partial<EntryInput> = {}): EntryInput => ({
   work: { kind: "book", title, author: "Some Author" },
   status: "read",
-  rating: 8,
+  themes: [],
+  feelings: [],
+  passOn: true,
   review: "",
   spoilers: false,
-  readOn: null,
+  today: "2026-03-04",
   ...more,
 });
 const befriend = async (a: string, b: string) => {
@@ -87,17 +89,22 @@ describe("picking a username", () => {
 
 describe("who can see a shelf", () => {
   const look = async (viewer: string | null, owner: string) => {
-    const { workId } = await saveEntry(db, owner, book("Secret", { review: "my words" }));
+    const { workId } = await saveEntry(
+      db,
+      owner,
+      book("Secret", { review: "my words", themes: ["grief"] }),
+    );
     const profile = await profilePage(db, viewer, owner);
     return {
       profile: profile && profile.open,
       words: JSON.stringify(profile ?? "").includes("my words"),
       work: Boolean(await workPage(db, viewer, workId)),
-      great: (await greatReads(db, viewer, "book")).length > 0,
+      great: (await greatReads(db, viewer, "book")).list.length > 0,
+      theme: JSON.stringify(await greatReads(db, viewer, "book", "grief")).includes("grief"),
     };
   };
-  const hidden = { profile: false, words: false, work: false, great: false };
-  const shown = { profile: true, words: true, work: true, great: true };
+  const hidden = { profile: false, words: false, work: false, great: false, theme: false };
+  const shown = { profile: true, words: true, work: true, great: true, theme: true };
 
   it("shows a public shelf to everyone", async () => {
     await person("ana", "public");
@@ -129,12 +136,23 @@ describe("who can see a shelf", () => {
     expect((await friendsPage(db, "ben")).friends[0]?.match).toBeNull();
   });
 
-  it("leaves a hidden rating out of the average", async () => {
+  it("leaves a hidden reader out of every count", async () => {
     await person("ana", "public");
     await person("ben");
-    await saveEntry(db, "ana", book("Both", { rating: 10 }));
-    const { workId } = await saveEntry(db, "ben", book("Both", { rating: 2 }));
-    expect(await workPage(db, null, workId)).toMatchObject({ average: 10, rated: 1 });
+    await saveEntry(db, "ana", book("Both", { themes: ["home"] }));
+    await saveEntry(db, "ben", book("Hidden", { themes: ["home"] }));
+    const { workId } = await saveEntry(
+      db,
+      "ben",
+      book("Both", { themes: ["home", "war"], feelings: ["angry"] }),
+    );
+    expect(await workPage(db, null, workId)).toMatchObject({
+      readers: 1,
+      passOn: 1,
+      themes: [{ name: "home", n: 1 }],
+      feelings: [],
+      more: null,
+    });
   });
 
   it("doesn't let someone like or log what they can't see", async () => {
@@ -163,7 +181,7 @@ describe("blocking and reporting", () => {
       entries: [],
     });
     expect(await workPage(db, "ben", workId)).toBeNull();
-    expect((await greatReads(db, "ben", "book")).map((w) => w.title)).toEqual(["His"]);
+    expect((await greatReads(db, "ben", "book")).list.map((w) => w.title)).toEqual(["His"]);
     expect((await feed(db, "ben")).entries).toEqual([]);
     expect((await feed(db, "ana")).entries).toEqual([]);
     expect(await borrow(db, "ben")).toEqual([]);
@@ -171,7 +189,7 @@ describe("blocking and reporting", () => {
     await setLike(db, "ben", id, true);
     expect((await profilePage(db, "ana", "ana"))?.entries[0]?.likes).toBe(0);
     // Everyone else still sees both.
-    expect((await greatReads(db, null, "book")).length).toBe(2);
+    expect((await greatReads(db, null, "book")).list.length).toBe(2);
   });
 
   it("closes the ways back in: asking, answering an old request, and invite links", async () => {
@@ -217,17 +235,59 @@ describe("blocking and reporting", () => {
 });
 
 describe("logging", () => {
-  it("keeps one entry for each book, and clears the rating when it goes back to want", async () => {
+  it("dates a book the day it's first marked read, and keeps that date after an edit", async () => {
     await person("ana");
+    const only = async () => {
+      const { entries } = await exportAll(db, "ana");
+      expect(entries).toHaveLength(1);
+      return entries[0]!;
+    };
     await saveEntry(
       db,
       "ana",
-      book("Pachinko", { rating: 9, review: "wow", readOn: "2026-01-02" }),
+      book("Pachinko", { status: "reading", today: "2026-01-02", themes: ["family"] }),
     );
-    await saveEntry(db, "ana", book("Pachinko", { status: "want", rating: 9, review: "wow" }));
+    expect(await only()).toMatchObject({ readOn: null, passOn: false, themes: ["family"] });
+    await saveEntry(db, "ana", book("Pachinko", { today: "2026-01-20" }));
+    expect((await only()).readOn).toBe("2026-01-20");
+    await saveEntry(db, "ana", book("Pachinko", { today: "2026-02-01", review: "wow" }));
+    expect(await only()).toMatchObject({ readOn: "2026-01-20", review: "wow" });
+  });
+
+  it("clears what was said about a book when it goes back to want", async () => {
+    await person("ana");
+    const said = { themes: ["war"], feelings: ["angry"], review: "wow" };
+    await saveEntry(db, "ana", book("Pachinko", said));
+    await saveEntry(db, "ana", book("Pachinko", { ...said, status: "want" }));
     const page = await profilePage(db, "ana", "ana", { tab: "want" });
     expect(page?.entries).toHaveLength(1);
-    expect(page?.entries[0]).toMatchObject({ rating: null, review: "", readOn: null });
+    expect(page?.entries[0]).toMatchObject({
+      themes: [],
+      feelings: [],
+      passOn: false,
+      review: "",
+      readOn: null,
+    });
+  });
+
+  it("turns old four-star ratings into books to pass on, once", async () => {
+    await person("ana");
+    await saveEntry(db, "ana", book("Loved", { passOn: false }));
+    await saveEntry(db, "ana", book("Fine", { passOn: false }));
+    await pg.exec(
+      "alter table entry drop column themes, drop column feelings, drop column pass_on",
+    );
+    await db(`update entry set rating = case when w.title = 'Loved' then 8 else 7 end
+      from work w where w.id = work_id`);
+    await pg.exec(SCHEMA);
+    const passed = async () =>
+      (await db(`select w.title from entry e join work w on w.id = e.work_id where e.pass_on`)).map(
+        (r) => r["title"],
+      );
+    expect(await passed()).toEqual(["Loved"]);
+    await db("update entry set pass_on = false");
+    await pg.exec(SCHEMA);
+    expect(await passed()).toEqual([]);
   });
 
   it("allows four favorites", async () => {
@@ -254,18 +314,25 @@ describe("logging", () => {
     const b = await saveEntry(db, "ana", article("example.com/essay"));
     expect(a.workId).toBe(b.workId);
     await expect(saveEntry(db, "ana", article("javascript:alert(1)"))).rejects.toThrow("link");
-    expect(await greatReads(db, null, "article")).toHaveLength(1);
-    expect(await greatReads(db, null, "book")).toHaveLength(0);
+    expect((await greatReads(db, null, "article")).list).toHaveLength(1);
+    expect((await greatReads(db, null, "book")).list).toHaveLength(0);
   });
 
-  it("ranks many good ratings above one perfect one", async () => {
-    await person("solo", "public");
-    await saveEntry(db, "solo", book("Lucky", { rating: 10 }));
-    for (let i = 0; i < 8; i++) {
+  it("ranks books by how many readers would pass them on, and filters them by theme", async () => {
+    for (let i = 0; i < 3; i++) {
       await person(`reader${i}`, "public");
-      await saveEntry(db, `reader${i}`, book("Loved", { rating: 9 }));
+      await saveEntry(db, `reader${i}`, book("Passed around", { themes: ["love"] }));
     }
-    expect((await greatReads(db, null, "book")).map((w) => w.title)).toEqual(["Loved", "Lucky"]);
+    await saveEntry(db, "reader0", book("One fan", { themes: ["love", "war"] }));
+    await saveEntry(db, "reader1", book("Kept", { themes: ["war"], passOn: false }));
+    const titles = async (theme?: string) =>
+      (await greatReads(db, null, "book", theme)).list.map((w) => w.title);
+    expect(await titles()).toEqual(["Passed around", "One fan"]);
+    expect(await titles("war")).toEqual(["One fan", "Kept"]);
+    expect((await greatReads(db, null, "book")).themes).toEqual([
+      { name: "love", n: 4 },
+      { name: "war", n: 2 },
+    ]);
   });
 });
 
@@ -318,20 +385,17 @@ describe("friends", () => {
     expect((await profilePage(db, "cam", "cam"))?.gold).toEqual([]);
   });
 
-  it("matches taste after three shared ratings and suggests what a friend loved", async () => {
+  it("finds what two readers share, and suggests what a friend would pass on", async () => {
     await person("ana");
     await person("ben");
     await befriend("ana", "ben");
-    for (const t of ["A1", "B2"]) {
-      await saveEntry(db, "ana", book(t, { rating: 10 }));
-      await saveEntry(db, "ben", book(t, { rating: 10 }));
-    }
+    await saveEntry(db, "ana", book("Mine", { themes: ["home", "war"] }));
     expect((await profilePage(db, "ana", "ben"))?.match).toBeNull();
-    await saveEntry(db, "ana", book("C3", { rating: 10 }));
-    await saveEntry(db, "ben", book("C3", { rating: 1 }));
-    expect((await profilePage(db, "ana", "ben"))?.match).toEqual({ shared: 3, percent: 67 });
-    await saveEntry(db, "ben", book("New to Ana", { rating: 8 }));
-    await saveEntry(db, "ben", book("Meh", { rating: 5 }));
+    await saveEntry(db, "ana", book("Both"));
+    await saveEntry(db, "ben", book("Both", { themes: ["home"] }));
+    await saveEntry(db, "ben", book("New to Ana"));
+    await saveEntry(db, "ben", book("Meh", { passOn: false }));
+    expect((await profilePage(db, "ana", "ben"))?.match).toEqual({ books: 1, themes: ["home"] });
     expect((await borrow(db, "ana")).map((b) => [b.title, b.from])).toEqual([
       ["New to Ana", ["BEN"]],
     ]);
@@ -358,13 +422,13 @@ describe("Goodreads import", () => {
       isbn: "9780618346257",
       year: 1954,
       status: "read",
-      rating: 10,
+      passOn: true,
       readOn: "2024-03-09",
       addedOn: "2024-01-01",
       review: 'Loved "it", all\n\nof it & more',
     });
-    expect(out.rows[1]).toMatchObject({ rating: null, isbn: null, year: null, readOn: null });
-    expect(out.rows[2]).toMatchObject({ title: "Later", status: "read", rating: 8 });
+    expect(out.rows[1]).toMatchObject({ passOn: false, isbn: null, year: null, readOn: null });
+    expect(out.rows[2]).toMatchObject({ title: "Later", status: "read", passOn: true });
     expect(out.rows).toHaveLength(3);
     expect(out.skipped).toEqual([{ shelf: "did-not-finish", count: 1 }]);
     expect(JSON.stringify(out)).not.toContain("SECRET");
@@ -383,7 +447,7 @@ describe("Goodreads import", () => {
     await person("ben");
     await befriend("ana", "ben");
     await saveEntry(db, "ana", {
-      ...book("", { rating: 3 }),
+      ...book("", { themes: ["power"], passOn: false }),
       work: { kind: "book", title: "Fellowship of the Ring", author: "J. R. R. Tolkien" },
     });
     const rows = parseGoodreads(file)!.rows;
@@ -391,7 +455,7 @@ describe("Goodreads import", () => {
     expect(await importEntries(db, "ana", rows)).toBe(0);
     const page = await profilePage(db, "ana", "ana");
     expect(page?.entries).toHaveLength(3);
-    expect(page?.entries.find((e) => e.title.startsWith("Fellowship"))?.rating).toBe(3);
+    expect(page?.entries.find((e) => e.title.startsWith("Fellowship"))?.themes).toEqual(["power"]);
     expect((await feed(db, "ben")).entries).toHaveLength(1);
   });
 
@@ -414,7 +478,7 @@ describe("Goodreads import", () => {
       isbn: null,
       year: null,
       status: "read",
-      rating: 6,
+      passOn: false,
       readOn: "2020-01-01",
       addedOn: null,
       review: "",
