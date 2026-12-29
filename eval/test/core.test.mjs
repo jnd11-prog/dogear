@@ -166,7 +166,7 @@ test("recommend goes from writing to books that were really found", async () => 
   assert.deepEqual(asked[0].schema.properties.trend.enum, Object.keys(TREND_LENSES));
   assert.deepEqual(asked.map((p) => p.name), ["reading", "picks"]);
   assert.match(asked[1].instructions, /Collective Kinship/);
-  assert.match(asked[1].instructions, /three different places/);
+  assert.match(asked[1].instructions, /a different country and a different writer/);
   await assert.rejects(recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([]) }), (e) => e.statusCode === 404);
 });
 
