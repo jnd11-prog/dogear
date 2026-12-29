@@ -439,6 +439,16 @@ function Journal() {
                   onPick={({ title, author, cover }) => {
                     setForm((f) => ({ ...f, title, author, cover }));
                     setVia("found");
+                    if (cover) return;
+                    findCover(title, author)
+                      .then((late) =>
+                        setForm((f) =>
+                          f.title === title && f.author === author ? { ...f, cover: late } : f,
+                        ),
+                      )
+                      .catch(() => {
+                        /* it keeps the cloth cover, and the shelf offers to look again */
+                      });
                   }}
                   onManual={(typed) => {
                     setForm((f) => ({ ...f, title: typed, author: "", cover: null }));

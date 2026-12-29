@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { suggestBooks, typedQuery } from "./find-book";
+import { mergeBooks, searchCatalog, suggestBooks, typedQuery } from "./find-book";
 import { frontShelves, PER_SHELF } from "./front-shelves";
 import { promptFor, startWith, withoutStarter } from "./journal-prompts";
 
@@ -16,34 +16,62 @@ const answer = (docs: unknown[], seen: string[] = []) =>
     return { ok: true, json: async () => ({ docs }) };
   }) as unknown as typeof fetch;
 
-test("a half-typed last word matches as a beginning, and search syntax is dropped", () => {
-  expect(typedQuery("The Veget")).toBe("the veget*");
-  expect(typedQuery("noli me")).toBe("noli me");
-  expect(typedQuery('kang" OR title:(x')).toBe("kang or title x");
+test("search syntax is dropped, and very short input waits", () => {
+  expect(typedQuery('Kang" OR title:(x')).toBe("kang or title x");
   expect(typedQuery("ha")).toBe("");
-  expect(typedQuery(typedQuery("murakam"))).toBe("murakam*");
 });
 
-test("suggestions put real matches first, then the most read, without repeats", async () => {
-  const docs = [
-    doc(1, "The Vegetable Book", "Gail Gibbons", 5),
-    doc(2, "Joy of Cooking", "Irma Rombauer", 900),
-    doc(3, "채식주의자", "Han Kang", 400, { editions: { docs: [{ title: "The Vegetarian" }] } }),
-    doc(4, "The vegetarian", "Han Kang", 3),
-    doc(5, "The Vegetarian Study Guide", "X", 999),
-  ];
-  const found = await suggestBooks("the veget", { fetchImpl: answer(docs) });
-  expect(found.map((b) => b.title)).toEqual([
-    "The Vegetarian",
-    "The Vegetable Book",
-    "Joy of Cooking",
+test("Wikidata's descriptions give the writer and the year, in its own order", async () => {
+  const page = (index: number, label: string, description: string) => ({
+    index,
+    title: `Q${index}`,
+    entityterms: { label: [label], description: [description] },
+  });
+  const pages = {
+    7: page(2, "Kitchen", "1988 novel by Banana Yoshimoto"),
+    8: page(1, "Smaller and Smaller Circles", "2002 novel by Felisa Batacan (Philippines)"),
+    9: page(3, "The Formation of Vegetarianism", "scientific article"),
+  };
+  const fetchImpl = (async () => ({
+    ok: true,
+    json: async () => ({ query: { pages } }),
+  })) as unknown as typeof fetch;
+  const found = await suggestBooks("kitchen", { fetchImpl });
+  expect(found.map((b) => [b.title, b.author, b.year])).toEqual([
+    ["Smaller and Smaller Circles", "Felisa Batacan", 2002],
+    ["Kitchen", "Banana Yoshimoto", 1988],
   ]);
 });
 
-test("with nothing in English, the search widens to every language", async () => {
+test("the catalog puts the most read first, in English, without study guides", async () => {
   const seen: string[] = [];
-  expect(await suggestBooks("noli me", { fetchImpl: answer([], seen) })).toEqual([]);
-  expect(seen).toEqual(["noli me AND language:eng", "noli me"]);
+  const docs = [
+    doc(1, "The Vegetarian Epicure", "Anna Thomas", 5),
+    doc(3, "채식주의자", "Han Kang", 400, { editions: { docs: [{ title: "The Vegetarian" }] } }),
+    doc(5, "The Vegetarian Study Guide", "X", 999),
+  ];
+  const found = await searchCatalog("The Vegetarian", { fetchImpl: answer(docs, seen) });
+  expect(found.map((b) => b.title)).toEqual(["The Vegetarian", "The Vegetarian Epicure"]);
+  expect(seen).toEqual(["the vegetarian"]);
+});
+
+test("both sources make one list: a repeat only adds its cover, and poor matches drop out", () => {
+  const book = (key: string, title: string, author: string, cover: number | null = null) => ({
+    key,
+    title,
+    author,
+    cover,
+    year: null,
+  });
+  const quick = [book("Q1", "Kitchen", "Banana Yoshimoto"), book("Q2", "1Q84", "Haruki Murakami")];
+  const slow = [
+    book("a", "Kitchen Confidential", "Anthony Bourdain", 2),
+    book("b", "kitchen.", "Yoshimoto", 9),
+  ];
+  expect(mergeBooks("kitch", quick, slow).map((b) => [b.key, b.cover])).toEqual([
+    ["Q1", 9],
+    ["a", 2],
+  ]);
 });
 
 test("feeling starters swap until one is finished, and an unfinished one isn't saved", () => {

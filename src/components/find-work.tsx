@@ -1,16 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Cover } from "@/components/library";
-import { suggestBooks, typedQuery, type FoundBook } from "@/lib/find-book";
+import {
+  mergeBooks,
+  searchCatalog,
+  suggestBooks,
+  typedQuery,
+  type FoundBook,
+} from "@/lib/find-book";
 import "../find-work.css";
 
 export type Work = { title: string; author: string; year: number | null; cover: number | null };
 
-const WAIT_MS = 350;
+// Open Library is a slow, volunteer-run service, so it is asked only after a real pause.
+const QUICK_WAIT_MS = 200;
+const SLOW_WAIT_MS = 700;
 const GIVE_UP_MS = 12_000;
 
 /**
- * One box that searches Open Library by title or writer as you type. It keeps no state of the page
- * around it: `onPick` gets the chosen book, and `onManual` gets the typed words when it isn't there.
+ * One box that searches by title or writer as you type: Wikidata answers at once, then Open Library
+ * adds covers and rarer books. It keeps no state of the page around it. `onPick` gets the chosen
+ * book, whose cover is null if Open Library hadn't answered yet, and `onManual` gets the typed words.
  */
 export function FindWork({
   label,
@@ -27,7 +36,8 @@ export function FindWork({
 }) {
   const id = useId();
   const [typed, setTyped] = useState("");
-  const [found, setFound] = useState<FoundBook[] | null>(null);
+  const [quick, setQuick] = useState<FoundBook[]>([]);
+  const [slow, setSlow] = useState<FoundBook[]>([]);
   const [state, setState] = useState<"idle" | "looking" | "failed">("idle");
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
@@ -40,38 +50,49 @@ export function FindWork({
   const query = typedQuery(typed);
   useEffect(() => {
     setAt(-1);
+    setSlow([]);
     if (!query) {
-      setFound(null);
+      setQuick([]);
       setState("idle");
       return;
     }
-    // Leaving this effect cancels the request, so an old answer can't replace a newer one.
+    // Leaving this effect cancels both requests, so an old answer can't replace a newer one.
     const stop = new AbortController();
-    let left = false;
+    const { signal } = stop;
     setState("looking");
-    const wait = setTimeout(() => {
-      const giveUp = setTimeout(() => stop.abort(), GIVE_UP_MS);
-      suggestBooks(query, { signal: stop.signal })
-        .then((books) => {
-          if (left) return;
-          setFound(books);
-          setState("idle");
-        })
-        .catch(() => {
-          if (left) return;
-          setFound(null);
-          setState("failed");
-        })
+    const soon = setTimeout(() => {
+      suggestBooks(query, { signal }).then(
+        (books) => !signal.aborted && setQuick(books),
+        () => !signal.aborted && setQuick([]),
+      );
+    }, QUICK_WAIT_MS);
+    let gaveUp = false;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
+    const later = setTimeout(() => {
+      giveUp = setTimeout(() => {
+        gaveUp = true;
+        setState("failed");
+      }, GIVE_UP_MS);
+      searchCatalog(query, { signal })
+        .then(
+          (books) => {
+            if (signal.aborted) return;
+            setSlow(books);
+            setState("idle");
+          },
+          () => {
+            if (!signal.aborted && !gaveUp) setState("failed");
+          },
+        )
         .finally(() => clearTimeout(giveUp));
-    }, WAIT_MS);
+    }, SLOW_WAIT_MS);
     return () => {
-      left = true;
-      clearTimeout(wait);
+      for (const t of [soon, later, giveUp]) clearTimeout(t);
       stop.abort();
     };
   }, [query]);
 
-  const books = found ?? [];
+  const books = mergeBooks(typed, quick, slow);
   // The last row adds the book by hand, so a dead end is never more than one tap from the form.
   const rows = books.length + 1;
   const showing = open && typed.trim().length > 0;
@@ -121,14 +142,21 @@ export function FindWork({
         }}
       />
       <p className="f-small f-soft" role="status">
-        {state === "looking" && "Looking on Open Library…"}
-        {state === "failed" && "Open Library isn't answering. You can add the book by hand."}
-        {state === "idle" &&
-          showing &&
-          found &&
+        {!query && "Searches Wikidata and Open Library as you type."}
+        {query && state === "looking" && "Looking on Open Library too…"}
+        {query &&
+          state === "failed" &&
+          !books.length &&
+          "The search isn't answering. You can add it by hand."}
+        {query &&
+          state === "failed" &&
+          books.length > 0 &&
+          "Open Library isn't answering, so some books are missing."}
+        {query &&
+          state === "idle" &&
           (books.length
             ? `${books.length} ${books.length === 1 ? "match" : "matches"}`
-            : "Open Library didn't find that one.")}
+            : "Neither one has that book. Check the spelling, or add it by hand.")}
       </p>
       <ul id={`${id}-list`} role="listbox" aria-label={label} hidden={!showing}>
         {books.map((b, i) => (
