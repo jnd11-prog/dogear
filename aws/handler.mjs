@@ -92,7 +92,17 @@ export function createHandler({ limiter, getApiKey, fetchImpl = fetch, now = Dat
     try {
       const config = { ...gatewayConfig(env), apiKey: await getApiKey() };
       const result = await recommend(input.value, { ask: chatAsk(config, fetchImpl), fetchImpl });
-      return json(200, { ok: true, themes: result.themes, voice: result.voice, picks: result.picks }, origin);
+      return json(
+        200,
+        {
+          ok: true,
+          themes: result.themes,
+          voice: result.voice,
+          trend: result.trend,
+          picks: result.picks,
+        },
+        origin,
+      );
     } catch (e) {
       // Log only the status, never the writing sample.
       log.error?.("recommend failed", e?.statusCode ?? "unknown");

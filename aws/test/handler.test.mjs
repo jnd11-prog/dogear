@@ -9,7 +9,15 @@ const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const fake = (ids) => async (url, init) => {
   if (String(url).startsWith("https://openlibrary.org/")) return ok({ docs });
   const { name } = JSON.parse(init.body).response_format.json_schema;
-  const answer = name === "reading" ? { themes: ["grief"], voice: "quiet", subjects: ["grief"] } : { picks: ids.map((id) => ({ id, why: "a" })) };
+  const answer =
+    name === "reading"
+      ? {
+          themes: ["grief"],
+          voice: "quiet",
+          subjects: ["grief"],
+          trend: "collective-kinship",
+        }
+      : { picks: ids.map((id) => ({ id, why: "a" })) };
   return ok({ choices: [{ message: { content: JSON.stringify(answer) } }] });
 };
 const goodModel = fake(["OL1W", "OL2W", "OL3W"]);
@@ -30,6 +38,7 @@ test("returns three found books with CORS for an allowed origin", async () => {
   assert.equal(res.headers["Access-Control-Allow-Origin"], "https://dogear.example");
   const body = JSON.parse(res.body);
   assert.deepEqual(body.picks.map((p) => p.book.title), ["Book 1", "Book 2", "Book 3"]);
+  assert.deepEqual(body.trend, { id: "collective-kinship", label: "Collective Kinship" });
 });
 
 test("rejects invalid input before spending a rate-limit slot or an API call", async () => {
