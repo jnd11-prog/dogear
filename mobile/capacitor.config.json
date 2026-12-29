@@ -1,0 +1,13 @@
+{
+  "appId": "app.dogear.ios",
+  "appName": "dogear",
+  "webDir": "www",
+  "server": {
+    "url": "https://dogear-liard.vercel.app",
+    "errorPath": "offline.html"
+  },
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1500, "launchFadeOutDuration": 200, "showSpinner": false }
+  }
+}
