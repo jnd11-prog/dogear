@@ -16,6 +16,8 @@ dogear never saves your writing.
 - Import from Goodreads
 - A [journal](https://dogear-liard.vercel.app/journal) of what you read and write, which shows how your themes change over time
 
+The readings are for seeing patterns in your own words and for fun. An AI writes them, and they can be wrong about what a piece means.
+
 ## Why dogear
 
 Most recommendation systems start from what you clicked, watched or bought. dogear starts from what you wrote. The idea is that the way someone writes, with its grief, wit or strange tenderness, is a good clue to a book they'd like.
@@ -84,6 +86,8 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 5. Each line is checked for habits that make text sound like AI, such as "not just X but Y". Lines that fail are rewritten once, and the rewrite is kept only if it's better.
 
 Open Library's subjects come from volunteers, so the search is only as good as they are. dogear follows its [API guidelines](https://openlibrary.org/developers/api): an order usually makes three searches, and answers are kept in memory for an hour.
+
+The trend lenses come from the [Macrotrend Framework](https://whatsanu.substack.com/p/trend-strategy) by Anu Lingala, who writes What's ANU.
 
 ## The journal
 
