@@ -99,8 +99,8 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
           <ul>
             {themes.map((t) => (
               <li key={t.name} className={color(t.name)}>
-                <b>{t.name}</b> {t.means}. {plural(t.passages, "passage")}, in {t.sentences} of{" "}
-                {plural(m.sentences, "sentence")}.
+                <b>{t.name}</b> {t.means.replace(/[.\s]+$/, "")}. {plural(t.passages, "passage")},
+                in {t.sentences} of {plural(m.sentences, "sentence")}.
               </li>
             ))}
           </ul>
