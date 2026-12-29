@@ -182,6 +182,16 @@ export function knownHeadings(subjects) {
   return [...new Set(said.flatMap((s) => (HEADINGS.includes(s) ? [s] : s.split(" and ").filter((half) => HEADINGS.includes(half)))))];
 }
 
+const LEAK_WORDS = 8;
+const plainWords = (s) => s.toLowerCase().match(/[a-z0-9']+/g) ?? [];
+
+/** Does this line repeat our own instructions? Writing that asks for them can make the model copy them out. */
+export function repeatsInstructions(line, instructions) {
+  const said = plainWords(line);
+  const ours = ` ${plainWords(instructions).join(" ")} `;
+  return said.some((_, i) => i + LEAK_WORDS <= said.length && ours.includes(` ${said.slice(i, i + LEAK_WORDS).join(" ")} `));
+}
+
 export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl = fetch, random = Math.random }) {
   const places = drawPlaces(random);
   const read = await ask({ name: "reading", instructions: readInstructions(mode, places), text, schema: readSchema(places) });
@@ -208,11 +218,14 @@ export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl =
     if (Array.isArray(more?.picks)) picks = checkPicks({ picks: [...answer.picks, ...more.picks] }, ids, candidates).picks;
   }
   if (!picks.length) throw fail(502, "We couldn't read that just now. Please try again.");
-  const voice = typeof read.voice === "string" ? read.voice : "";
+  // The book list is left out of the check, because a pick may well repeat a long title from it.
+  const ours = `${readInstructions(mode, places)} ${pickInstructions(mode, [], trendId)}`;
+  const safe = (line) => (typeof line === "string" && !repeatsInstructions(line, ours) ? line : "");
+  const voice = safe(read.voice);
   const books = picks.map((p) => candidates.find((b) => b.id === p.id));
-  const [plainVoice, ...whys] = await humanize([voice, ...picks.map((p) => p.why)], { ask, writing: text });
+  const [plainVoice, ...whys] = await humanize([voice, ...picks.map((p) => safe(p.why))], { ask, writing: text });
   return {
-    themes: (Array.isArray(read.themes) ? read.themes : []).filter((t) => typeof t === "string").slice(0, 5),
+    themes: (Array.isArray(read.themes) ? read.themes : []).filter((t) => typeof t === "string" && t.length <= 60 && safe(t)).slice(0, 5),
     voice: plainVoice,
     trend: { id: trendId, label: trend.label },
     picks: picks.map((p, i) => ({ book: books[i], why: whys[i] })),

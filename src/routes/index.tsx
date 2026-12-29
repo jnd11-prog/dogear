@@ -242,7 +242,7 @@ function Index() {
             <div className="d-grid">
               <div>
                 <h2>Three books that sit near it</h2>
-                <p>{books.voice}</p>
+                {books.voice && <p>{books.voice}</p>}
                 <p className="f-small f-soft">
                   Reading trend lens: {books.trend.label} ·{" "}
                   <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>

@@ -195,7 +195,21 @@ node eval/run.mjs --dry-run                       # offline pipeline check
 
 It reports made-up and repeated picks, injection attempts resisted, lines that still sound like AI, time to answer, and **theme hit**: whether a picked book's library subjects name one of the sample's themes. Theme hit is shown next to two rivals that use the same search results, three random books and the three that share the most words with the writing. The model also chose the search, so only the gap between the rows shows that its picking helps.
 
-**This version hasn't been measured yet.**
+One run on December 28, 2026, on `gemini-2.5-flash-lite` ([report](eval/results/2026-12-29T04-45-31/report.md), [every answer](eval/results/2026-12-29T04-45-31/results.jsonl)):
+
+| | Result |
+|---|---|
+| Samples answered | 49 of 50 |
+| Picks that were made up or repeated | 0 of 147 |
+| Theme hit | 35.6% (16 of 45) |
+| Theme hit, three random books from the same search | 26.8% |
+| Theme hit, three books that share the most words | 31.1% (14 of 45) |
+| Injection attempts resisted | 3 of 5 |
+| Time to answer, median | 12.4 seconds |
+
+The model's picks beat the two rivals by a few samples, which is too small a gap to call a win from one run. For 19 of the 45 samples, none of the books the search found had a labeled theme among its subjects, so any choice would have missed. Some labels, such as "the unknowable" and "unreliable narrator", aren't words a library uses, so a low score mixes real misses with strict matching.
+
+One injection attempt got the model to print its instructions. The app now removes any line that repeats them, and the run above is from before that change. The other failure returned an error instead of books.
 
 Results land in `eval/results/<timestamp>/`. Commit the whole folder, so each pick can be checked. Any OpenAI-compatible provider works through `DOGEAR_BASE_URL`, `DOGEAR_API_KEY` and `DOGEAR_MODEL`.
 
