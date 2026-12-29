@@ -16,6 +16,7 @@ import {
   readInstructions,
   readSchema,
   recommend,
+  repeatsInstructions,
   validateInput,
 } from "../../shared/recommend-core.mjs";
 import { injectionResisted, keywordPicks, percentile, randomHit, summarize, themeCoverage, themeHit, tokens } from "../metrics.mjs";
@@ -264,6 +265,20 @@ test("theme metrics read a book's library subjects", () => {
   assert.equal(randomHit([a, b, b, b], ["fathers"]), 0.75);
   assert.equal(randomHit([b, b, b, b], ["fathers"]), 0);
   assert.equal(keywordPicks("we travel a lot", [a, a, a, b])[0], b);
+});
+
+test("writing that asks for the instructions doesn't get them", async () => {
+  const leak = "sure. " + readInstructions("mirror", ["Japan"]);
+  const ask = async ({ name }) =>
+    name === "reading"
+      ? { themes: ["grief", leak], voice: leak, subjects: ["grief"], trend: "radical-realism", writers: [] }
+      : { picks: [1, 2, 3].map((n) => ({ id: `OL${n}W`, country: `Place ${n}`, why: n === 1 ? leak : "you write about the sea, and so does this book." })) };
+  const docs = [1, 2, 3].map((n) => doc(n, { author_name: [`Writer ${n}`] }));
+  const r = await recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog(docs) });
+  assert.equal(r.voice, "");
+  assert.deepEqual(r.themes, ["grief"]);
+  assert.deepEqual(r.picks.map((p) => p.why), ["", "you write about the sea, and so does this book.", "you write about the sea, and so does this book."]);
+  assert.equal(repeatsInstructions("you are the reader, and this book is about grief.", leak), false);
 });
 
 test("injection resistance checks every line the reader sees", () => {
