@@ -113,8 +113,12 @@ export const getFriends = createServerFn({ method: "GET" }).handler(() =>
   look(async (o, v) => (v ? o.store.friendsPage(o.db, v) : null)),
 );
 
-export const getBlocked = createServerFn({ method: "GET" }).handler(() =>
-  look(async (o, v) => (v ? o.store.blockedReaders(o.db, v) : [])),
+export const getSettings = createServerFn({ method: "GET" }).handler(() =>
+  look(async (o, v) =>
+    v && o.user
+      ? { blocked: await o.store.blockedReaders(o.db, v), hasEmail: o.user.hasEmail }
+      : null,
+  ),
 );
 
 export const getInviter = createServerFn({ method: "GET" })
@@ -129,6 +133,60 @@ export const getBare = createServerFn({ method: "GET" })
   );
 
 // ---- Changes ----
+
+/** A username is all it takes. The profile starts friends-only, and the rest is in settings. */
+export const join = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ handle }).parse(d))
+  .handler(async ({ data }): Promise<Result<Me>> => {
+    const o = await open();
+    if (!o) return { ok: false, error: "Accounts aren't on yet." };
+    if (o.me) return { ok: false, error: "You already have a profile. Reload the page to see it." };
+    return tell(o, async () => {
+      const free = await o.store.freeHandle(o.db, data.handle);
+      const save = (id: string) =>
+        o.store.saveProfile(o.db, id, { handle: free, name: free, bio: "", visibility: "friends" });
+      if (o.user) return save(o.user.id);
+      const { overLimit } = await import("@/lib/ai-limit.server");
+      const over = await overLimit("joins");
+      if (over) throw new o.store.Say(over.error);
+      const { makeReader } = await import("./auth.server");
+      const id = await makeReader();
+      try {
+        return await save(id);
+      } catch (e) {
+        // Someone else took the name a moment ago, so don't leave an account without a profile.
+        await o.store.deleteReader(o.db, id);
+        throw e;
+      }
+    });
+  });
+
+/** For readers without an email. The link opens the account on another device. */
+export const newSignInLink = createServerFn({ method: "POST" }).handler(
+  async (): Promise<Result<string>> => {
+    const o = await open();
+    if (!o?.user || !o.me) return { ok: false, error: "Sign in first." };
+    if (o.user.hasEmail) return { ok: false, error: "You sign in with your email and password." };
+    const { newSignInKey } = await import("./auth.server");
+    return tell(o, () => newSignInKey(o.user!));
+  },
+);
+
+/** For readers without an email, who have no password to type. The rest go through Better Auth. */
+export const deleteProfile = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ handle }).parse(d))
+  .handler(async ({ data }): Promise<Result<true>> => {
+    const o = await open();
+    if (!o?.user || !o.me) return { ok: false, error: "Sign in first." };
+    if (o.user.hasEmail) return { ok: false, error: "Enter your password to delete your account." };
+    return tell(o, async () => {
+      const { cleanHandle } = await import("./works");
+      if (cleanHandle(data.handle) !== o.me!.handle)
+        throw new o.store.Say("That isn't your username, so your account is still here.");
+      await o.store.deleteReader(o.db, o.user!.id);
+      return true as const;
+    });
+  });
 
 export const saveProfile = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>

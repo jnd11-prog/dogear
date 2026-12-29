@@ -1,12 +1,14 @@
 import type { Db } from "./social/store";
 
-export type AiKind = "close" | "books" | "themes";
+export type AiKind = "close" | "books" | "themes" | "joins";
 
-/** How many times one internet connection can use each AI feature in a day. */
+/** How many times one internet connection can use each AI feature, or make a profile, in a day. */
 export const DAILY: Record<AiKind, { max: number; what: string }> = {
   close: { max: 5, what: "close readings" },
   books: { max: 20, what: "book searches" },
   themes: { max: 30, what: "theme searches" },
+  // High enough for a dorm or a classroom that shares one connection.
+  joins: { max: 40, what: "new profiles" },
 };
 
 /** The UTC date, which is when the count starts over. */

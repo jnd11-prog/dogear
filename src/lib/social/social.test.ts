@@ -10,9 +10,11 @@ import {
   blockedReaders,
   bareWorks,
   borrow,
+  deleteReader,
   exportAll,
   feed,
   fillCovers,
+  freeHandle,
   friendsPage,
   getMe,
   greatReads,
@@ -61,6 +63,27 @@ beforeAll(async () => {
   db = async (sql, params = []) => (await pg.query<Record<string, unknown>>(sql, params)).rows;
 }, 30_000);
 beforeEach(() => pg.exec(`truncate "user", work cascade`));
+
+describe("picking a username", () => {
+  it("tidies the name and gives it out once", async () => {
+    expect(await freeHandle(db, " @Ana_Reads ")).toBe("ana_reads");
+    await person("ana_reads");
+    await expect(freeHandle(db, "ANA_READS")).rejects.toThrow("taken");
+  });
+
+  it.each(["ab", "a b c", "_ana", "ana@example.com", "admin"])("turns down %s", async (name) => {
+    await expect(freeHandle(db, name)).rejects.toThrow(/Use 3 to 20|taken/);
+  });
+
+  it("frees the name and removes everything when the account goes", async () => {
+    await person("ana", "public");
+    await saveEntry(db, "ana", book("Secret"));
+    await deleteReader(db, "ana");
+    expect(await profilePage(db, null, "ana")).toBeNull();
+    expect(await db("select 1 from entry")).toEqual([]);
+    expect(await freeHandle(db, "ana")).toBe("ana");
+  });
+});
 
 describe("who can see a shelf", () => {
   const look = async (viewer: string | null, owner: string) => {
