@@ -175,7 +175,9 @@ export async function suggestBooks(typed: string, options: Options = {}): Promis
     ...fromPages(pages),
   ];
   // "toni mor" names a writer, so fetch what they wrote.
-  const writers = starts.filter((x) => WRITER.test(x.description ?? "")).slice(0, 2);
+  const writers = starts
+    .filter((x) => WRITER.test(x.description ?? "") && !/\bby /.test(x.description ?? ""))
+    .slice(0, 2);
   if (!writers.length) return found;
   const works = await ask({
     action: "query",
