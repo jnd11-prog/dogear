@@ -22,13 +22,19 @@ const json = (statusCode, body, origin) => ({
 /** Picks the CORS origin to echo back, if the caller's origin is on the allow-list. */
 export function allowedOrigin(requestOrigin, allowList) {
   if (!requestOrigin) return null;
-  const list = (allowList ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const list = (allowList ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   return list.includes("*") || list.includes(requestOrigin) ? requestOrigin : null;
 }
 
 /** Hashes the caller IP so raw addresses are never written to the database. */
 export function clientKey(ip, salt = "") {
-  return createHash("sha256").update(`${salt}:${ip ?? "unknown"}`).digest("hex").slice(0, 32);
+  return createHash("sha256")
+    .update(`${salt}:${ip ?? "unknown"}`)
+    .digest("hex")
+    .slice(0, 32);
 }
 
 /**
@@ -36,7 +42,13 @@ export function clientKey(ip, salt = "") {
  * for (client, hour) only if it is still under the limit. The condition makes it
  * safe under concurrent requests; TTL deletes old windows automatically.
  */
-export function dynamoLimiter({ client, tableName, limit, windowSeconds = 3600, UpdateItemCommand }) {
+export function dynamoLimiter({
+  client,
+  tableName,
+  limit,
+  windowSeconds = 3600,
+  UpdateItemCommand,
+}) {
   return async (key, nowMs) => {
     const windowStart = Math.floor(nowMs / 1000 / windowSeconds) * windowSeconds;
     try {
@@ -57,7 +69,10 @@ export function dynamoLimiter({ client, tableName, limit, windowSeconds = 3600, 
       return { allowed: true, retryAfter: 0 };
     } catch (e) {
       if (e?.name === "ConditionalCheckFailedException") {
-        return { allowed: false, retryAfter: windowStart + windowSeconds - Math.floor(nowMs / 1000) };
+        return {
+          allowed: false,
+          retryAfter: windowStart + windowSeconds - Math.floor(nowMs / 1000),
+        };
       }
       throw e;
     }
@@ -65,15 +80,37 @@ export function dynamoLimiter({ client, tableName, limit, windowSeconds = 3600, 
 }
 
 /** Builds the handler from injected dependencies so it can be unit-tested without AWS. */
-export function createHandler({ limiter, getApiKey, fetchImpl = fetch, now = Date.now, env = process.env, log = console }) {
+export function createHandler({
+  limiter,
+  getApiKey,
+  fetchImpl = fetch,
+  now = Date.now,
+  env = process.env,
+  log = console,
+}) {
   return async (event) => {
-    const origin = allowedOrigin(event?.headers?.origin ?? event?.headers?.Origin, env.ALLOWED_ORIGINS);
+    const origin = allowedOrigin(
+      event?.headers?.origin ?? event?.headers?.Origin,
+      env.ALLOWED_ORIGINS,
+    );
     const method = event?.requestContext?.http?.method ?? event?.httpMethod;
-    if (method === "OPTIONS") return { statusCode: 204, headers: origin ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST,OPTIONS", "Access-Control-Allow-Headers": "content-type" } : {} };
+    if (method === "OPTIONS")
+      return {
+        statusCode: 204,
+        headers: origin
+          ? {
+              "Access-Control-Allow-Origin": origin,
+              "Access-Control-Allow-Methods": "POST,OPTIONS",
+              "Access-Control-Allow-Headers": "content-type",
+            }
+          : {},
+      };
 
     let body;
     try {
-      const raw = event?.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString("utf8") : event?.body;
+      const raw = event?.isBase64Encoded
+        ? Buffer.from(event.body ?? "", "base64").toString("utf8")
+        : event?.body;
       body = typeof raw === "string" ? JSON.parse(raw) : raw;
     } catch {
       return json(400, { ok: false, error: "Body must be valid JSON." }, origin);
@@ -84,7 +121,11 @@ export function createHandler({ limiter, getApiKey, fetchImpl = fetch, now = Dat
     const ip = event?.requestContext?.http?.sourceIp ?? event?.requestContext?.identity?.sourceIp;
     const gate = await limiter(clientKey(ip, env.RATE_LIMIT_SALT), now());
     if (!gate.allowed) {
-      const res = json(429, { ok: false, error: "You've asked a lot this hour. Try again later." }, origin);
+      const res = json(
+        429,
+        { ok: false, error: "You've asked a lot this hour. Try again later." },
+        origin,
+      );
       res.headers["Retry-After"] = String(gate.retryAfter);
       return res;
     }
@@ -106,12 +147,23 @@ export function createHandler({ limiter, getApiKey, fetchImpl = fetch, now = Dat
     } catch (e) {
       // Log only the status, never the writing sample.
       log.error?.("recommend failed", e?.statusCode ?? "unknown");
-      if (e?.statusCode === 429) return json(503, { ok: false, error: "The AI provider is busy. Try again in a moment." }, origin);
-      if (e?.statusCode === 402) return json(503, { ok: false, error: "AI credits are used up." }, origin);
+      if (e?.statusCode === 429)
+        return json(
+          503,
+          { ok: false, error: "The AI provider is busy. Try again in a moment." },
+          origin,
+        );
+      if (e?.statusCode === 402)
+        return json(503, { ok: false, error: "AI credits are used up." }, origin);
       // These two are our own messages, about the book catalog.
       if (e?.statusCode === 404) return json(404, { ok: false, error: e.message }, origin);
-      if (e?.statusCode === 503 && /catalog/.test(e.message)) return json(503, { ok: false, error: e.message }, origin);
-      return json(502, { ok: false, error: "We couldn't read that just now. Please try again." }, origin);
+      if (e?.statusCode === 503 && /catalog/.test(e.message))
+        return json(503, { ok: false, error: e.message }, origin);
+      return json(
+        502,
+        { ok: false, error: "We couldn't read that just now. Please try again." },
+        origin,
+      );
     }
   };
 }
@@ -121,10 +173,8 @@ let prodHandler;
 let cachedKey;
 
 async function buildProdHandler() {
-  const [{ DynamoDBClient, UpdateItemCommand }, { SSMClient, GetParameterCommand }] = await Promise.all([
-    import("@aws-sdk/client-dynamodb"),
-    import("@aws-sdk/client-ssm"),
-  ]);
+  const [{ DynamoDBClient, UpdateItemCommand }, { SSMClient, GetParameterCommand }] =
+    await Promise.all([import("@aws-sdk/client-dynamodb"), import("@aws-sdk/client-ssm")]);
   const ssm = new SSMClient({});
   return createHandler({
     limiter: dynamoLimiter({
@@ -135,7 +185,9 @@ async function buildProdHandler() {
     }),
     getApiKey: async () => {
       if (!cachedKey) {
-        const out = await ssm.send(new GetParameterCommand({ Name: process.env.API_KEY_PARAM, WithDecryption: true }));
+        const out = await ssm.send(
+          new GetParameterCommand({ Name: process.env.API_KEY_PARAM, WithDecryption: true }),
+        );
         cachedKey = out.Parameter?.Value;
       }
       return cachedKey;

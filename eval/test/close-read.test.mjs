@@ -11,7 +11,13 @@ const themes = [
   { name: "keeping", means: "someone holds on to a thing" },
   { name: "unused", means: "never coded" },
 ];
-const p = (quotes, more = {}) => ({ device: "repetition", quotes, note: "it comes back", theme: "keeping", ...more });
+const p = (quotes, more = {}) => ({
+  device: "repetition",
+  quotes,
+  note: "it comes back",
+  theme: "keeping",
+  ...more,
+});
 const said = (r) => r.patterns.map((x) => x.marks.map(([a, b]) => text.slice(a, b)));
 
 test("sentences end at punctuation or a line break", () => {
@@ -29,7 +35,9 @@ test("sentences end at punctuation or a line break", () => {
 
 test("one word marks every repeat, and a phrase marks one place", () => {
   assert.equal(findSpans(text, "kept", { max: 5 }).length, 3);
-  assert.deepEqual(said(checkReading({ themes, patterns: [p(["kept"])] }, text)), [["kept", "kept", "kept"]]);
+  assert.deepEqual(said(checkReading({ themes, patterns: [p(["kept"])] }, text)), [
+    ["kept", "kept", "kept"],
+  ]);
 });
 
 test("invented quotes, unknown themes, odd devices and overlaps are dropped", () => {
@@ -53,7 +61,14 @@ test("invented quotes, unknown themes, odd devices and overlaps are dropped", ()
 
 test("theme counts come from the marks, and unused themes go", () => {
   const r = checkReading(
-    { themes, patterns: [p(["nothing in the totals"], { theme: "silence" }), p(["kept"]), p(["every receipt"])] },
+    {
+      themes,
+      patterns: [
+        p(["nothing in the totals"], { theme: "silence" }),
+        p(["kept"]),
+        p(["every receipt"]),
+      ],
+    },
     text,
   );
   assert.deepEqual(
@@ -70,11 +85,21 @@ test("measure counts words and skips the common ones", () => {
   const m = measure(text);
   assert.equal(m.sentences, 4);
   assert.deepEqual(m.repeated[0], { word: "kept", count: 3 });
-  assert.equal(m.repeated.some((r) => r.word === "the"), false);
+  assert.equal(
+    m.repeated.some((r) => r.word === "the"),
+    false,
+  );
 });
 
 test("a writer who may be in danger gets no annotations", async () => {
-  const answer = { care: true, themes, patterns: [p(["kept"])], headline: "", thesis: {}, question: "" };
+  const answer = {
+    care: true,
+    themes,
+    patterns: [p(["kept"])],
+    headline: "",
+    thesis: {},
+    question: "",
+  };
   assert.deepEqual(await closeRead(text, { ask: async () => answer }), { care: true });
   assert.equal(await closeRead(text, { ask: async () => ({}) }), null);
 });
@@ -102,17 +127,30 @@ test("a note about punctuation the text doesn't have is dropped, and so is a pau
 });
 
 test("the page opens on the pattern the model picked, wherever sorting puts it", () => {
-  const patterns = [p(["I kept looking"], { instead: "I kept looking" }), p(["every receipt"], { instead: "the receipts" })];
+  const patterns = [
+    p(["I kept looking"], { instead: "I kept looking" }),
+    p(["every receipt"], { instead: "the receipts" }),
+  ];
   const r = checkReading({ themes, patterns, opens: 1 }, text);
-  assert.deepEqual([r.opens, r.patterns[1].wrote, r.patterns[1].instead], [1, "I kept looking", ""]);
+  assert.deepEqual(
+    [r.opens, r.patterns[1].wrote, r.patterns[1].instead],
+    [1, "I kept looking", ""],
+  );
   assert.equal(r.patterns[0].instead, "the receipts");
   assert.equal(checkReading({ themes, patterns, opens: 9 }, text).opens, 0);
 });
 
 test("a note that runs on is cut to three sentences", async () => {
   const note = "One here. Two here. Three here. Four here.";
-  const answer = { care: false, themes, patterns: [p(["kept"], { point: "It stays", note })], opens: 1 };
-  const r = await closeRead(text, { ask: async ({ name }) => (name === "close_reading" ? answer : {}) });
+  const answer = {
+    care: false,
+    themes,
+    patterns: [p(["kept"], { point: "It stays", note })],
+    opens: 1,
+  };
+  const r = await closeRead(text, {
+    ask: async ({ name }) => (name === "close_reading" ? answer : {}),
+  });
   assert.equal(r.patterns[0].note, "One here. Two here. Three here.");
 });
 
@@ -120,7 +158,7 @@ test("the thesis blanks fit the sentence around them, and a missing blank drops 
   const thesis = {
     they: "That it is a list.",
     say: "I now think that the list is an elegy",
-    because: "because \"kept\" comes back",
+    because: 'because "kept" comes back',
     matters: "This matters because it moves the grief into the order.",
   };
   const read = (t) => checkReading({ themes, patterns: [p(["kept"])], thesis: t }, text).thesis;
@@ -129,12 +167,22 @@ test("the thesis blanks fit the sentence around them, and a missing blank drops 
     opener: "someone might reasonably think",
     they: "that it is a list",
     say: "that the list is an elegy",
-    because: "\"kept\" comes back",
+    because: '"kept" comes back',
     matters: "it moves the grief into the order",
   });
   assert.equal(read({ ...thesis, matters: "" }), null);
-  assert.equal(read({ ...thesis, because: 'it stops at "thank you."' }).because, 'it stops at "thank you"');
+  assert.equal(
+    read({ ...thesis, because: 'it stops at "thank you."' }).because,
+    'it stops at "thank you"',
+  );
   assert.equal(read("a plain string"), null);
-  const whole = 'Although I used to think that it is a list about this text, I now think that it is an elegy because "kept" comes back. This matters because it moves the grief.';
-  assert.deepEqual(read(whole), { opener: "I used to think", they: "that it is a list", say: "that it is an elegy", because: '"kept" comes back', matters: "it moves the grief" });
+  const whole =
+    'Although I used to think that it is a list about this text, I now think that it is an elegy because "kept" comes back. This matters because it moves the grief.';
+  assert.deepEqual(read(whole), {
+    opener: "I used to think",
+    they: "that it is a list",
+    say: "that it is an elegy",
+    because: '"kept" comes back',
+    matters: "it moves the grief",
+  });
 });
