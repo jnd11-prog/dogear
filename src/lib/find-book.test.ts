@@ -49,6 +49,21 @@ test("Wikidata's descriptions give the writer and the year, in order, and painti
   ]);
 });
 
+test("half a writer's name brings back what they wrote", async () => {
+  const fetchImpl = (async (url: string) => ({
+    ok: true,
+    json: async () => {
+      if (url.includes("wbsearchentities"))
+        return { search: [{ id: "Q9", label: "Toni Morrison", description: "American novelist" }] };
+      if (!url.includes("P50%3DQ9")) return {};
+      const entityterms = { label: ["Beloved"], description: ["novel by Toni Morrison"] };
+      return { query: { pages: { 1: { index: 1, title: "Q1", entityterms } } } };
+    },
+  })) as unknown as typeof fetch;
+  const found = await suggestBooks("toni mor", { fetchImpl });
+  expect(found.map((b) => [b.title, b.author])).toEqual([["Beloved", "Toni Morrison"]]);
+});
+
 test("the catalog puts the most read first, in English, without study guides", async () => {
   const seen: string[] = [];
   const docs = [

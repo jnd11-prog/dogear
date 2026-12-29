@@ -98,6 +98,7 @@ type Page = {
   entityterms?: { label?: string[]; description?: string[] };
 };
 
+const WRITER = /\b(?:writer|novelist|poet|author|essayist|playwright|journalist|memoirist)\b/i;
 const WRITTEN =
   /\b(?:novels?|novella|books?|memoir|autobiography|biography|stor(?:y|ies)|poems?|poetry|essays?|plays?|manga|comics?|literary|written)\b/i;
 
@@ -119,7 +120,7 @@ function fromDescription(key: string, title: string, about: string): FoundBook[]
 
 /**
  * Books on Wikidata, which takes a half-typed word and answers in a blink. One lookup matches the
- * start of a title, the other finds writers and later words. It has no covers.
+ * start of a title or a writer's name, the other finds later words. It has no covers.
  */
 export async function suggestBooks(typed: string, options: Options = {}): Promise<FoundBook[]> {
   const query = typedQuery(typed);
@@ -156,22 +157,36 @@ export async function suggestBooks(typed: string, options: Options = {}): Promis
       ? ((titles.value as { search?: { id: string; label?: string; description?: string }[] })
           .search ?? [])
       : [];
-  const pages =
-    anywhere.status === "fulfilled"
-      ? Object.values(
-          (anywhere.value as { query?: { pages?: Record<string, Page> } }).query?.pages ?? {},
-        ).sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-      : [];
-  return [
-    ...starts.flatMap((x) => fromDescription(x.id, x.label ?? "", x.description ?? "")),
-    ...pages.flatMap((p) =>
+  const inOrder = (body: unknown) =>
+    Object.values((body as { query?: { pages?: Record<string, Page> } }).query?.pages ?? {}).sort(
+      (a, b) => (a.index ?? 0) - (b.index ?? 0),
+    );
+  const pages = anywhere.status === "fulfilled" ? inOrder(anywhere.value) : [];
+  const fromPages = (list: Page[]) =>
+    list.flatMap((p) =>
       fromDescription(
         p.title ?? "",
         p.entityterms?.label?.[0] ?? "",
         p.entityterms?.description?.[0] ?? "",
       ),
-    ),
+    );
+  const found = [
+    ...starts.flatMap((x) => fromDescription(x.id, x.label ?? "", x.description ?? "")),
+    ...fromPages(pages),
   ];
+  // "toni mor" names a writer, so fetch what they wrote.
+  const writers = starts.filter((x) => WRITER.test(x.description ?? "")).slice(0, 2);
+  if (!writers.length) return found;
+  const works = await ask({
+    action: "query",
+    generator: "search",
+    gsrsearch: `haswbstatement:${writers.map((w) => `P50=${w.id}`).join("|")}`,
+    gsrlimit: "20",
+    prop: "entityterms",
+    wbetterms: "label|description",
+    wbetlanguage: "en",
+  }).catch(() => ({}));
+  return [...found, ...fromPages(inOrder(works))];
 }
 
 type Doc = {
