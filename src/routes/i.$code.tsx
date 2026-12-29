@@ -45,8 +45,8 @@ function Invite() {
           ) : (
             <>
               <p className="f-lead">
-                Dogear is a shelf for the books and articles you read, with ratings and reviews from
-                your friends. Once you're friends, you'll see each other's shelves.
+                Dogear is a shelf for the books and articles you read, with thoughts from your
+                friends. Once you're friends, you'll see each other's shelves.
               </p>
               <div className="f-row">
                 {v.me ? (

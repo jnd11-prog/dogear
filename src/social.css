@@ -72,16 +72,10 @@
   .s-wide {
     width: 100%;
   }
-  .s-date {
-    max-width: 260px;
-  }
   .s-chosen {
     display: flex;
     align-items: center;
     gap: 20px;
-    background: var(--panel);
-    border-radius: 24px;
-    padding: 20px 24px;
   }
   .s-chosen .b-small {
     flex: none;
@@ -143,58 +137,34 @@
     flex: 1 1 240px;
   }
 
-  /* Stars: a full row in the line colour, with a gold row cut to the rating on top. */
-  .s-stars {
-    position: relative;
-    display: inline-block;
-    width: 100px;
-    height: 20px;
-    flex: none;
+  /* Themes: small outlined links, filled when they're the one being shown. */
+  .s-themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .s-stars svg {
-    display: block;
-    width: 100px;
-    height: 20px;
-    fill: color-mix(in srgb, var(--line) 40%, transparent);
+  .s-themes a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    font-size: 14px;
+    text-decoration: none;
   }
-  .s-stars > span {
-    position: absolute;
-    inset: 0 auto 0 0;
-    overflow: hidden;
-    z-index: 1;
+  .s-themes a:hover {
+    border-color: var(--ink);
   }
-  .s-stars > span svg {
-    fill: var(--s-gold);
+  .s-themes [aria-current] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
   }
-  --s-gold: #b36b00;
-  @media (prefers-color-scheme: dark) {
-    --s-gold: #ffb547;
-  }
-  .s-pick-stars {
-    position: relative;
-    display: block;
-    width: 240px;
-    height: 48px;
-  }
-  .s-pick-stars .s-stars,
-  .s-pick-stars .s-stars svg {
-    width: 240px;
-    height: 48px;
-  }
-  .s-pick-stars input {
-    position: absolute;
-    top: 0;
-    width: 10%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-    z-index: 2;
-  }
-  .s-pick-stars:has(:focus-visible) {
-    outline: 3px solid var(--amber);
-    outline-offset: 3px;
-    border-radius: 8px;
+  .f-choice label:has(:disabled) {
+    opacity: 0.5;
+    cursor: default;
   }
 
   .s-note {
@@ -221,10 +191,6 @@
   .s-top h1,
   .s-work h1 {
     overflow-wrap: anywhere;
-  }
-  .s-match b {
-    font-size: 26px;
-    font-weight: 600;
   }
   .s-stats {
     display: grid;
@@ -283,31 +249,6 @@
     font-size: 8px;
   }
 
-  .s-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 4px;
-    max-width: 420px;
-    border-bottom: 2px solid var(--line);
-  }
-  .s-bars li {
-    flex: 1;
-    display: grid;
-    justify-items: center;
-    position: relative;
-  }
-  .s-bars i {
-    display: block;
-    width: 100%;
-    background: var(--go);
-    border-radius: 4px 4px 0 0;
-  }
-  .s-ends {
-    display: flex;
-    justify-content: space-between;
-    max-width: 420px;
-    margin-top: -12px;
-  }
   .s-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -336,7 +277,7 @@
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 20px;
     padding: 20px 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--rule);
   }
   .s-entry.s-bare {
     grid-template-columns: minmax(0, 1fr);
@@ -389,12 +330,6 @@
     padding-bottom: 37px;
     border-radius: 6px;
   }
-  .s-score {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-  }
   .s-great {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -424,7 +359,7 @@
     align-items: center;
     gap: 8px 16px;
     padding: 12px 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--rule);
     max-width: 760px;
   }
   .s-people a {

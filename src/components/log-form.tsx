@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FindWork } from "@/components/find-work";
 import { Cover } from "@/components/library";
-import { StarPicker, useChange } from "@/components/social";
+import { Chips, useChange } from "@/components/social";
 import { findCover } from "@/lib/find-book";
 import { localDay } from "@/lib/journal";
+import { promptFor } from "@/lib/journal-prompts";
+import { FEELINGS, MAX_FEELINGS, MAX_THEMES, THEMES } from "@/lib/social/ideas";
 import type { Status } from "@/lib/social/goodreads";
 import { logEntry, removeEntry } from "@/lib/social/social.functions";
 import type { EntryCard } from "@/lib/social/store";
@@ -27,11 +29,17 @@ const STATUS: [Status, string][] = [
 export function LogForm({
   workId,
   mine = null,
+  about = "",
+  popular = [],
   start = {},
   onSaved,
 }: {
   workId?: number;
   mine?: EntryCard | null;
+  /** The title, when it's already known. */
+  about?: string;
+  /** Themes other readers picked for it, which are offered first. */
+  popular?: string[];
   start?: LogStart;
   onSaved?: (workId: number) => void;
 }) {
@@ -56,17 +64,18 @@ export function LogForm({
   // A slow cover belongs to one pick, so a newer pick turns the older answer away.
   const pickNumber = useRef(0);
   const [status, setStatus] = useState<Status>(mine?.status ?? "read");
-  const [rating, setRating] = useState<number | null>(mine?.rating ?? null);
+  const [themes, setThemes] = useState(mine?.themes ?? []);
+  const [feelings, setFeelings] = useState(mine?.feelings ?? []);
+  const [passOn, setPassOn] = useState(mine?.passOn ?? false);
+  const [turn, setTurn] = useState(0);
   const [review, setReview] = useState(mine?.review ?? "");
   const [spoilers, setSpoilers] = useState(mine?.spoilers ?? false);
-  const [readOn, setReadOn] = useState(mine?.readOn ?? "");
-  // Something new starts with today's date, set in the browser because the server's day can differ.
-  useEffect(() => {
-    if (!mine) setReadOn(localDay());
-  }, [mine]);
   const [saved, setSaved] = useState(false);
   const { busy, error, setError, change } = useChange();
   const isNew = workId === undefined;
+  // One thing at a time: the questions wait until there's a book to ask about.
+  const ready = !isNew || kind === "article" || via !== "search";
+  const options = [...new Set([...popular.filter((t) => THEMES.includes(t)), ...THEMES])];
 
   function pick(book: {
     title: string;
@@ -118,7 +127,10 @@ export function LogForm({
         ? { kind, title, author, url }
         : { kind, title, author, ...picked };
     const r = await change(() =>
-      logEntry({ data: { work, status, rating, review, spoilers, readOn: readOn || null } }),
+      logEntry({
+        // The date is the reader's own, because the server's day can differ.
+        data: { work, status, themes, feelings, passOn, review, spoilers, today: localDay() },
+      }),
     );
     if (!r) return;
     setSaved(true);
@@ -153,12 +165,7 @@ export function LogForm({
             </div>
           )}
           {kind === "book" && via === "search" && (
-            <FindWork
-              label="What did you read?"
-              hint="Start typing a title or a writer"
-              onPick={pick}
-              onManual={byHand}
-            />
+            <FindWork label="Title or writer" hint="Start typing" onPick={pick} onManual={byHand} />
           )}
           {kind === "book" && via === "found" && (
             <div className="s-chosen">
@@ -214,53 +221,80 @@ export function LogForm({
         </>
       )}
 
-      <fieldset className="f-choice">
-        <legend className="sr-only">Where are you with it?</legend>
-        {STATUS.map(([s, label]) => (
-          <label key={s}>
-            <input
-              type="radio"
-              name="status"
-              checked={status === s}
-              onChange={() => setStatus(s)}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-
-      {status === "read" && (
+      {ready && (
         <>
-          <StarPicker value={rating} onChange={setRating} />
-          <div className="f-field s-date">
-            <label htmlFor="readOn">Date you finished (optional)</label>
-            <input
-              id="readOn"
-              type="date"
-              max={localDay()}
-              value={readOn}
-              onChange={(e) => setReadOn(e.target.value)}
-            />
-          </div>
-          <div className="f-field">
-            <label htmlFor="review">Review (optional)</label>
-            <textarea
-              id="review"
-              rows={5}
-              maxLength={5000}
-              value={review}
-              onChange={(e) => setReview(e.target.value)}
-            />
-          </div>
-          {review.trim() && (
-            <label className="s-check">
-              <input
-                type="checkbox"
-                checked={spoilers}
-                onChange={(e) => setSpoilers(e.target.checked)}
+          <fieldset className="f-choice">
+            <legend className="sr-only">Where are you with it?</legend>
+            {STATUS.map(([s, label]) => (
+              <label key={s}>
+                <input
+                  type="radio"
+                  name="status"
+                  checked={status === s}
+                  onChange={() => setStatus(s)}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+
+          {status !== "want" && (
+            <>
+              <Chips
+                title="What's it about, for you?"
+                options={options}
+                value={themes}
+                max={MAX_THEMES}
+                onChange={setThemes}
               />
-              This review has spoilers
-            </label>
+              <Chips
+                title={status === "read" ? "How did it leave you?" : "How does it feel so far?"}
+                options={FEELINGS}
+                value={feelings}
+                max={MAX_FEELINGS}
+                onChange={setFeelings}
+              />
+            </>
+          )}
+
+          {status === "read" && (
+            <>
+              <label className="s-check">
+                <input
+                  type="checkbox"
+                  checked={passOn}
+                  onChange={(e) => setPassOn(e.target.checked)}
+                />
+                I'd pass this on to a friend
+              </label>
+              <div className="f-field">
+                <label htmlFor="review">A thought to keep (optional)</label>
+                <p id="review-ask" className="f-small f-soft">
+                  {promptFor({ kind: "read", title: about || title, feeling: null }, turn)}{" "}
+                  <button type="button" className="s-link" onClick={() => setTurn((n) => n + 1)}>
+                    Ask me something else
+                  </button>
+                </p>
+                <textarea
+                  id="review"
+                  rows={3}
+                  maxLength={5000}
+                  aria-describedby="review-ask"
+                  value={review}
+                  onChange={(e) => setReview(e.target.value)}
+                />
+              </div>
+              {review.trim() && (
+                <label className="s-check">
+                  <input
+                    type="checkbox"
+                    checked={spoilers}
+                    onChange={(e) => setSpoilers(e.target.checked)}
+                  />
+                  This gives away the plot
+                </label>
+              )}
+            </>
           )}
         </>
       )}
@@ -270,29 +304,33 @@ export function LogForm({
           {error}
         </p>
       )}
-      <div className="f-row">
-        <button type="submit" className="f-btn" disabled={busy}>
-          {busy ? "Saving…" : mine ? "Save changes" : "Save to your shelf"}
-        </button>
-        {mine && (
-          <button
-            type="button"
-            className="s-link"
-            disabled={busy}
-            onClick={() =>
-              void change(() => removeEntry({ data: mine.id })).then(() => {
-                setStatus("read");
-                setRating(null);
-                setReview("");
-                setSpoilers(false);
-              })
-            }
-          >
-            Take it off your shelf
+      {ready && (
+        <div className="f-row">
+          <button type="submit" className="f-btn" disabled={busy}>
+            {busy ? "Saving…" : mine ? "Save changes" : "Save to your shelf"}
           </button>
-        )}
-        <span role="status">{saved && !error ? "Saved." : ""}</span>
-      </div>
+          {mine && (
+            <button
+              type="button"
+              className="s-link"
+              disabled={busy}
+              onClick={() =>
+                void change(() => removeEntry({ data: mine.id })).then(() => {
+                  setStatus("read");
+                  setThemes([]);
+                  setFeelings([]);
+                  setPassOn(false);
+                  setReview("");
+                  setSpoilers(false);
+                })
+              }
+            >
+              Take it off your shelf
+            </button>
+          )}
+          <span role="status">{saved && !error ? "Saved." : ""}</span>
+        </div>
+      )}
     </form>
   );
 }

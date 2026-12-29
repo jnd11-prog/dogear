@@ -1,7 +1,16 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
-import { Entry, SocialPage, Stars, WorkCover, useChange, workHref } from "@/components/social";
+import {
+  Entry,
+  SocialPage,
+  Themes,
+  WorkCover,
+  commonWords,
+  useChange,
+  workHref,
+} from "@/components/social";
 import { exampleProfile } from "@/lib/social/example";
+import { listed } from "@/lib/social/ideas";
 import {
   changeBlock,
   changeFriend,
@@ -10,13 +19,12 @@ import {
   viewer,
 } from "@/lib/social/social.functions";
 import type { ProfilePage } from "@/lib/social/store";
-import { starWords } from "@/lib/social/works";
 
 const TABS = [
   ["read", "Read"],
-  ["reviews", "Reviews"],
-  ["reading", "Reading now"],
-  ["want", "Wants to read"],
+  ["reviews", "Thoughts"],
+  ["reading", "Reading"],
+  ["want", "Wants"],
 ] as const;
 
 export const Route = createFileRoute("/u/$handle")({
@@ -48,8 +56,6 @@ function Profile() {
   const p = v.data;
   const example = p.handle === "example";
   const mine = p.relation === "self";
-  const top = Math.max(...p.ratings, 1);
-  const rated = p.ratings.reduce((a, b) => a + b, 0);
   const here = `/u/${p.handle}`;
 
   return (
@@ -86,18 +92,14 @@ function Profile() {
               !example && <FriendButton p={p} signedIn={Boolean(v.me)} />
             )}
           </div>
-          {p.match && !mine && (
-            <p className="s-match">
-              <b>{p.match.percent}%</b> taste match, from {p.match.shared} things you both rated
-            </p>
-          )}
+          {p.match && !mine && <p>{commonWords(p.match)}.</p>}
         </div>
         {p.open && (
           <dl className="s-stats">
             {(
               [
-                [p.stats.read, "books"],
-                [p.stats.articles, "articles"],
+                [p.stats.read, p.stats.read === 1 ? "book" : "books"],
+                [p.stats.articles, p.stats.articles === 1 ? "article" : "articles"],
                 [p.stats.thisYear, "read this year"],
                 [p.stats.friends, p.stats.friends === 1 ? "friend" : "friends"],
               ] as const
@@ -158,26 +160,16 @@ function Profile() {
             </section>
           )}
 
-          {rated > 0 && (
+          {p.themes.length > 0 && (
             <section className="f-pad f-sec">
-              <h2>Ratings</h2>
-              <ol className="s-bars">
-                {p.ratings.map((n, i) => (
-                  <li key={i}>
-                    <span className="sr-only">
-                      {starWords(i + 1)}: {n}
-                    </span>
-                    <span className="f-small" aria-hidden="true">
-                      {n || ""}
-                    </span>
-                    <i aria-hidden="true" style={{ height: `${(n / top) * 88}px` }} />
-                  </li>
-                ))}
-              </ol>
-              <div className="s-ends" aria-hidden="true">
-                <Stars rating={1} plain />
-                <Stars rating={10} plain />
-              </div>
+              <h2>{mine ? "What you read about" : `What ${p.name} reads about`}</h2>
+              <Themes themes={p.themes} />
+              {p.feelings.length > 0 && (
+                <p className="f-soft">
+                  Books mostly leave {mine ? "you" : "them"} feeling{" "}
+                  {listed(p.feelings.map((f) => f.name))}.
+                </p>
+              )}
             </section>
           )}
 
@@ -189,7 +181,7 @@ function Profile() {
                   href={`${here}?tab=${t}#shelf`}
                   aria-current={p.tab === t ? "page" : undefined}
                 >
-                  {t === "want" && mine ? "Want to read" : name}
+                  {t === "want" && mine ? "Want" : name}
                 </a>
               ))}
             </nav>

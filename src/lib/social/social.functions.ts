@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { FEELINGS, MAX_FEELINGS, MAX_THEMES, THEMES } from "./ideas";
 import type { Bare, Db, Me } from "./store";
 
 /** What a page learns about the person looking at it. */
@@ -64,7 +65,7 @@ const day = z
   .refine((d) => new Date(`${d}T00:00:00Z`).toJSON()?.startsWith(d) ?? false);
 const id = z.number().int().positive().max(2_147_483_647);
 const status = z.enum(["read", "reading", "want"]);
-const rating = z.number().int().min(1).max(10).nullable();
+const theme = z.enum(THEMES);
 const year = z.number().int().min(-3000).max(2200).nullable();
 const title = z.string().trim().min(1).max(300);
 const author = z.string().max(200);
@@ -92,8 +93,10 @@ export const getWork = createServerFn({ method: "GET" })
   .handler(({ data }) => look((o, v) => o.store.workPage(o.db, v, data)));
 
 export const getGreatReads = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.enum(["book", "article"]).parse(d))
-  .handler(({ data }) => look((o, v) => o.store.greatReads(o.db, v, data)));
+  .inputValidator((d: unknown) =>
+    z.object({ kind: z.enum(["book", "article"]), theme: theme.nullable() }).parse(d),
+  )
+  .handler(({ data }) => look((o, v) => o.store.greatReads(o.db, v, data.kind, data.theme)));
 
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.string().datetime().nullable().parse(d))
@@ -265,10 +268,12 @@ export const logEntry = createServerFn({ method: "POST" })
           z.object({ kind: z.literal("article"), title, author, url: z.string().max(2000) }),
         ]),
         status,
-        rating,
+        themes: z.array(theme).max(MAX_THEMES),
+        feelings: z.array(z.enum(FEELINGS)).max(MAX_FEELINGS),
+        passOn: z.boolean(),
         review: z.string().max(5000),
         spoilers: z.boolean(),
-        readOn: day.nullable(),
+        today: day,
       })
       .parse(d),
   )
@@ -301,7 +306,7 @@ export const importRows = createServerFn({ method: "POST" })
           isbn: z.string().max(13).nullable(),
           year,
           status,
-          rating,
+          passOn: z.boolean(),
           readOn: day.nullable(),
           addedOn: day.nullable(),
           review: z.string().max(5000),

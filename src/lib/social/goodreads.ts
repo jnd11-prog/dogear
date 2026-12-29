@@ -7,7 +7,8 @@ export type ImportRow = {
   isbn: string | null;
   year: number | null;
   status: Status;
-  rating: number | null;
+  /** Four or five stars on Goodreads. Dogear has no stars of its own. */
+  passOn: boolean;
   readOn: string | null;
   addedOn: string | null;
   review: string;
@@ -115,8 +116,7 @@ export function parseGoodreads(text: string): ParsedImport | null {
       isbn: isbnOf(get("isbn13")) ?? isbnOf(get("isbn")),
       year: Number.isInteger(year) && year > 0 && year < 2200 ? year : null,
       status,
-      // 0 is how Goodreads writes "not rated".
-      rating: status === "read" && stars >= 1 && stars <= 5 ? Math.round(stars) * 2 : null,
+      passOn: status === "read" && stars >= 4 && stars <= 5,
       readOn: status === "read" ? importDate(get("date read")) : null,
       addedOn: importDate(get("date added")),
       review: status === "read" ? reviewText(get("my review")) : "",

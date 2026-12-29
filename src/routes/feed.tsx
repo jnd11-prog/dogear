@@ -1,5 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Entry, JoinFirst, SocialPage, WorkCover, workHref } from "@/components/social";
+import {
+  CommunityTabs,
+  Entry,
+  JoinFirst,
+  SocialPage,
+  WorkCover,
+  workHref,
+} from "@/components/social";
 import { getFeed } from "@/lib/social/social.functions";
 
 export const Route = createFileRoute("/feed")({
@@ -22,13 +29,14 @@ function Feed() {
         <JoinFirst
           viewer={v}
           title="See what your friends are reading."
-          why="Make a profile, add your friends, and their ratings and reviews show up here."
+          why="Pick a username, add your friends, and what they read shows up here."
         />
       </SocialPage>
     );
   return (
     <SocialPage viewer={v}>
       <section className="f-pad f-say">
+        <CommunityTabs here="/feed" />
         <h1>What your friends are reading</h1>
         <div className="f-do f-row">
           <a className="f-btn" href="/friends">
@@ -38,23 +46,20 @@ function Feed() {
                 ? "Your friends and invites"
                 : "Invite a friend"}
           </a>
-          <a className="f-btn f-q" href="/reads">
-            Great reads
-          </a>
         </div>
       </section>
 
       {d.borrow.length > 0 && (
         <section className="f-pad f-sec">
           <h2>Borrow from your friends</h2>
-          <p className="f-lead">They gave these four stars or more, and you haven't logged them.</p>
+          <p className="f-lead">They'd pass these on, and you haven't logged them.</p>
           <ul className="b-wood b-stack">
             {d.borrow.map((w) => (
               <li key={w.workId}>
                 <a
                   href={workHref(w)}
-                  aria-label={`${w.title}, loved by ${w.from.join(", ")}`}
-                  title={`${w.title}, loved by ${w.from.join(", ")}`}
+                  aria-label={`${w.title}, from ${w.from.join(", ")}`}
+                  title={`${w.title}, from ${w.from.join(", ")}`}
                 >
                   <WorkCover work={w} />
                 </a>
@@ -75,7 +80,7 @@ function Feed() {
           <p className="f-lead">
             {d.friends
               ? "Your friends haven't logged anything yet. Imported libraries don't show up here, only new entries."
-              : "Dogear is better with a friend. You'll see how well your taste matches, and which of their favorites you haven't read."}
+              : "Dogear is better with a friend. You'll see the themes you share, and the books they'd pass on to you."}
           </p>
         )}
         {d.feed.more && (

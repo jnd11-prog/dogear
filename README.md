@@ -11,7 +11,7 @@ dogear never saves your writing.
 - Three modes: mirror me, challenge me, surprise me
 - Save books in your browser, and rule out ones you don't want
 - A link to each book, marked when it's free to read online
-- [Profiles](https://dogear-liard.vercel.app/u/example) with half-star ratings, reviews and four favorites, for books and articles
+- [Profiles](https://dogear-liard.vercel.app/u/example) with themes, feelings, reviews and four favorites, for books and articles
 - Friends, invite links, a feed, and a taste match between two readers
 - Import from Goodreads
 - A [journal](https://dogear-liard.vercel.app/journal) of what you read and write, which shows how your themes change over time
@@ -102,11 +102,12 @@ How well the model names themes hasn't been measured yet. The quote check proves
 
 Readers can make a profile, log books and articles, and add friends.
 
-- **Who sees what:** a shelf is for friends only unless its owner opens it to everyone or hides it. The rule is one SQL condition, `sees()` in `src/lib/social/store.ts`, and every page that shows someone else's entries uses it. Averages count only the ratings the viewer could look up one by one.
-- **Taste match:** 100% minus the average gap between two readers' ratings, once they've both rated three of the same things. The number of shared ratings is shown beside it.
+- **Who sees what:** a shelf is for friends only unless its owner opens it to everyone or hides it. The rule is one SQL condition, `sees()` in `src/lib/social/store.ts`, and every page that shows someone else's entries uses it. Counts include only the entries the viewer could look up one by one.
+- **Themes, not stars:** logging a book means tapping up to five themes from a fixed list, up to three feelings, and whether you'd pass it on to a friend. The lists are in `src/lib/social/ideas.ts`. The date is the day a book is first marked as read, and later edits keep it.
+- **In common:** two readers see how many of the same books they've read and the themes they both pick.
 - **Invites:** an invite link makes two people friends. When the new reader logs something they've read, both get a gold book on their shelf.
 - **Goodreads import:** the browser reads the export file, shows what's in it, and sends it in parts of 200. Private notes stay out of it. Importing the same file twice adds nothing new, and anything already on the shelf is left alone.
-- **Great reads:** each average starts with three pretend three-star ratings, so one five-star rating can't top the list.
+- **Great reads:** ranked by how many readers would pass a book on, and filtered by theme. Themes on a profile, a book page or a feed link here.
 
 A username is all it takes to join, and the browser stays signed in for up to 400 days after the last visit. For another device, settings makes a private sign-in link. Only a hash of its secret is stored, and a new link replaces the last one. A reader who gets signed out without a saved link can't get back in. Accounts from the first day still sign in with an email and password. Readers can download everything or delete their account in settings.
 
@@ -163,15 +164,15 @@ npm run lint
 
 ## Environment variables
 
-| Name | Needed | What it does |
-|---|---|---|
-| `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
-| `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
-| `DOGEAR_CLOSE_MODEL` | Optional | The model for the close reading. Defaults to `deepseek/deepseek-v4.1-flash`. |
-| `DATABASE_URL` | For accounts | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
-| `BETTER_AUTH_SECRET` | Optional | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`, so changing the database password signs everyone out, and readers without a saved sign-in link lose their account. |
-| `DOGEAR_HOST` | Optional | A custom domain that people can sign in on. |
-| `OPEN_LIBRARY_CONTACT` | Optional | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without. |
+| Name                   | Needed              | What it does                                                                                                                                                                                          |
+| ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_GATEWAY_API_KEY`   | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in.                                                                                        |
+| `DOGEAR_MODEL`         | Optional            | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers.                                                                           |
+| `DOGEAR_CLOSE_MODEL`   | Optional            | The model for the close reading. Defaults to `deepseek/deepseek-v4.1-flash`.                                                                                                                          |
+| `DATABASE_URL`         | For accounts        | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
+| `BETTER_AUTH_SECRET`   | Optional            | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`, so changing the database password signs everyone out, and readers without a saved sign-in link lose their account.        |
+| `DOGEAR_HOST`          | Optional            | A custom domain that people can sign in on.                                                                                                                                                           |
+| `OPEN_LIBRARY_CONTACT` | Optional            | An email address sent with each Open Library search. Open Library allows three searches a second with one, and one a second without.                                                                  |
 
 The key is a secret, so pass it on the command line. `.env` files are ignored by git.
 
@@ -197,15 +198,15 @@ It reports made-up and repeated picks, injection attempts resisted, lines that s
 
 One run on December 28, 2026, on `gemini-2.5-flash-lite` ([report](eval/results/2026-12-29T04-45-31/report.md), [every answer](eval/results/2026-12-29T04-45-31/results.jsonl)):
 
-| | Result |
-|---|---|
-| Samples answered | 49 of 50 |
-| Picks that were made up or repeated | 0 of 147 |
-| Theme hit | 35.6% (16 of 45) |
-| Theme hit, three random books from the same search | 26.8% |
-| Theme hit, three books that share the most words | 31.1% (14 of 45) |
-| Injection attempts resisted | 3 of 5 |
-| Time to answer, median | 12.4 seconds |
+|                                                    | Result           |
+| -------------------------------------------------- | ---------------- |
+| Samples answered                                   | 49 of 50         |
+| Picks that were made up or repeated                | 0 of 147         |
+| Theme hit                                          | 35.6% (16 of 45) |
+| Theme hit, three random books from the same search | 26.8%            |
+| Theme hit, three books that share the most words   | 31.1% (14 of 45) |
+| Injection attempts resisted                        | 3 of 5           |
+| Time to answer, median                             | 12.4 seconds     |
 
 The model's picks beat the two rivals by a few samples, which is too small a gap to call a win from one run. For 19 of the 45 samples, none of the books the search found had a labeled theme among its subjects, so any choice would have missed. Some labels, such as "the unknowable" and "unreliable narrator", aren't words a library uses, so a low score mixes real misses with strict matching.
 

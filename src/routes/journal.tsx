@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { FamilyFooter, FamilyHeader } from "@/components/family";
+import { AppNav } from "@/components/app-nav";
+import { FamilyFooter } from "@/components/family";
 import { Cover, Spine } from "@/components/library";
 import { height } from "@/lib/on-shelf";
 import { ThemeChart } from "@/components/theme-chart";
@@ -307,14 +308,7 @@ function Journal() {
 
   return (
     <div className="fam">
-      <FamilyHeader
-        links={[
-          { label: "Find books", href: "/#order" },
-          { label: "Journal", href: "/journal" },
-          { label: "Friends", href: "/feed" },
-          { label: "Code", href: "https://github.com/sotextual/dogear", wide: true },
-        ]}
-      />
+      <AppNav />
       <main>
         <section className="f-pad f-say">
           <h1>See what you keep coming back to.</h1>
