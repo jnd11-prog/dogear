@@ -63,25 +63,16 @@
   .s-date {
     max-width: 260px;
   }
-  .s-found {
-    display: grid;
-    gap: 8px;
-  }
-  .s-found > button {
+  .s-chosen {
     display: flex;
     align-items: center;
-    gap: 16px;
-    text-align: left;
-    font: inherit;
-    color: var(--ink);
+    gap: 20px;
     background: var(--panel);
-    border: 2px solid transparent;
     border-radius: 24px;
-    padding: 12px 20px;
-    cursor: pointer;
+    padding: 20px 24px;
   }
-  .s-found > button:hover {
-    border-color: var(--line);
+  .s-chosen .b-small {
+    flex: none;
   }
   .s-check,
   .s-seen label {
