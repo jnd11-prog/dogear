@@ -1,9 +1,12 @@
 // Finds real books in Open Library (https://openlibrary.org), including the free
-// Project Gutenberg classics it lists. Only short subject words are ever sent there,
-// never the writing: cleanSubjects() is the gate they all pass through.
+// Project Gutenberg classics it lists. Only short subject words and the names of published writers
+// are ever sent there, never the writing: cleanSubjects() and cleanWriters() are the gates.
+
+import { latinAuthors } from "./author-names.mjs";
+import { sameWriter } from "./places.mjs";
 
 const SEARCH_URL = "https://openlibrary.org/search.json";
-const FIELDS = "key,title,author_name,first_publish_year,subject,ebook_access,cover_i";
+const FIELDS = "key,title,author_name,author_key,first_publish_year,subject,ebook_access,cover_i,editions,editions.title,editions.cover_i";
 const TIMEOUT_MS = 9000;
 export const MAX_SUBJECTS = 6;
 
@@ -37,17 +40,18 @@ export function cleanSubjects(subjects, text = "") {
 
 const anySubject = (subjects) => `(${subjects.map((s) => `subject:"${s}"`).join(" OR ")})`;
 
+const agent = () => {
+  const contact = globalThis.process?.env?.OPEN_LIBRARY_CONTACT;
+  return { "User-Agent": contact ? `BookPicker (${contact})` : "BookPicker" };
+};
+
 /** One Open Library search. Answers are kept in memory for an hour, as Open Library asks. */
 const cache = new Map();
-async function search(q, limit, fields, fetchImpl) {
-  const url = `${SEARCH_URL}?${new URLSearchParams({ q, limit: String(limit), fields, lang: "en" })}`;
+async function search(q, limit, sort, fetchImpl) {
+  const url = `${SEARCH_URL}?${new URLSearchParams({ q, limit: String(limit), fields: FIELDS, lang: "en", sort })}`;
   const hit = cache.get(url);
   if (hit && hit.until > Date.now()) return hit.docs;
-  const contact = globalThis.process?.env?.OPEN_LIBRARY_CONTACT;
-  const res = await fetchImpl(url, {
-    headers: { "User-Agent": contact ? `BookPicker (${contact})` : "BookPicker" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  const res = await fetchImpl(url, { headers: agent(), signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Open Library answered HTTP ${res.status}`);
   const docs = (await res.json())?.docs ?? [];
   if (fetchImpl === globalThis.fetch) {
@@ -60,65 +64,86 @@ async function search(q, limit, fields, fetchImpl) {
 // Open Library uses -1 for "looked, found none".
 const coverId = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 
+const STUDY_AID = /\bstudy guide\b|\bsparknotes\b|\bcliffs ?notes\b|^summary of\b/i;
+
 function toBook(doc, wanted) {
   const id = /^\/works\/(OL\d+W)$/.exec(doc?.key ?? "")?.[1];
   const author = doc?.author_name?.[0];
-  if (!id || !doc.title || !author) return null;
+  // A translated book is filed under its first title, so the English edition's title and cover win.
+  const english = doc.editions?.docs?.[0];
+  const title = english?.title ?? doc.title;
+  if (!id || !title || !author || STUDY_AID.test(title)) return null;
   // The subjects we searched for come first, then the book's other short ones.
   const all = (doc.subject ?? []).filter((s) => s.length <= 32 && !/[:=_/]/.test(s));
   const matches = (s) => wanted.some((w) => s.toLowerCase().includes(w));
   const subjects = [...new Set([...all.filter(matches), ...all].map((s) => s.toLowerCase()))].slice(0, 8);
   return {
     id,
-    title: doc.title,
+    title,
     author,
+    authorKey: doc.author_key?.[0],
     year: doc.first_publish_year ?? null,
     subjects,
     free: doc.ebook_access === "public",
-    cover: coverId(doc.cover_i),
+    cover: coverId(english?.cover_i) ?? coverId(doc.cover_i),
   };
 }
 
-/** Up to 40 books on these subjects: ones people read now, plus free classics. */
-export async function findBooks(subjects, { exclude = [], fetchImpl = fetch } = {}) {
-  if (!subjects.length) return [];
-  const run = async (list) => {
-    const about = `${anySubject(list)} AND language:eng AND readinglog_count:[20 TO *]`;
-    const found = await Promise.allSettled([
-      search(`${about} AND -subject:"juvenile fiction"`, 32, FIELDS, fetchImpl),
-      search(`${about} AND id_project_gutenberg:*`, 8, FIELDS, fetchImpl),
-    ]);
+const PER_WRITER = 2;
+const PER_PLACE = 8;
+
+/** Keeps a few books by each writer we asked for, so one long career can't fill the list. */
+function byPlace(books, writers) {
+  const count = new Map();
+  const under = (key, max) => (count.get(key) ?? 0) < max;
+  return books.flatMap((b) => {
+    const writer = writers.find((w) => sameWriter(w.name, b.author));
+    if (!writer || !under(writer.name, PER_WRITER) || !under(writer.place, PER_PLACE)) return [];
+    for (const key of [writer.name, writer.place]) count.set(key, (count.get(key) ?? 0) + 1);
+    return [{ ...b, place: writer.place }];
+  });
+}
+
+/**
+ * A fresh handful of books each time, from the whole catalog: some by the writers named for each
+ * place, some on the subjects, and a few that also touch the trend. The catalog returns them in a
+ * random order, because its usual order puts the same famous books first every time.
+ */
+export async function findBooks(subjects, { writers = [], trend = "", exclude = [], fetchImpl = fetch, random = Math.random } = {}) {
+  if (!subjects.length && !writers.length) return [];
+  const sort = `random_${Math.floor(random() * 1e6)}`;
+  const adult = 'language:eng AND -subject:"juvenile fiction"';
+  const run = async (list, by) => {
+    const about = list.length ? anySubject(list) : "";
+    const searches = [
+      by.length && [`(${by.map((w) => `author:"${w.name}"`).join(" OR ")}) AND ${adult} AND readinglog_count:[2 TO *]`, 60],
+      about && [`${about} AND ${adult} AND readinglog_count:[10 TO *] AND ratings_average:[3.7 TO *]`, 16],
+      about && trend && [`${about} AND subject:"${trend}" AND ${adult} AND readinglog_count:[5 TO *]`, 6],
+    ].filter(Boolean);
+    const found = await Promise.allSettled(searches.map(([q, limit]) => search(q, limit, sort, fetchImpl)));
     if (found.every((r) => r.status === "rejected")) throw found[0].reason;
+    const seen = new Set(exclude);
+    const lists = found.map((r) =>
+      (r.status === "fulfilled" ? r.value : []).flatMap((doc) => {
+        const book = toBook(doc, [...list, ...(trend ? [trend] : [])]);
+        if (!book || seen.has(book.id)) return [];
+        seen.add(book.id);
+        return [book];
+      }),
+    );
+    const named = await latinAuthors(lists.flat(), { fetchImpl, init: { headers: agent() } });
+    const theirs = by.length ? lists[0].length : 0;
     const books = new Map();
-    for (const doc of found.flatMap((r) => (r.status === "fulfilled" ? r.value : []))) {
-      const book = toBook(doc, list);
-      if (book && !exclude.includes(book.id) && !books.has(book.id)) books.set(book.id, book);
+    // The catalog has some books twice under different ids.
+    for (const b of [...byPlace(named.slice(0, theirs), by), ...named.slice(theirs)]) {
+      const key = `${b.title} ${b.author}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      if (!books.has(key)) books.set(key, b);
     }
     return [...books.values()];
   };
-  const books = await run(subjects);
+  const books = await run(subjects, writers);
   if (books.length >= 3) return books;
   // Too narrow, such as "receipts in a shoebox": try the single words instead.
   const words = [...new Set(subjects.flatMap((s) => s.split(/[ -]/)))].filter((w) => w.length > 3);
-  return words.length ? run(words) : books;
-}
-
-/** Open Library lists a translated book under its first title. Swap in the English one, and its cover. */
-export async function withEnglishTitles(books, { fetchImpl = fetch } = {}) {
-  try {
-    const keys = books.map((b) => `"/works/${b.id}"`).join(" OR ");
-    const docs = await search(
-      `key:(${keys}) AND language:eng`,
-      books.length,
-      "key,title,editions,editions.title,editions.cover_i",
-      fetchImpl,
-    );
-    const editions = new Map(docs.map((d) => [d.key, d.editions?.docs?.[0]]));
-    return books.map((b) => {
-      const english = editions.get(`/works/${b.id}`);
-      return { ...b, title: english?.title ?? b.title, cover: coverId(english?.cover_i) ?? b.cover ?? null };
-    });
-  } catch {
-    return books;
-  }
+  return words.length ? run(words, []) : books;
 }

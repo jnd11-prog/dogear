@@ -6,10 +6,12 @@ import { Cover, Shelf, Spine } from "@/components/library";
 import { height } from "@/lib/on-shelf";
 import { readClosely, type CloseReadResult } from "@/lib/close-read.functions";
 import { findCovers } from "@/lib/find-book";
-import { FRONT_SHELVES } from "@/lib/front-shelves";
+import { frontShelves } from "@/lib/front-shelves";
 import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
 
 export const Route = createFileRoute("/")({
+  // Drawn once per visit and shared with the browser, so both render the same shelves.
+  loader: () => ({ visit: Math.floor(Math.random() * 1e6) }),
   head: () => ({
     meta: [
       { title: "dogear: a reading room that starts with your writing" },
@@ -42,7 +44,29 @@ const MODES = [
 const logUrl = (b: Book) =>
   `/journal?${new URLSearchParams({ title: b.title, author: b.author, ...(b.cover ? { cover: String(b.cover) } : {}) })}`;
 const workUrl = (b: { id: string }) => `https://openlibrary.org/works/${b.id}`;
+
+/** Books dogear has already shown in this browser, newest last, so it doesn't repeat itself. */
+const SHOWN_KEY = "dogear-shown";
+const MAX_SHOWN = 60;
+function shownBefore(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(SHOWN_KEY) || "[]");
+    return Array.isArray(kept) ? kept.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function remember(ids: string[]) {
+  try {
+    const next = [...new Set([...shownBefore(), ...ids])].slice(-MAX_SHOWN);
+    localStorage.setItem(SHOWN_KEY, JSON.stringify(next));
+  } catch {
+    /* storage is off, so a book may come up twice */
+  }
+}
+
 function Index() {
+  const { visit } = Route.useLoaderData();
   const [text, setText] = useState("");
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("mirror");
   const [exclude, setExclude] = useState<string[]>([]);
@@ -100,9 +124,18 @@ function Index() {
       readClosely({ data: { text: sent } })
         .catch((): CloseReadResult => ({ ok: false, error: lost }))
         .then((r) => setClose({ text: sent, result: r })),
-      recommendBooks({ data: { text: sent, mode, exclude } })
+      recommendBooks({
+        data: {
+          text: sent,
+          mode,
+          exclude: [...new Set([...exclude, ...shownBefore().reverse()])].slice(0, 100),
+        },
+      })
         .catch((): RecommendResult => ({ ok: false, error: lost }))
-        .then(setResult),
+        .then((r) => {
+          if (r.ok) remember(r.picks.map((p) => p.book.id));
+          setResult(r);
+        }),
     ]);
     setLoading(false);
   }
@@ -177,7 +210,7 @@ function Index() {
             </p>
           </div>
           <div className="d-case">
-            {FRONT_SHELVES.map((s) => (
+            {frontShelves(visit).map((s) => (
               <Shelf key={s.name} name={s.name}>
                 {s.books.map((b) => (
                   <li key={b.id} style={height(b)}>
@@ -297,21 +330,23 @@ function Index() {
           <h2>Where the books come from</h2>
           <p className="f-lead">
             Every order searches <a href="https://openlibrary.org">Open Library</a>, a free catalog
-            of millions of books that anyone can edit. It also looks for classics that{" "}
-            <a href="https://www.gutenberg.org">Project Gutenberg</a> gives away. We don’t sell
-            slots or keep a hand-picked list.
+            of millions of books that anyone can edit. Each search draws a country from East Asia,
+            Southeast Asia, the West and the rest of the world, then looks for writers from there.
+            We don’t sell slots or keep a hand-picked list.
           </p>
           <p>
             An AI model reads your writing through Vercel, which only sends it to providers that
-            don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”.
-            It also gets one cleaned subject from a current reading trend in{" "}
+            don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”,
+            and the names of published writers the AI thinks of. It also gets one cleaned subject
+            from a current reading trend in{" "}
             <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>, chosen as a
-            secondary lens. dogear never saves your writing.
+            secondary lens. dogear never saves your writing. Your browser remembers the last 60
+            books it showed you, so they don’t come round again.
           </p>
           <p>
             The covers are real and load from Open Library, so it can tell which ones your browser
             asked for. A book without a cover there gets a plain cloth one. The bookcase at the top
-            is a fixed display, and your picks come from the full catalog.
+            changes each visit and is only for show, and your picks come from the full catalog.
           </p>
         </section>
       </main>

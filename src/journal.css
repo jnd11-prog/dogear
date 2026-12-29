@@ -17,24 +17,48 @@
     margin-bottom: 8px;
     padding: 0;
   }
-  .j-found {
-    display: grid;
-    gap: 8px;
-  }
-  .j-found > button {
+  .j-pick {
     display: flex;
     align-items: center;
-    gap: 16px;
-    text-align: left;
+    gap: 20px;
+    background: var(--panel);
+    border-radius: 24px;
+    padding: 20px 24px;
+  }
+  .j-pick .b-small {
+    flex: none;
+  }
+  .j-two .j-link,
+  .j-ask > .j-link {
+    justify-self: start;
+  }
+  .j-when input {
+    max-width: 240px;
+  }
+  .j-when .j-link {
+    margin-left: 8px;
+  }
+  .j-ask label {
+    font-size: 22px;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .j-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .j-words button {
     font: inherit;
     color: var(--ink);
     background: var(--panel);
     border: 2px solid transparent;
     border-radius: 24px;
-    padding: 12px 20px;
+    min-height: 44px;
+    padding: 0 16px;
     cursor: pointer;
   }
-  .j-found > button:hover {
+  .j-words button:hover {
     border-color: var(--line);
   }
   .j-says {

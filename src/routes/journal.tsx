@@ -17,7 +17,9 @@ import {
   type Insights,
 } from "@/lib/journal";
 import { exampleEntries } from "@/lib/journal-example";
-import { findBook, findCover, type FoundBook } from "@/lib/find-book";
+import { FindWork } from "@/components/find-work";
+import { findCover } from "@/lib/find-book";
+import { FEELING_WORDS, promptFor, startWith, withoutStarter } from "@/lib/journal-prompts";
 import { findThemes } from "@/lib/themes.functions";
 import { cleanName } from "../../shared/themes.mjs";
 import "../journal.css";
@@ -136,8 +138,11 @@ function Journal() {
   const [locked, setLocked] = useState(false);
   const [example, setExample] = useState<Entry[] | null>(null);
   const [form, setForm] = useState(() => blank("read"));
-  const [matches, setMatches] = useState<FoundBook[] | null>(null);
-  const [finding, setFinding] = useState(false);
+  // How the book gets in: the search box, the book it found, or typed by hand.
+  const [via, setVia] = useState<"search" | "found" | "hand">("search");
+  const [dated, setDated] = useState(false);
+  const [turn, setTurn] = useState(0);
+  const textBox = useRef<HTMLTextAreaElement>(null);
   const [covering, setCovering] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -163,6 +168,7 @@ function Journal() {
     };
     load();
     setReady(true);
+    setTurn(Math.floor(Math.random() * 100));
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY || e.key === null) load();
     };
@@ -171,13 +177,14 @@ function Journal() {
   }, []);
 
   useEffect(() => {
-    if (search.title)
-      setForm({
-        ...blank("read"),
-        title: search.title,
-        author: search.author ?? "",
-        cover: search.cover ?? null,
-      });
+    if (!search.title) return;
+    setVia("found");
+    setForm({
+      ...blank("read"),
+      title: search.title,
+      author: search.author ?? "",
+      cover: search.cover ?? null,
+    });
   }, [search.title, search.author, search.cover]);
 
   function save(next: Entry[]) {
@@ -228,7 +235,9 @@ function Journal() {
       ...(cover && form.kind === "read" ? { cover } : {}),
       title: form.title.trim(),
       author: form.kind === "read" ? form.author.trim() : "",
-      text: form.text.trim(),
+      text: withoutStarter(form.text),
+      // Read the clock now, in case the page has been open since yesterday.
+      date: dated ? form.date : localDay(),
       feeling: form.kind === "read" ? form.feeling : null,
       id: crypto.randomUUID(),
       themes: [],
@@ -236,20 +245,10 @@ function Journal() {
     if (save([...latest.current, entry])) setStatus("Saved in this browser.");
     setUndo(null);
     setForm(blank(form.kind));
-    setMatches(null);
+    setVia("search");
+    setDated(false);
+    setTurn((n) => n + 1);
     if (entry.text.length >= MIN_TEXT) void readThemes(entry);
-  }
-
-  async function lookUp() {
-    setFinding(true);
-    setMatches(null);
-    try {
-      setMatches(await findBook(form.title));
-    } catch {
-      setMatches([]);
-    } finally {
-      setFinding(false);
-    }
   }
 
   async function addCovers() {
@@ -302,9 +301,8 @@ function Journal() {
   const tagged = entries.some((e) => e.themes.length);
   const isRead = form.kind === "read";
   const canAdd =
-    Boolean(form.date) &&
-    form.date <= localDay() &&
-    (isRead ? form.title.trim().length > 0 : form.text.trim().length > 0);
+    (!dated || (Boolean(form.date) && form.date <= localDay())) &&
+    (isRead ? form.title.trim().length > 0 : withoutStarter(form.text).length > 0);
 
   return (
     <div className="fam">
@@ -405,7 +403,7 @@ function Journal() {
 
         {!example && !locked && (
           <section className="f-pad f-sec" id="log">
-            <h2>Log something</h2>
+            <h2>What stayed with you?</h2>
             <form
               className="j-form"
               onSubmit={(e) => {
@@ -432,32 +430,73 @@ function Journal() {
                   </label>
                 ))}
               </fieldset>
-              <div className="j-two">
-                <div className="f-field">
-                  <label htmlFor="title">{isRead ? "Book" : "Title (optional)"}</label>
-                  <input
-                    id="title"
-                    value={form.title}
-                    maxLength={300}
-                    required={isRead}
-                    onChange={(e) => {
-                      setMatches(null);
-                      setForm((f) => ({ ...f, title: e.target.value, cover: null }));
-                    }}
-                  />
+              {isRead && via === "search" && (
+                <FindWork
+                  label="What did you read?"
+                  hint="Start typing a title or a writer"
+                  onPick={({ title, author, cover }) => {
+                    setForm((f) => ({ ...f, title, author, cover }));
+                    setVia("found");
+                  }}
+                  onManual={(typed) => {
+                    setForm((f) => ({ ...f, title: typed, author: "", cover: null }));
+                    setVia("hand");
+                  }}
+                />
+              )}
+              {isRead && via === "found" && (
+                <div className="j-pick">
+                  <span className="b-small">
+                    <Cover book={form} />
+                  </span>
+                  <div>
+                    <h3>{form.title}</h3>
+                    <p className="f-soft">{form.author}</p>
+                    <button
+                      type="button"
+                      className="j-link"
+                      onClick={() => {
+                        setForm((f) => ({ ...f, title: "", author: "", cover: null }));
+                        setVia("search");
+                      }}
+                    >
+                      Pick a different book
+                    </button>
+                  </div>
                 </div>
-                {isRead && (
+              )}
+              {(!isRead || via === "hand") && (
+                <div className="j-two">
                   <div className="f-field">
-                    <label htmlFor="author">Author</label>
+                    <label htmlFor="title">{isRead ? "Title" : "Title (optional)"}</label>
                     <input
-                      id="author"
-                      value={form.author}
-                      maxLength={200}
-                      onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))}
+                      id="title"
+                      value={form.title}
+                      maxLength={300}
+                      required={isRead}
+                      onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                     />
                   </div>
-                )}
-                <div className="f-field">
+                  {isRead && (
+                    <div className="f-field">
+                      <label htmlFor="author">Writer</label>
+                      <input
+                        id="author"
+                        value={form.author}
+                        maxLength={200}
+                        onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))}
+                      />
+                    </div>
+                  )}
+                  {isRead && (
+                    <button type="button" className="j-link" onClick={() => setVia("search")}>
+                      Search again
+                    </button>
+                  )}
+                </div>
+              )}
+              {dated ? (
+                <div className="f-field j-when">
                   <label htmlFor="date">Date</label>
                   <input
                     id="date"
@@ -468,53 +507,13 @@ function Journal() {
                     onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
                   />
                 </div>
-              </div>
-              {isRead && (
-                <div className="j-found">
-                  <div className="f-row">
-                    <button
-                      type="button"
-                      className="j-link"
-                      disabled={finding || form.title.trim().length < 2}
-                      onClick={() => void lookUp()}
-                    >
-                      {finding ? "Looking…" : "Look up this title on Open Library"}
-                    </button>
-                  </div>
-                  <div aria-live="polite" className="j-found">
-                    {matches?.length === 0 && (
-                      <p className="f-small">
-                        Open Library didn't find that title. You can type the author in yourself.
-                      </p>
-                    )}
-                    {matches?.map((b) => (
-                      <button
-                        type="button"
-                        key={b.key}
-                        onClick={() => {
-                          setForm((f) => ({
-                            ...f,
-                            title: b.title,
-                            author: b.author,
-                            cover: b.cover,
-                          }));
-                          setMatches(null);
-                        }}
-                      >
-                        <span className="b-small">
-                          <Cover book={b} />
-                        </span>
-                        <span>
-                          <b>{b.title}</b>
-                          <br />
-                          <span className="f-small f-soft">
-                            {[b.author, b.year].filter(Boolean).join(", ")}
-                          </span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              ) : (
+                <p className="j-when">
+                  <span suppressHydrationWarning>Today, {niceDate(form.date)}</span>{" "}
+                  <button type="button" className="j-link" onClick={() => setDated(true)}>
+                    It was another day
+                  </button>
+                </p>
               )}
               {isRead && (
                 <fieldset className="f-choice">
@@ -532,21 +531,48 @@ function Journal() {
                   ))}
                 </fieldset>
               )}
-              <div className="f-field">
-                <label htmlFor="text">
-                  {isRead ? "What stayed with you? (optional)" : "Your writing"}
-                </label>
+              <div className="f-field j-ask">
+                <label htmlFor="text">{promptFor(form, turn)}</label>
+                <button type="button" className="j-link" onClick={() => setTurn((n) => n + 1)}>
+                  Ask me something else
+                </button>
+                <div className="j-words" role="group" aria-label="Start with a feeling">
+                  {FEELING_WORDS.map((w) => (
+                    <button
+                      type="button"
+                      key={w}
+                      onClick={() => {
+                        const text = startWith(form.text, form.kind, w);
+                        setForm((f) => ({ ...f, text }));
+                        // After React has put the new words in the box.
+                        setTimeout(() => {
+                          textBox.current?.focus();
+                          textBox.current?.setSelectionRange(text.length, text.length);
+                        });
+                      }}
+                    >
+                      {w}
+                    </button>
+                  ))}
+                </div>
                 <textarea
+                  ref={textBox}
                   id="text"
-                  rows={7}
+                  rows={6}
                   maxLength={6000}
                   value={form.text}
+                  placeholder={
+                    isRead
+                      ? "One line is enough."
+                      : "Answer that, or paste something you already wrote."
+                  }
                   aria-describedby="text-help"
                   onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
                 />
                 <p id="text-help" className="f-small f-soft">
-                  Dogear finds themes in entries of {MIN_TEXT} characters or more. You can add your
-                  own after saving.
+                  {isRead && "You can leave this empty. "}
+                  Dogear finds themes in entries of {MIN_TEXT} characters or more, and you can add
+                  your own after saving.
                 </p>
               </div>
               <div className="f-row">

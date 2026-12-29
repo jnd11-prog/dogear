@@ -21,6 +21,8 @@ export const DEVICES = [
 ];
 export const MAX_PATTERNS = 7;
 export const MAX_THEMES = 3;
+/** The three ways a three-story thesis can open. "I used to think" turns "I say" into "I now think". */
+export const OPENERS = ["they say", "I used to think", "someone might reasonably think"];
 const MAX_MARKS = 5; // passages one pattern can point at
 // The model that recommends books is too weak for this: it described dashes and ellipses that weren't there.
 // This one read best of the models on the gateway's free tier.
@@ -63,7 +65,8 @@ export function readingInstructions(text = "") {
     "",
     "opens: the number of the pattern most readers would miss and be most surprised by, counting from 1. The page opens on it.",
     "headline: under 10 words, sentence case. State your argument about this piece in concrete terms, using something that is in it. A headline that could sit on another piece is wrong, and so is one that reports what happens. Too weak: \"The kettle is still warm.\" Strong: \"One 'still' puts a second person in the room.\"",
-    "thesis: a three-story thesis. You fill the four blanks in this sentence, and the page prints the rest, so your words have to finish it grammatically: Although someone might reasonably think [they] about this text, I say [say] because [because]. This matters because [matters].",
+    "thesis: a three-story thesis. You fill the four blanks in this sentence, and the page prints the rest, so your words have to finish it grammatically: Although [opener] [they] about this text, I say [say] because [because]. This matters because [matters].",
+    `- opener: whichever of the three is true of the view in "they". "${OPENERS[0]}" when it is what people commonly say about this kind of text or subject. "${OPENERS[1]}" when it is what a first read gives you and a second read overturns. "${OPENERS[2]}" when it is a careful view that the text itself supports.`,
     "- they: a reading a careful person could defend, as a clause starting with \"that\". Under 16 words.",
     "- say: your interpretation of how the writing works, one that someone could dispute, as a clause starting with \"that\". Name the literary technique in it. Under 22 words.",
     "- because: the evidence, meaning which techniques do this and in which words, quoted exactly. Under 32 words.",
@@ -105,7 +108,7 @@ export const READING_SCHEMA = object({
   },
   opens: { type: "integer" },
   headline: str,
-  thesis: object({ they: str, say: str, because: str, matters: str }),
+  thesis: object({ opener: { type: "string", enum: OPENERS }, they: str, say: str, because: str, matters: str }),
   question: str,
 });
 
@@ -120,13 +123,13 @@ const BLANKS = ["they", "say", "because", "matters"];
 /** Makes a blank finish the sentence around it: no repeated opener, no capital, no full stop. */
 const blank = (s) =>
   line(s, 400)
-    .replace(/^(?:although\b.*?\bthink|i say|this matters because|because)\s+/i, "")
+    .replace(/^(?:although\b.*?\b(?:think|say)|i say|i now think|this matters because|because)\s+/i, "")
     .replace(/^(?:That|The|This|These|It|Its|A|An|You|Your|Each|Every|By|In|What|They|There|When|If)\b/, (w) => w.toLowerCase())
     .replace(/[.\s]+$/, "");
 /** The thesis needs all four blanks. With one missing there is no sentence, so there's no thesis. */
 const checkThesis = (raw) => {
   const parts = BLANKS.map((k) => blank(raw?.[k]));
-  return parts.every(Boolean) ? Object.fromEntries(BLANKS.map((k, i) => [k, parts[i]])) : null;
+  return parts.every(Boolean) ? { opener: OPENERS.includes(raw.opener) ? raw.opener : OPENERS[2], ...Object.fromEntries(BLANKS.map((k, i) => [k, parts[i]])) } : null;
 };
 
 /**

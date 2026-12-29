@@ -119,12 +119,14 @@ test("a note that runs on is cut to three sentences", async () => {
 test("the thesis blanks fit the sentence around them, and a missing blank drops the thesis", () => {
   const thesis = {
     they: "That it is a list.",
-    say: "I say that the list is an elegy",
+    say: "I now think that the list is an elegy",
     because: "because \"kept\" comes back",
     matters: "This matters because it moves the grief into the order.",
   };
   const read = (t) => checkReading({ themes, patterns: [p(["kept"])], thesis: t }, text).thesis;
-  assert.deepEqual(read(thesis), {
+  assert.equal(read({ ...thesis, opener: "I used to think" }).opener, "I used to think");
+  assert.deepEqual(read({ ...thesis, opener: "whatever" }), {
+    opener: "someone might reasonably think",
     they: "that it is a list",
     say: "that the list is an elegy",
     because: "\"kept\" comes back",

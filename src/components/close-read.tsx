@@ -81,10 +81,10 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
       <h2>{reading.headline}</h2>
       {reading.thesis && (
         <p className="c-thesis">
-          Although someone might reasonably think <span>{reading.thesis.they}</span> about this
-          text, I say <mark>{reading.thesis.say}</mark> because{" "}
-          <span>{reading.thesis.because}</span>. This matters because{" "}
-          <span>{reading.thesis.matters}</span>.
+          Although {reading.thesis.opener} <span>{reading.thesis.they}</span> about this text, I{" "}
+          {reading.thesis.opener === "I used to think" ? "now think" : "say"}{" "}
+          <mark>{reading.thesis.say}</mark> because <span>{reading.thesis.because}</span>. This
+          matters because <span>{reading.thesis.matters}</span>.
         </p>
       )}
 

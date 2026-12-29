@@ -21,7 +21,13 @@ export type Reading = {
   themes: Code[];
   headline: string;
   /** The four blanks of the thesis sentence, or null when one is missing. */
-  thesis: { they: string; say: string; because: string; matters: string } | null;
+  thesis: {
+    opener: "they say" | "I used to think" | "someone might reasonably think";
+    they: string;
+    say: string;
+    because: string;
+    matters: string;
+  } | null;
   question: string;
   measure: Measure;
   /** Quotes the model gave that aren't in the text. */

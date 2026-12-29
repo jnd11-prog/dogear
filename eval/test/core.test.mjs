@@ -1,7 +1,9 @@
 // Run: npm run test:node
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanSubjects, findBooks, withEnglishTitles } from "../../shared/open-books.mjs";
+import { latinAuthors, latinName } from "../../shared/author-names.mjs";
+import { cleanSubjects, findBooks } from "../../shared/open-books.mjs";
+import { REGIONS, cleanWriters, drawPlaces, sameWriter } from "../../shared/places.mjs";
 import { humanize, tells } from "../../shared/plain-writing.mjs";
 import {
   TREND_LENSES,
@@ -38,43 +40,80 @@ test("cleanSubjects lets short subjects through and stops names, long phrases an
   assert.deepEqual(cleanSubjects(undefined), []);
 });
 
-test("findBooks merges both searches, skips excluded and incomplete records, and marks free books", async () => {
+test("findBooks skips excluded, incomplete, repeated and study-guide records, and marks free books", async () => {
   const seen = [];
-  const docs = [doc(1), doc(2, { ebook_access: "public" }), doc(3), doc(4, { author_name: undefined }), doc(5)];
-  const books = await findBooks(["grief"], { exclude: ["OL1W"], fetchImpl: catalog(docs, seen) });
-  assert.deepEqual(books.map((b) => b.id), ["OL2W", "OL3W", "OL5W"]);
+  const docs = [doc(1), doc(2, { ebook_access: "public" }), doc(3), doc(4, { author_name: undefined }), doc(5, { title: "book 3!" }), doc(6, { title: "Study Guide" })];
+  const books = await findBooks(["grief"], { trend: "community", exclude: ["OL1W"], fetchImpl: catalog([...docs, doc(7)], seen) });
+  assert.deepEqual(books.map((b) => b.id), ["OL2W", "OL3W", "OL7W"]);
   assert.equal(books[0].free, true);
+  assert.equal("authorKey" in books[0], false);
   assert.equal(seen.length, 2);
   assert.match(seen[0], /subject:"grief".*language:eng/);
-  assert.match(seen[1], /id_project_gutenberg:\*/);
+  assert.match(seen[1], /subject:"grief".*subject:"community"/);
+});
+
+test("each order searches in a new random order", async () => {
+  const sorts = [];
+  const fetchImpl = async (url) => (sorts.push(new URL(url).searchParams.get("sort")), { ok: true, json: async () => ({ docs: [doc(1), doc(2), doc(3)] }) });
+  await findBooks(["grief"], { fetchImpl, random: () => 0.25 });
+  await findBooks(["grief"], { fetchImpl, random: () => 0.5 });
+  assert.deepEqual(sorts, ["random_250000", "random_500000"]);
+});
+
+test("books by the named writers are tagged with a place, and one writer can't fill the list", async () => {
+  const writers = [{ name: "Yoko Ogawa", place: "Japan" }, { name: "Eka Kurniawan", place: "Indonesia" }];
+  const by = (n, author_name) => doc(n, { author_name: [author_name] });
+  const docs = [by(1, "Yōko Ogawa"), by(2, "Ogawa, Yoko"), by(3, "Yoko Ogawa"), by(4, "Eka Kurniawan"), by(5, "A Translator")];
+  const fetchImpl = async (url) => ({ ok: true, json: async () => ({ docs: new URL(url).searchParams.get("q").startsWith("(author:") ? docs : [] }) });
+  const books = await findBooks(["grief"], { writers, fetchImpl });
+  assert.deepEqual(books.map((b) => [b.id, b.place]), [["OL1W", "Japan"], ["OL2W", "Japan"], ["OL4W", "Indonesia"]]);
 });
 
 test("findBooks tries single words when a subject finds too little", async () => {
   const seen = [];
   await findBooks(["kitchen windowsills"], { fetchImpl: catalog([], seen) });
-  assert.match(seen[2], /subject:"kitchen" OR subject:"windowsills"/);
+  assert.match(seen[1], /subject:"kitchen" OR subject:"windowsills"/);
 });
 
-test("findBooks survives one failed search, not two", async () => {
+test("findBooks survives one failed search, not all of them", async () => {
   let n = 0;
   const half = async (url) => (n++ ? { ok: false, status: 500 } : catalog([doc(1), doc(2), doc(3)])(url));
-  assert.equal((await findBooks(["grief"], { fetchImpl: half })).length, 3);
+  assert.equal((await findBooks(["grief"], { trend: "community", fetchImpl: half })).length, 3);
   await assert.rejects(findBooks(["grief"], { fetchImpl: async () => ({ ok: false, status: 429 }) }));
 });
 
-test("translated books get their English title, and a failed lookup keeps the first one", async () => {
-  const books = [{ id: "OL1W", title: "Das Parfum" }];
-  const docs = [{ key: "/works/OL1W", editions: { docs: [{ title: "Perfume" }] } }];
-  assert.equal((await withEnglishTitles(books, { fetchImpl: catalog(docs) }))[0].title, "Perfume");
-  assert.equal((await withEnglishTitles(books, { fetchImpl: async () => ({ ok: false }) }))[0].title, "Das Parfum");
+test("the English edition's title and cover win, and -1 means no cover", async () => {
+  const ed = (title, cover_i) => ({ editions: { docs: [{ title, cover_i }] } });
+  const docs = [doc(1, { title: "Das Parfum", cover_i: 5, ...ed("Perfume", 9) }), doc(2, { cover_i: 7, ...ed("T", -1) }), doc(3, { cover_i: -1 })];
+  const books = await findBooks(["grief"], { fetchImpl: catalog(docs) });
+  assert.deepEqual(books.map((b) => [b.title, b.cover]), [["Perfume", 9], ["T", 7], ["Book 3", null]]);
 });
 
-test("covers come from the English edition, then the work, and -1 means none", async () => {
-  const [a, b] = await findBooks(["grief"], { fetchImpl: catalog([doc(1, { cover_i: 5 }), doc(2, { cover_i: -1 })]) });
-  assert.deepEqual([a.cover, b.cover], [5, null]);
-  const docs = [{ key: "/works/OL1W", editions: { docs: [{ title: "T", cover_i: 9 }] } }, { key: "/works/OL2W", editions: { docs: [{ title: "T", cover_i: -1 }] } }];
-  const books = await withEnglishTitles([{ id: "OL1W", cover: 5 }, { id: "OL2W", cover: 7 }], { fetchImpl: catalog(docs) });
-  assert.deepEqual(books.map((x) => x.cover), [9, 7]);
+test("a writer filed in another script gets the Latin name on their record", async () => {
+  assert.equal(latinName({ personal_name: "Murakami, Haruki" }), "Haruki Murakami");
+  assert.equal(latinName({ alternate_names: ["村上春樹", "HARUKI MURAKAMI"] }), "Haruki Murakami");
+  assert.equal(latinName({ alternate_names: ["村上春樹"] }), null);
+  const books = [{ author: "吉本 ばなな", authorKey: "OL1A" }, { author: "Han Kang", authorKey: "OL2A" }, { author: "余华", authorKey: "OL3A" }];
+  const fetchImpl = async (url) => (url.includes("OL1A") ? { ok: true, json: async () => ({ personal_name: "Yoshimoto, Banana" }) } : { ok: false });
+  assert.deepEqual(await latinAuthors(books, { fetchImpl }), [{ author: "Banana Yoshimoto" }, { author: "Han Kang" }, { author: "余华" }]);
+});
+
+test("every order draws one place from each region", () => {
+  for (const r of [0, 0.4, 0.999]) {
+    const places = drawPlaces(() => r);
+    assert.equal(places.length, 4);
+    Object.values(REGIONS).forEach((list, i) => assert.ok(list.includes(places[i])));
+  }
+});
+
+test("cleanWriters stops names from the writing, search syntax and places nobody asked for", () => {
+  const places = ["Japan", "Indonesia"];
+  const w = (name, place = "Japan") => ({ name, place });
+  const raw = [w("Yoko Ogawa"), w("Marisol Santos"), w('A" OR title:"b'), w("Ogawa"), w("Yoko Ogawa"), w("Han Kang", "Mars"), w("Jun'ichirō Tanizaki"), w("Banana Yoshimoto"), w("Kōbō Abe"), w("Eka Kurniawan", "Indonesia"), null];
+  assert.deepEqual(cleanWriters(raw, places, "I miss Marisol.").map((x) => x.name), ["Yoko Ogawa", "Jun'ichirō Tanizaki", "Banana Yoshimoto", "Eka Kurniawan"]);
+  assert.deepEqual(cleanWriters(undefined, places), []);
+  assert.equal(sameWriter("Kang Han", "Han Kang"), true);
+  assert.equal(sameWriter("Yu Hua", "Yu Miri"), false);
 });
 
 test("both prompts carry the prompt-injection guard and the writing rules", () => {
@@ -114,10 +153,11 @@ test("recommend goes from writing to books that were really found", async () => 
   assert.deepEqual(r.picks.map((p) => p.book.title), ["Book 1", "Book 2", "Book 3"]);
   assert.deepEqual(r.trend, { id: "collective-kinship", label: "Collective Kinship" });
   assert.equal(r.subjects.length, 2);
-  assert.match(seen[0], /subject:"community"/);
+  assert.match(seen[1], /subject:"community"/);
   assert.deepEqual(asked[0].schema.properties.trend.enum, Object.keys(TREND_LENSES));
   assert.deepEqual(asked.map((p) => p.name), ["reading", "picks"]);
   assert.match(asked[1].instructions, /Collective Kinship/);
+  assert.match(asked[1].instructions, /three different places/);
   await assert.rejects(recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([]) }), (e) => e.statusCode === 404);
 });
 
