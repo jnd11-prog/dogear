@@ -135,6 +135,15 @@ test("checkPicks counts and drops made-up and repeated books", () => {
   assert.deepEqual(checkPicks(null, ids).picks, []);
 });
 
+test("three picks come from three countries, and a repeat only fills a gap", () => {
+  const ids = ["a", "b", "c", "d"];
+  const books = [{ id: "a", author: "A", place: "Myanmar" }, { id: "b", author: "B" }, { id: "c", author: "C" }, { id: "d", author: "C" }];
+  const from = (id, country) => ({ id, country, why: "" });
+  const kept = (...picks) => checkPicks({ picks }, ids, books).picks.map((p) => p.id);
+  assert.deepEqual(kept(from("a", "Japan"), from("b", "Burma"), from("c", "the UK"), from("d", "France")), ["a", "c", "b"]);
+  assert.deepEqual(kept(from("b", "China"), from("a", ""), from("c", "England")), ["b", "a", "c"]);
+});
+
 test("recommend goes from writing to books that were really found", async () => {
   const asked = [];
   const ask = async (p) => {

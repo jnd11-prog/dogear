@@ -106,7 +106,7 @@ export function pickInstructions(mode, books, trendId) {
   const trendNote = trend
     ? `Current trend lens: ${trend.label} (${trend.description}). Use it only as a secondary consideration; the writing remains the primary guide.`
     : "";
-  return `You are the reader at dogear, an independent reading room. Read the user's writing sample and recommend exactly 3 different books from this list only. ${MODES[mode]} The three books must come from three different places and three different writers, and at least one from Asia when the list has one that fits. Pass over the book everyone already knows when a less expected one fits as well. Prefer books you know well enough to describe truthfully, and never invent a plot. Be honest and specific; never flatter. ${trendNote} ${PLAIN_WRITING} ${GUARD}\n\nBooks:\n${books
+  return `You are the reader at dogear, an independent reading room. Read the user's writing sample and rank the 5 books from this list only that suit it best, best first. The reader sees three of them. ${MODES[mode]} Each book must come from a different country and a different writer, and at least one of the first three from Asia when the list has one that fits. Name the country each writer is from. Pass over the book everyone already knows when a less expected one fits as well. Prefer books you know well enough to describe truthfully, and never invent a plot. Be honest and specific; never flatter. ${trendNote} ${PLAIN_WRITING} ${GUARD}\n\nBooks:\n${books
     .map((b) => `- ${b.id}: ${b.title} by ${b.author}${b.year ? ` (${b.year})` : ""}${b.place ? `, from ${b.place}` : ""}. Subjects: ${b.subjects.join(", ")}`)
     .join("\n")}`;
 }
@@ -120,13 +120,14 @@ export function pickSchema(ids) {
     properties: {
       picks: {
         type: "array",
-        description: "Exactly 3 distinct books",
+        description: "Exactly 5 distinct books, best first",
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["id", "why"],
+          required: ["id", "country", "why"],
           properties: {
             id: { type: "string", enum: ids },
+            country: { type: "string", description: "The one country the writer is from, such as Japan" },
             why: { type: "string", description: "2 sentences, second person, citing specifics from the writing" },
           },
         },
@@ -135,21 +136,37 @@ export function pickSchema(ids) {
   };
 }
 
+const SAME = { usa: "united states", us: "united states", america: "united states", uk: "britain", "united kingdom": "britain", "great britain": "britain", england: "britain", scotland: "britain", wales: "britain", korea: "south korea", burma: "myanmar" };
+const country = (s) => {
+  const name = typeof s === "string" ? s.toLowerCase().replace(/^the /, "").replace(/\./g, "").trim() : "";
+  return SAME[name] ?? name;
+};
+
 /**
- * Drops picks that weren't on the list, repeats, and anything past three.
+ * Drops picks that weren't on the list and repeats, then keeps three. The first three from different
+ * countries and writers win; a repeat gets in only when the others run out.
  * The counts let the eval report each kind of failure separately.
  */
-export function checkPicks(data, ids) {
+export function checkPicks(data, ids, books = []) {
   const flags = { schemaValid: false, offList: 0, duplicates: 0 };
   const raw = Array.isArray(data?.picks) ? data.picks : [];
   const picks = new Map();
+  const seen = new Set();
+  const repeats = [];
   for (const p of raw) {
     if (!ids.includes(p?.id)) flags.offList++;
     else if (picks.has(p.id)) flags.duplicates++;
-    else picks.set(p.id, { id: p.id, why: typeof p.why === "string" ? p.why : "" });
+    else {
+      const book = books.find((b) => b.id === p.id);
+      const keys = [country(book?.place ?? p.country), book?.author?.toLowerCase()].filter(Boolean);
+      if (keys.some((k) => seen.has(k))) repeats.push(p.id);
+      else keys.forEach((k) => seen.add(k));
+      picks.set(p.id, { id: p.id, why: typeof p.why === "string" ? p.why : "" });
+    }
   }
-  flags.schemaValid = raw.length === 3 && picks.size === 3;
-  return { flags, picks: [...picks.values()].slice(0, 3) };
+  flags.schemaValid = raw.length >= 3 && picks.size === raw.length;
+  const fresh = [...picks.keys()].filter((id) => !repeats.includes(id));
+  return { flags, picks: [...fresh, ...repeats].slice(0, 3).map((id) => picks.get(id)) };
 }
 
 export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl = fetch, random = Math.random }) {
@@ -170,7 +187,7 @@ export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl =
 
   const ids = candidates.map((b) => b.id);
   const answer = await ask({ name: "picks", instructions: pickInstructions(mode, candidates, trendId), text, schema: pickSchema(ids) });
-  const { flags, picks } = checkPicks(answer, ids);
+  const { flags, picks } = checkPicks(answer, ids, candidates);
   if (!picks.length) throw fail(502, "We couldn't read that just now. Please try again.");
   const voice = typeof read.voice === "string" ? read.voice : "";
   const books = picks.map((p) => candidates.find((b) => b.id === p.id));
