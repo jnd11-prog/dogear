@@ -1,0 +1,164 @@
+/* A text as stickers. One square is 1em, and the sheet picks the size that fills it. */
+.fam {
+  .w-sheet {
+    --ratio: 1;
+    /* The fewest squares across, so a short text doesn't get huge. */
+    --least: 11;
+    container-type: inline-size;
+    aspect-ratio: var(--ratio);
+    overflow: hidden;
+    color: var(--ink);
+  }
+  .w-sheet > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.22em 0.5em;
+    /* sqrt(area / squares), with room for the gaps and the ragged edge. */
+    font-size: min(
+      calc(var(--fit, 1) * 100cqw / var(--least)),
+      calc(var(--fit, 1) * 100cqw / sqrt(var(--n) * 1.42 * var(--ratio)))
+    );
+    line-height: 1;
+  }
+  .w-word {
+    position: relative;
+    display: inline-flex;
+    height: 1em;
+  }
+  .w-word b {
+    width: 1em;
+    text-align: center;
+    font-size: 1em;
+    line-height: 1;
+    font-weight: 800;
+    font-stretch: 86%;
+    text-transform: uppercase;
+  }
+  .w-short b {
+    width: auto;
+    margin-right: 0.05em;
+  }
+  .w-word b::first-line {
+    font-size: 1.28em;
+    line-height: 0.8;
+  }
+  .w-word i {
+    display: block;
+    width: calc(var(--k) * 1em);
+    height: 1em;
+  }
+  .w-dots {
+    background: radial-gradient(circle closest-side, var(--a) 96%, transparent) 0 0 / 1em 1em;
+  }
+  .w-bar {
+    background: var(--a);
+  }
+  .w-spot {
+    background:
+      radial-gradient(circle 0.4em at calc(100% - 0.5em) 50%, var(--b) 96%, transparent), var(--a);
+  }
+  .w-check {
+    background: conic-gradient(var(--a) 25%, var(--b) 0 50%, var(--a) 0 75%, var(--b) 0) 0 0 / 1em
+      1em;
+  }
+  .w-half {
+    background:
+      radial-gradient(circle 0.5em at 50% 100%, var(--a) 96%, transparent) 0 0 / 1em 1em,
+      var(--b);
+  }
+  .w-pair {
+    display: inline-flex;
+    gap: 0.15em;
+  }
+  .w-stop {
+    width: 0.4em;
+    height: 0.4em;
+    align-self: flex-end;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .w-big {
+    width: 1em;
+    height: 1em;
+  }
+  .w-break {
+    flex-basis: 100%;
+  }
+
+  .w-a-red {
+    --a: #ff4f2e;
+  }
+  .w-a-orange {
+    --a: #ff9d1e;
+  }
+  .w-a-yellow {
+    --a: #f3ee1d;
+  }
+  .w-a-green {
+    --a: #37c95a;
+  }
+  .w-a-pink {
+    --a: #ff8acb;
+  }
+  .w-a-teal {
+    --a: #1fb5c2;
+  }
+  .w-a-blue {
+    --a: #2b56f5;
+  }
+  .w-a-wine {
+    --a: #8c1d33;
+  }
+  .w-b-red {
+    --b: #ff4f2e;
+  }
+  .w-b-orange {
+    --b: #ff9d1e;
+  }
+  .w-b-yellow {
+    --b: #f3ee1d;
+  }
+  .w-b-green {
+    --b: #37c95a;
+  }
+  .w-b-pink {
+    --b: #ff8acb;
+  }
+  .w-b-teal {
+    --b: #1fb5c2;
+  }
+  .w-b-blue {
+    --b: #2b56f5;
+  }
+  .w-b-wine {
+    --b: #8c1d33;
+  }
+  /* In a reading the color is the theme's, and everything outside one goes quiet. */
+  .w-word[class*="c-hue"] {
+    --a: var(--mark);
+    --b: var(--ink);
+  }
+  .w-quiet {
+    --a: #e2e4e8;
+    --b: #f0f1f3;
+    color: #a9adb5;
+  }
+
+  /* Point at a sticker, or peek at all of them, to see the word under it. */
+  .w-word:hover::after,
+  .w-peek .w-word::after {
+    content: attr(data-word);
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1em;
+    font-weight: 800;
+    font-stretch: 75%;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--ground);
+  }
+}

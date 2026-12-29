@@ -7,7 +7,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Finds covers for imported books, from the browser and at Open Library's pace of one search a
- * second. Only ISBNs are sent. Books it can't match keep their plain cloth cover.
+ * second. Only ISBNs are sent. Books it can't match keep the cover made from their title.
  */
 export async function findImportedCovers(
   say: (found: number) => void,

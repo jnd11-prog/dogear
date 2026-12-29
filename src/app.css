@@ -1,10 +1,11 @@
-/* dogear as a grid notebook: squared paper, black type, dot stickers and strips of neon tape.
-   A dot or a strip always means something: a theme, a mode, a shelf, or where you are.
+/* dogear's look: the words themselves turn into stickers (word-sheet.css), on a plain white page.
+   A colour or a dot always means something: a word, a theme, a mode, or where you are.
    family.css is shared with other projects, so dogear's own choices are made here.
    Archivo is under the SIL Open Font License. */
 @font-face {
   font-family: Archivo;
   font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-display: swap;
   src: url(/family/archivo.woff2) format("woff2");
 }
@@ -18,26 +19,13 @@
   --go: #111111;
   --goink: #ffffff;
   --focus: #1f55d6;
-  /* The sticker sheet. Black text passes on all of them. */
+  /* Black text passes on it. */
   --dot-red: #ff5a36;
-  --dot-orange: #ffa12b;
-  --dot-green: #6fe34f;
-  --tape-pink: #ff8cc6;
-  --tape-yellow: #ecff4d;
-  --tape-teal: #6fd3dc;
-  --tape-orange: #ffb673;
-  --tape-green: #a5ee8a;
-  /* Squared paper. Type, boxes and gaps on it are whole squares, so lines never cut through words. */
+  /* One step of space. */
   --cell: 30px;
-  --square: #e6eaf0;
-  --gx: calc(50% + var(--cell) / 2);
-  --grid:
-    linear-gradient(var(--square) 1px, transparent 1px) 0 0 / var(--cell) var(--cell),
-    linear-gradient(90deg, var(--square) 1px, transparent 1px) var(--gx) 0 / var(--cell) var(--cell);
   @media (max-width: 760px) {
-    /* Thirteen squares across any phone. */
+    /* Thirteen steps across any phone. */
     --cell: calc(100vw / 13);
-    --gx: 0px;
   }
   font-family: Archivo, system-ui, sans-serif;
   h1,
@@ -52,7 +40,7 @@
     outline-color: var(--focus);
     border-radius: 0;
   }
-  /* Everything lines up with the squared paper's columns. */
+  /* Everything lines up with the same edges. */
   .f-head,
   .f-pad {
     padding-inline: max(56px, calc(50% - 600px));
@@ -106,7 +94,6 @@
   }
   /* Paper stays paper in dark mode. */
   .b-paper,
-  .d-desk,
   .d-found {
     color-scheme: light;
     color: var(--ink);

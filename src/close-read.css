@@ -1,13 +1,13 @@
-/* The annotated page. It always sits on .b-paper, so the tape colors only need to work on white. */
+/* The annotated page. It always sits on .b-paper, so the theme colors only need to work on white. */
 .fam {
   .c-hue-1 {
-    --mark: #ecff4d;
+    --mark: #f3ee1d;
   }
   .c-hue-2 {
-    --mark: #ff9fd0;
+    --mark: #ff8acb;
   }
   .c-hue-3 {
-    --mark: #86dbe3;
+    --mark: #5fd0da;
   }
   .c-hue-4 {
     --mark: #ffbd7d;
@@ -15,7 +15,7 @@
   .c-hue-5 {
     --mark: #a5ee8a;
   }
-  /* One column on squared paper. */
+  /* One column. */
   .c-read {
     width: calc(var(--cell) * 22);
     margin: 0 auto;
@@ -58,7 +58,7 @@
     color: var(--ink);
   }
   .c-thesis mark {
-    --mark: #ecff4d;
+    --mark: #f3ee1d;
     font-weight: 700;
   }
   .c-read mark {
@@ -224,45 +224,23 @@
     }
   }
 
-  /* One line of dots a theme, so you can see where it lands in the piece. */
-  .c-lanes {
+  /* The whole piece as stickers, with each theme in its own color. */
+  .c-map {
+    margin: calc(var(--cell) * 2) 0 0;
+  }
+  .c-map .w-sheet {
+    --ratio: 1.7;
+  }
+  .c-map ul {
     display: grid;
-    gap: var(--cell);
+    gap: 10px;
     margin-top: var(--cell);
   }
-  .c-lanes b {
-    font-size: 21px;
-  }
-  .c-lanes span {
-    margin-left: 6px;
-    font-size: 17px;
-  }
-  .c-lane {
-    position: relative;
-    height: calc(var(--cell) * 2);
-  }
-  /* Your text, first word to last. */
-  .c-lane::before {
-    content: "";
-    position: absolute;
-    inset: 50% 0 auto;
-    border-top: 2px solid var(--ink);
-  }
-  .c-lane button {
-    position: absolute;
-    top: 50%;
-    left: calc((100% - var(--d)) * var(--at));
-    width: var(--d);
-    height: var(--d);
-    margin-top: calc(var(--d) / -2);
-    padding: 0;
-    background: var(--mark);
-    border: 1px solid var(--ink);
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  .c-lane button:hover {
-    background: var(--ink);
+  .c-map li {
+    padding-left: 30px;
+    background: radial-gradient(circle 9px at 9px 13px, var(--mark) 96%, transparent);
+    font-size: 16px;
+    line-height: 1.6;
   }
   .c-ask {
     margin-top: calc(var(--cell) * 2);
@@ -299,6 +277,9 @@
     text-decoration-color: currentcolor;
   }
   @media (max-width: 760px) {
+    .c-map .w-sheet {
+      --ratio: 1.2;
+    }
     .c-read {
       width: calc(var(--cell) * 11);
       padding: var(--cell) 0 calc(var(--cell) * 2);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { seed, type OnShelf } from "@/lib/on-shelf";
+import { WordSheet } from "@/components/word-sheet";
 import "../library.css";
 
 const cloth = (b: OnShelf) => `oklch(0.42 0.1 ${seed(b.title + b.author) % 360})`;
@@ -9,7 +10,7 @@ const coverUrl = (id: number, size: "M" | "L") =>
   `https://covers.openlibrary.org/b/id/${id}-${size}.jpg?default=false`;
 
 /**
- * The book's real cover from Open Library. A plain cloth cover sits behind it, and shows when the
+ * The book's real cover from Open Library. A cover made from its title sits behind it, and shows when the
  * catalog has no picture. It's decorative: put the title in the text or the link around it.
  */
 export function Cover({ book, large = false }: { book: OnShelf; large?: boolean }) {
@@ -23,7 +24,8 @@ export function Cover({ book, large = false }: { book: OnShelf; large?: boolean 
   }, [id]);
   return (
     <span className="b-cover" aria-hidden="true">
-      <span className="b-cloth" style={{ background: cloth(book) }}>
+      <span className="b-cloth">
+        <WordSheet text={book.title} />
         <b>{book.title}</b>
         <span>{book.author}</span>
       </span>
@@ -59,7 +61,7 @@ export function Spine({ book }: { book: OnShelf }) {
   );
 }
 
-/** One row of books with its name on a strip of tape. Children are <li> elements. It shows as many as fit. */
+/** One row of books with its name above it. Children are <li> elements. It shows as many as fit. */
 export function Shelf({ name, children }: { name: string; children: ReactNode }) {
   return (
     <section className="b-shelf" aria-label={name}>

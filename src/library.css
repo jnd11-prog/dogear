@@ -1,4 +1,4 @@
-/* Rows of books on squared paper. Every cover is three squares by four and a half. */
+/* Rows of books. Every cover is two units by three. */
 .fam {
   .b-paper {
     background: var(--ground);
@@ -53,16 +53,11 @@
   .b-stack .b-spine {
     width: 36px !important;
   }
-  /* The shelf's name on a strip of tape. */
   .b-plate {
-    width: calc(var(--cell) * 4);
-    margin-bottom: calc(var(--cell) / 2);
-    padding-left: 8px;
-    font-size: 16px;
-    line-height: var(--cell);
-    font-weight: 700;
-    color: #111;
-    background: var(--tape);
+    margin-bottom: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
   .b-cover {
     position: relative;
@@ -71,8 +66,12 @@
     height: var(--h, 146px);
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    outline: 1px solid rgb(0 0 0 / 0.18);
-    outline-offset: -1px;
+  }
+  .b-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid #111;
   }
   .b-cover img {
     position: absolute;
@@ -81,19 +80,35 @@
     height: 100%;
     object-fit: cover;
   }
+  /* A book with no picture in the catalog gets a cover made of its title. */
   .b-cloth {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 12px 8px 10px 12px;
-    font-size: 12px;
-    line-height: 1.2;
-    color: #fff;
+    padding: 7px;
+    font-size: 11px;
+    line-height: 1.15;
+    color: #111;
+    background: #fff;
     overflow: hidden;
     overflow-wrap: break-word;
     hyphens: auto;
+  }
+  .b-cloth .w-sheet {
+    --ratio: 1;
+    --least: 7;
+    --ink: #111111;
+    --ground: #ffffff;
+    /* The title and writer always fit, and the stickers take the rest. */
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+    margin-bottom: 5px;
+  }
+  .b-cloth > b,
+  .b-cloth > span {
+    display: block;
   }
   .b-cloth b,
   .b-spine b {

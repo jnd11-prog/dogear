@@ -159,29 +159,26 @@
 
 /* What only dogear has. The shared look is in family.css. */
 .fam {
-  /* Two columns of nineteen squares on one sheet of squared paper. */
+  /* Your words on the left, and the same words as stickers on the right. */
   .d-desk {
     display: grid;
-    grid-template-columns: repeat(2, calc(var(--cell) * 19));
-    column-gap: calc(var(--cell) * 2);
-    justify-content: center;
-    padding: calc(var(--cell) * 2) 0;
-    background: var(--grid), #fff;
-    border-block: 2px solid var(--ink);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    padding: 24px max(56px, calc(50% - 600px)) 56px;
     line-height: var(--cell);
   }
-  .d-sheet {
-    align-self: start;
-  }
-  .d-sheet.b-paper,
-  .c-read.b-paper {
-    background: none;
-  }
   .d-sheet h1 {
-    font-size: 58px;
-    line-height: calc(var(--cell) * 2);
-    letter-spacing: -0.04em;
-    text-wrap: wrap;
+    max-width: 15ch;
+    font-size: 40px;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+  .d-mine .d-link {
+    min-height: 32px;
+  }
+  .d-mine .f-small {
+    margin-top: 16px;
+    color: var(--soft);
   }
   .d-write {
     margin-top: var(--cell);
@@ -197,8 +194,8 @@
   .d-write textarea {
     display: block;
     width: 100%;
-    height: calc(var(--cell) * 8);
-    resize: none;
+    height: 270px;
+    resize: vertical;
     border: 0;
     border-radius: 0;
     box-shadow: inset 0 0 0 2px var(--ink);
@@ -209,7 +206,7 @@
       sans-serif;
     line-height: var(--cell);
     color: var(--ink);
-    background: #fff;
+    background: var(--ground);
   }
   .d-write textarea::placeholder {
     color: var(--soft);
@@ -245,7 +242,7 @@
     height: 20px;
     border: 2px solid var(--ink);
     border-radius: 50%;
-    background: #fff;
+    background: var(--ground);
   }
   .d-tabs label:has(:checked) {
     font-weight: 700;
@@ -270,8 +267,30 @@
     gap: 0 var(--cell);
     margin-bottom: calc(var(--cell) / 2);
   }
-  .d-go .f-btn {
-    height: calc(var(--cell) * 2);
+  /* The biggest sticker on the page is the button. */
+  .d-dot {
+    flex: none;
+    width: 132px;
+    height: 132px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--dot-red);
+    color: #111;
+    font: inherit;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+  }
+  .d-dot:not(:disabled):hover {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .d-dot:disabled {
+    background: var(--ground);
+    box-shadow: inset 0 0 0 2px var(--ink);
+    color: var(--ink);
+    cursor: not-allowed;
   }
   .d-sheet > .f-ans {
     margin-bottom: var(--cell);
@@ -279,27 +298,18 @@
   }
   .d-case {
     display: grid;
-    gap: var(--cell);
-    align-content: start;
-    min-width: 0;
-  }
-  .d-case .b-shelf:nth-child(1) {
-    --tape: var(--tape-pink);
-  }
-  .d-case .b-shelf:nth-child(2) {
-    --tape: var(--tape-yellow);
-  }
-  .d-case .b-shelf:nth-child(3) {
-    --tape: var(--tape-teal);
-  }
-  .d-case .b-shelf:nth-child(4) {
-    --tape: var(--tape-orange);
+    grid-template-columns: repeat(2, calc(var(--cell) * 19));
+    justify-content: space-between;
+    gap: 40px 0;
+    padding-top: 40px;
+    padding-bottom: 56px;
+    border-top: 2px solid var(--ink);
   }
   /* The reading and its books run on one sheet, in a column of twenty-two squares. */
   .d-found {
     padding: 0;
     gap: 0;
-    background: var(--grid), #fff;
+    background: #fff;
     border-bottom: 2px solid var(--ink);
   }
   .d-found:not(:has(p, article)) {
@@ -365,15 +375,15 @@
     width: fit-content;
   }
   /* Notes under the desk, in one readable measure. */
-  .d-desk ~ .f-sec:not(.d-found) p {
+  .d-case ~ .f-sec:not(.d-found) p {
     max-width: 62ch;
     color: var(--ink);
   }
-  .d-desk ~ .f-sec:not(.d-found) {
+  .d-case ~ .f-sec:not(.d-found) {
     padding-top: 56px;
     padding-bottom: 0;
   }
-  .d-desk ~ .f-sec:last-child {
+  .d-case ~ .f-sec:last-child {
     padding-bottom: 56px;
   }
   .d-link {
@@ -398,35 +408,36 @@
     color: var(--soft);
     cursor: not-allowed;
   }
-  /* One column until both fit. */
   @media (max-width: 1240px) {
-    .d-desk {
+    .d-case {
       grid-template-columns: calc(var(--cell) * 19);
-      row-gap: calc(var(--cell) * 2);
-    }
-    .d-desk,
-    .c-read,
-    .d-found {
-      --gx: calc(50% + var(--cell) / 2);
     }
   }
   @media (max-width: 760px) {
+    /* The stickers come first on a phone. */
     .d-desk {
-      grid-template-columns: calc(var(--cell) * 11);
-      padding: var(--cell) 0;
-      row-gap: var(--cell);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      padding: 8px var(--cell) 32px;
     }
-    .d-desk,
-    .c-read,
-    .d-found {
-      --gx: 0px;
+    .d-mine {
+      order: -1;
+    }
+    .d-mine .w-sheet {
+      --ratio: 1.2;
+    }
+    .d-mine .f-small {
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+    .d-case {
+      grid-template-columns: minmax(0, 1fr);
     }
     .d-sheet h1 {
-      font-size: calc(var(--cell) * 1.36);
-      line-height: calc(var(--cell) * 1.5);
+      font-size: 32px;
     }
     .d-write textarea {
-      height: calc(var(--cell) * 6);
+      height: 200px;
       font-size: 17px;
     }
     .d-tabs {
@@ -441,10 +452,6 @@
     .d-tabs label::before {
       width: 18px;
       height: 18px;
-    }
-    .d-go .f-btn {
-      width: 100%;
-      justify-content: center;
     }
     .d-found .f-lead,
     .d-found .f-bad,
