@@ -1,0 +1,39 @@
+name: iPhone app
+
+# Builds the iPhone app on a Mac and opens it in the simulator, so the native side is checked without
+# owning a Mac. The app shows the live site, not this branch's pages.
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/iphone.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: mobile
+      - run: npm run sync
+        working-directory: mobile
+      - name: Build for the simulator
+        working-directory: mobile/ios/App
+        run: >
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Open it and take screenshots
+        working-directory: mobile/ios/App
+        run: bash ../../check-simulator.sh build/Build/Products/Debug-iphonesimulator/App.app app.dogear.ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: mobile/ios/App/shots
