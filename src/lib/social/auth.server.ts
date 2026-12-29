@@ -6,7 +6,7 @@ import { getPool, prepared } from "./db.server";
 
 // The cookie secret comes from the database address, which is already a secret, so a new project
 // needs one setting instead of two. A new database password signs everyone out.
-const secret = () =>
+export const secret = () =>
   process.env["BETTER_AUTH_SECRET"] ??
   createHash("sha256").update(`dogear sign-in ${process.env["DATABASE_URL"]}`).digest("hex");
 

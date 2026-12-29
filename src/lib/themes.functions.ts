@@ -12,6 +12,9 @@ export type ThemesResult =
 export const findThemes = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }): Promise<ThemesResult> => {
+    const { overLimit } = await import("./ai-limit.server");
+    const over = await overLimit("themes");
+    if (over) return over;
     const { runThemes } = await import("./themes.server");
     // The entry is read in memory only and never stored or logged.
     return runThemes(data);

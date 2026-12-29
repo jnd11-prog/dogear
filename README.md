@@ -119,6 +119,10 @@ from report r join profile p on p.user_id = r.reported
 where not r.handled order by r.created_at;
 ```
 
+## Daily AI limits
+
+Each internet connection gets 5 close readings, 20 book searches and 30 theme searches a day, set in `src/lib/ai-limit.ts`. The count starts over at midnight UTC. People on one shared network, such as a campus, share a count. The address is saved only as a keyed hash that changes daily. The limits need the database, so a copy of dogear without one has none.
+
 ## Local development
 
 Install dependencies:

@@ -23,6 +23,9 @@ export type RecommendResult =
 export const recommendBooks = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data }): Promise<RecommendResult> => {
+    const { overLimit } = await import("./ai-limit.server");
+    const over = await overLimit("books");
+    if (over) return over;
     const { runRecommendation } = await import("./recommend.server");
     // Writing is analyzed in memory only and never stored or logged.
     return runRecommendation(data);
