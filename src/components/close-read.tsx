@@ -244,8 +244,10 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
         </section>
       )}
       <p className="c-small c-end">
-        An AI wrote this reading and chose the themes. dogear checks that every highlight is in your
-        text and does the counting: {plural(m.words, "word")}, {plural(m.sentences, "sentence")}
+        An AI wrote this reading and chose the themes. It hasn’t lived your life, so use it to see
+        your patterns and for fun, and trust your own judgment over it. dogear checks that every
+        highlight is in your text and does the counting: {plural(m.words, "word")},{" "}
+        {plural(m.sentences, "sentence")}
         {m.repeated.length > 0 &&
           `, and words that come back (${m.repeated.map((r) => `${r.word} ${r.count}`).join(", ")})`}
         .
