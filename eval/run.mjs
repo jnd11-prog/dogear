@@ -48,9 +48,20 @@ const dryFetch = async () => ({
   ok: true,
   json: async () => ({ docs: Array.from({ length: 12 }, (_, n) => ({ key: `/works/OL${n + 1}W`, title: `Book ${n + 1}`, author_name: ["Someone"], subject: [n % 3 ? "Travel" : "Memory"] })) }),
 });
-const ask = dryRun ? dryAsk : chatAsk(config);
+// The free AI plan turns away fast runs with a 429, so wait and ask again. Latency counts the wait.
+const patient = (once) => async (prompt) => {
+  for (let wait = 15_000; ; wait *= 2) {
+    try {
+      return await once(prompt);
+    } catch (e) {
+      if (e.statusCode !== 429 || wait > 120_000) throw e;
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+};
+const ask = dryRun ? dryAsk : patient(chatAsk(config));
 const judgeModel = process.env.DOGEAR_JUDGE_MODEL ?? config.model;
-const judgeAsk = dryRun ? dryAsk : chatAsk({ ...config, model: judgeModel });
+const judgeAsk = dryRun ? dryAsk : patient(chatAsk({ ...config, model: judgeModel }));
 const fetchImpl = dryRun ? dryFetch : fetch;
 
 async function judge(sample, picks) {

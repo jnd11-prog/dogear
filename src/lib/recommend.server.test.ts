@@ -63,13 +63,34 @@ test("sends the book catalog the subjects and none of the writing", async () => 
 });
 
 test("says so when the book catalog is down", async () => {
-  generateText.mockResolvedValueOnce(reading("loss"));
+  generateText.mockResolvedValueOnce(reading("marriage"));
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: false, status: 500 })),
   );
   const r = await runRecommendation(input);
   expect(!r.ok && r.error).toMatch(/catalog/);
+});
+
+const stalled = () => ({ name: "GatewayResponseError", statusCode: 500 });
+
+test("asks once more when the model stalls", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  generateText
+    .mockResolvedValueOnce(reading("widows"))
+    .mockRejectedValueOnce(stalled())
+    .mockResolvedValueOnce(picks(1, 2, 3));
+  const r = await runRecommendation(input);
+  expect(r.ok && r.picks).toHaveLength(3);
+  for (const [sent] of generateText.mock.calls) expect(sent.timeout).toBeGreaterThan(0);
+});
+
+test("gives up after the second stall", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  generateText.mockRejectedValue(stalled());
+  const r = await runRecommendation(input);
+  expect(!r.ok && r.error).toMatch(/try again/);
+  expect(generateText).toHaveBeenCalledTimes(2);
 });
 
 test.each([

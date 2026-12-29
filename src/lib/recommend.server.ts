@@ -19,14 +19,33 @@ export const askWith =
       ...(limits.reasoning && { reasoning: limits.reasoning }),
       ...(limits.timeout && { timeout: limits.timeout }),
       providerOptions: {
-        gateway: { disallowPromptTraining: true, ...(limits.timeout && { sort: "tps" as const }) },
+        gateway: {
+          disallowPromptTraining: true,
+          ...(limits.reasoning && { sort: "tps" as const }),
+        },
         openai: { forceReasoning: true, reasoningEffort: "low", store: false },
       },
     });
     return output;
   };
 
-export const ask: Ask = (prompt) => askWith(process.env["DOGEAR_MODEL"] ?? DEFAULT_MODEL)(prompt);
+/** A whole search takes about 20 seconds, so one answer that takes longer than this has stalled. */
+const TIMEOUT_MS = 20_000;
+
+/** Stops waiting for a stalled model and asks once more. A rewrite is optional, so it isn't asked again. */
+export const ask: Ask = async (prompt) => {
+  const once = () =>
+    askWith(process.env["DOGEAR_MODEL"] ?? DEFAULT_MODEL, { timeout: TIMEOUT_MS })(prompt);
+  try {
+    return await once();
+  } catch (e: unknown) {
+    // The gateway reports a timeout as a 500. A refusal, such as too many requests, won't change.
+    const { statusCode } = (e ?? {}) as { statusCode?: number };
+    if (prompt.name === "rewrite" || (statusCode && statusCode < 500)) throw e;
+    console.warn(`${prompt.name}: second try`);
+    return once();
+  }
+};
 
 export async function runRecommendation(input: {
   text: string;

@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { latinAuthors, latinName } from "../../shared/author-names.mjs";
+import { HEADINGS } from "../../shared/headings.mjs";
 import { cleanSubjects, findBooks } from "../../shared/open-books.mjs";
 import { REGIONS, cleanWriters, drawPlaces, sameWriter } from "../../shared/places.mjs";
 import { humanize, tells } from "../../shared/plain-writing.mjs";
@@ -52,6 +53,11 @@ test("findBooks skips excluded, incomplete, repeated and study-guide records, an
   assert.match(seen[1], /subject:"grief".*subject:"community"/);
 });
 
+test("findBooks leaves out books for children", async () => {
+  const docs = [doc(1), doc(2, { subject: ["Grief", "Juvenile literature"] }), doc(3), doc(4)];
+  assert.deepEqual((await findBooks(["grief"], { fetchImpl: catalog(docs) })).map((b) => b.id), ["OL1W", "OL3W", "OL4W"]);
+});
+
 test("each order searches in a new random order", async () => {
   const sorts = [];
   const fetchImpl = async (url) => (sorts.push(new URL(url).searchParams.get("sort")), { ok: true, json: async () => ({ docs: [doc(1), doc(2), doc(3)] }) });
@@ -66,7 +72,21 @@ test("books by the named writers are tagged with a place, and one writer can't f
   const docs = [by(1, "Yōko Ogawa"), by(2, "Ogawa, Yoko"), by(3, "Yoko Ogawa"), by(4, "Eka Kurniawan"), by(5, "A Translator")];
   const fetchImpl = async (url) => ({ ok: true, json: async () => ({ docs: new URL(url).searchParams.get("q").startsWith("(author:") ? docs : [] }) });
   const books = await findBooks(["grief"], { writers, fetchImpl });
-  assert.deepEqual(books.map((b) => [b.id, b.place]), [["OL1W", "Japan"], ["OL2W", "Japan"], ["OL4W", "Indonesia"]]);
+  assert.deepEqual(books.map((b) => [b.id, b.place]), [["OL1W", "Japan"], ["OL2W", "Japan"], ["OL4W", "Indonesia"], ["OL5W", undefined]]);
+});
+
+test("every search asks for the writing's subjects, and none filters on ratings", async () => {
+  const seen = [];
+  const writers = [{ name: "Yoko Ogawa", place: "Japan" }];
+  const badly = doc(4, { ratings_average: 2.1, ratings_count: 40 });
+  const books = await findBooks(["grief"], { writers, places: ["Japan", "the Philippines", "Canada"], trend: "community", fetchImpl: catalog([doc(1), doc(2), doc(3), badly], seen) });
+  // The first search found too few, so the fourth asks for anything by those writers.
+  assert.equal(seen.length, 4);
+  assert.doesNotMatch(seen.pop(), /subject:"grief"/);
+  // A ratings filter makes Open Library time out, which once hid every on-theme book.
+  for (const q of seen) assert.match(q, /subject:"grief"/), assert.doesNotMatch(q, /ratings/);
+  assert.match(seen[0], /author:"Yoko Ogawa" OR \(subject:fiction AND \(subject:"japan" OR subject:"philippines"\)\)/);
+  assert.equal(books.some((b) => b.id === "OL4W"), false);
 });
 
 test("findBooks tries single words when a subject finds too little", async () => {
@@ -114,6 +134,15 @@ test("cleanWriters stops names from the writing, search syntax and places nobody
   assert.deepEqual(cleanWriters(undefined, places), []);
   assert.equal(sameWriter("Kang Han", "Han Kang"), true);
   assert.equal(sameWriter("Yu Hua", "Yu Miri"), false);
+});
+
+test("only subjects from the catalog's own list are searched", async () => {
+  const seen = [];
+  const ask = async (p) => (p.name === "reading" ? { themes: [], voice: "", subjects: ["momentary peace", "grief"], trend: "collective-kinship" } : { picks: [] });
+  await recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([doc(1), doc(2), doc(3)], seen) }).catch(() => {});
+  assert.match(seen[0], /subject:"grief"/);
+  assert.doesNotMatch(seen.join(), /momentary/);
+  assert.equal(new Set(HEADINGS).size, HEADINGS.length);
 });
 
 test("both prompts carry the prompt-injection guard and the writing rules", () => {

@@ -456,35 +456,6 @@
     overflow-x: auto;
     white-space: pre;
   }
-  .f-strip {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    color: var(--ink);
-    padding-bottom: 28px;
-  }
-  .f-strip li > * {
-    display: block;
-    text-align: center;
-    text-decoration: none;
-    font-size: 14px;
-    padding-bottom: 12px;
-    min-height: 44px;
-  }
-  .f-strip svg {
-    display: block;
-    width: 100%;
-    height: 96px;
-    margin-bottom: 4px;
-  }
-  .f-strip [aria-current] {
-    font-weight: 600;
-  }
-  .f-strip a:hover {
-    text-decoration: underline;
-  }
-  .f-strip .f-soon {
-    color: var(--soft);
-  }
   .f-m {
     stroke: currentColor;
     stroke-width: 4;
@@ -555,9 +526,6 @@
     .f-hand {
       grid-template-columns: minmax(0, 1fr);
     }
-    .f-strip svg {
-      height: 64px;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     * {
@@ -567,8 +535,5 @@
   }
   .f-m {
     overflow: hidden;
-  }
-  .f-m.f-here .f-mk {
-    fill: var(--here);
   }
 }

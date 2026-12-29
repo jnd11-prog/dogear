@@ -4,6 +4,7 @@
 //   3. the model picks three of the books that were found, and says why
 //   4. lines that sound like AI are rewritten once (shared/plain-writing.mjs)
 // Callers pass in `ask`, which sends one prompt to a model and returns its JSON answer.
+import { HEADINGS } from "./headings.mjs";
 import { cleanSubjects, findBooks, MAX_SUBJECTS } from "./open-books.mjs";
 import { WRITERS_PER_PLACE, cleanWriters, drawPlaces } from "./places.mjs";
 import { PLAIN_WRITING, humanize } from "./plain-writing.mjs";
@@ -72,7 +73,7 @@ export function readInstructions(mode, places = []) {
   const lenses = Object.entries(TREND_LENSES)
     .map(([id, trend]) => `${id}: ${trend.label} (${trend.description})`)
     .join("; ");
-  return `You are the reader at dogear, an independent reading room. Read the user's writing sample. The next step looks for books by subject: ${MODES[mode]} List 4-6 library catalog subjects that would find those books. Use common, broad headings of 1-3 words, such as "grief", "fathers and sons" or "city life". Never use a person's name, a place from the writing, or a phrase copied from it. Themes are 1-3 words each. Also choose the single trend lens best supported by the writing from this current trend radar: ${lenses}. The trend is only a secondary lens; the writing's own themes must remain primary.${writersNote(places)} Be honest and specific; never flatter. ${PLAIN_WRITING} ${GUARD}`;
+  return `You are the reader at dogear, an independent reading room. Read the user's writing sample. The next step looks for books by subject: ${MODES[mode]} Choose 4-5 library catalog subjects from the list you are given, most important first. Choose what the writing is about underneath, not objects it happens to mention. Themes are 1-3 words each. Also choose the single trend lens best supported by the writing from this current trend radar: ${lenses}. The trend is only a secondary lens; the writing's own themes must remain primary.${writersNote(places)} Be honest and specific; never flatter. ${PLAIN_WRITING} ${GUARD}`;
 }
 
 export const readSchema = (places) => ({
@@ -82,7 +83,7 @@ export const readSchema = (places) => ({
   properties: {
     themes: { type: "array", items: { type: "string" }, description: "3-5 short themes found in the writing" },
     voice: { type: "string", description: "One sentence describing the writer's voice" },
-    subjects: { type: "array", items: { type: "string" }, description: "4-6 library catalog subjects" },
+    subjects: { type: "array", items: { type: "string", enum: HEADINGS }, description: "4-5 library catalog subjects" },
     trend: {
       type: "string",
       enum: Object.keys(TREND_LENSES),
@@ -106,7 +107,7 @@ export function pickInstructions(mode, books, trendId) {
   const trendNote = trend
     ? `Current trend lens: ${trend.label} (${trend.description}). Use it only as a secondary consideration; the writing remains the primary guide.`
     : "";
-  return `You are the reader at dogear, an independent reading room. Read the user's writing sample and rank the 5 books from this list only that suit it best, best first. The reader sees three of them. ${MODES[mode]} Each book must come from a different country and a different writer, and at least one of the first three from Asia when the list has one that fits. Name the country each writer is from. Pass over the book everyone already knows when a less expected one fits as well. Prefer books you know well enough to describe truthfully, and never invent a plot. Be honest and specific; never flatter. ${trendNote} ${PLAIN_WRITING} ${GUARD}\n\nBooks:\n${books
+  return `You are the reader at dogear, an independent reading room. Read the user's writing sample and rank the 5 books from this list only that suit it best, best first. The reader sees three of them. ${MODES[mode]} Theme comes first: only pick a book if its subjects, or what you know of it, share a real concern with this writing. A shared word isn't enough. Among those, each book must come from a different country and a different writer, and at least one of the first three from Asia when the list has one that fits. Name the country each writer is from. Pass over the book everyone already knows when a less expected one fits as well. Prefer books you know well enough to describe truthfully, and never invent a plot. Be honest and specific; never flatter. ${trendNote} ${PLAIN_WRITING} ${GUARD}\n\nBooks:\n${books
     .map((b) => `- ${b.id}: ${b.title} by ${b.author}${b.year ? ` (${b.year})` : ""}${b.place ? `, from ${b.place}` : ""}. Subjects: ${b.subjects.join(", ")}`)
     .join("\n")}`;
 }
@@ -179,12 +180,12 @@ export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl =
   const read = await ask({ name: "reading", instructions: readInstructions(mode, places), text, schema: readSchema(places) });
   const trendId = Object.hasOwn(TREND_LENSES, read?.trend) ? read.trend : "radical-realism";
   const trend = TREND_LENSES[trendId];
-  const own = cleanSubjects(read?.subjects, text).slice(0, MAX_SUBJECTS - 1);
+  const own = cleanSubjects((Array.isArray(read?.subjects) ? read.subjects : []).filter((s) => HEADINGS.includes(s)), text).slice(0, MAX_SUBJECTS - 1);
   const [lens = ""] = cleanSubjects([trend.subject], text);
   const writers = cleanWriters(read?.writers, places, text);
   let candidates;
   try {
-    candidates = await findBooks(own, { writers, trend: lens, exclude, fetchImpl, random });
+    candidates = await findBooks(own, { writers, places, trend: lens, exclude, fetchImpl, random });
   } catch {
     throw fail(503, "The book catalog isn't answering. Please try again in a minute.");
   }
