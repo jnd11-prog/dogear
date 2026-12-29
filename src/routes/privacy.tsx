@@ -66,8 +66,8 @@ function Privacy() {
           your password. Other readers never see your email.
         </p>
         <p>
-          A new shelf is open to friends only. You can open it to everyone or hide it in{" "}
-          <a href="/settings">settings</a>.
+          A new shelf is open to friends only. You can open it to everyone, and then your new
+          thoughts can appear on the front page, or hide it in <a href="/settings">settings</a>.
         </p>
       </section>
       <section className="f-pad f-sec">

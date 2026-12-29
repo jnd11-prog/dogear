@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CommunityTabs, SocialPage, WorkCover, themeHref, workHref } from "@/components/social";
+import { CommunityTabs, Counts, Covers, Head, SocialPage, themeHref } from "@/components/social";
 import { isTheme } from "@/lib/social/ideas";
 import { getGreatReads } from "@/lib/social/social.functions";
 
@@ -37,7 +37,8 @@ function Reads() {
         <CommunityTabs here="/reads" />
         <h1>{theme ? `${what} about ${theme}` : `${what} worth passing on`}</h1>
         <p className="f-lead">From public shelves and your friends.</p>
-        <nav className="s-themes" aria-label="Books or articles">
+        <nav className="s-browse" aria-label="Books or articles">
+          <span>Browse</span>
           <a href="/reads" aria-current={kind === "book" ? "page" : undefined}>
             Books
           </a>
@@ -46,9 +47,10 @@ function Reads() {
           </a>
         </nav>
         {themes.length > 0 && (
-          <nav className="s-themes" aria-label="Themes">
+          <nav className="s-browse" aria-label="Themes">
+            <span>Theme</span>
             <a href={all} aria-current={theme ? undefined : "page"}>
-              all themes
+              All
             </a>
             {themes.map((t) => (
               <a
@@ -63,21 +65,9 @@ function Reads() {
         )}
       </section>
       <section className="f-pad f-sec">
+        <Head>{theme ? `Filed under ${theme}` : "Most passed on"}</Head>
         {list.length ? (
-          <ol className="s-great">
-            {list.map((w) => (
-              <li key={w.workId}>
-                <a href={workHref(w)}>
-                  <WorkCover work={w} />
-                  <b>{w.title}</b>
-                </a>
-                <span className="f-small f-soft">{w.author || w.site}</span>
-                {w.passOn > 0 && (
-                  <span className="f-small f-soft">{w.passOn} would pass it on</span>
-                )}
-              </li>
-            ))}
-          </ol>
+          <Covers works={list} under={(w) => <Counts readers={w.readers} passOn={w.passOn} />} />
         ) : (
           <>
             <p className="f-lead">

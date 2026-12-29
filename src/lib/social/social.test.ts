@@ -19,6 +19,7 @@ import {
   getMe,
   greatReads,
   importEntries,
+  justLogged,
   profilePage,
   reportReader,
   saveEntry,
@@ -133,7 +134,42 @@ describe("who can see a shelf", () => {
     expect(await look("ana", "ana")).toEqual(shown);
     expect((await feed(db, "ben")).entries).toEqual([]);
     expect(await borrow(db, "ben")).toEqual([]);
-    expect((await friendsPage(db, "ben")).friends[0]?.match).toBeNull();
+    expect((await friendsPage(db, "ben")).friends[0]).toMatchObject({
+      match: null,
+      read: 0,
+      covers: [],
+    });
+  });
+
+  it("puts a thought on the front page only for people who may read it", async () => {
+    await person("ana");
+    await person("ben");
+    await person("cat", "public");
+    await saveEntry(db, "ana", book("Hers", { review: "for friends" }));
+    await saveEntry(db, "cat", book("Open", { review: "for everyone" }));
+    await saveEntry(db, "cat", book("Twist", { review: "he did it", spoilers: true }));
+    await saveEntry(db, "cat", book("Quiet"));
+    const front = async (viewer: string | null) =>
+      (await justLogged(db, viewer)).map((e) => e.review);
+    expect(await front(null)).toEqual(["for everyone"]);
+    expect(await front("ben")).toEqual(["for everyone"]);
+    await befriend("ana", "ben");
+    expect(await front("ben")).toEqual(["for everyone", "for friends"]);
+    await blockReader(db, "cat", "ben");
+    expect(await front("ben")).toEqual(["for friends"]);
+  });
+
+  it("shows up to four of a friend's books, favorites first", async () => {
+    await person("ana");
+    await person("ben");
+    await befriend("ana", "ben");
+    const first = await saveEntry(db, "ana", book("One"));
+    for (const t of ["Two", "Three", "Four", "Five"]) await saveEntry(db, "ana", book(t));
+    await setFavorite(db, "ana", first.id, true);
+    const [ana] = (await friendsPage(db, "ben")).friends;
+    expect(ana?.read).toBe(5);
+    expect(ana?.covers).toHaveLength(4);
+    expect(ana?.covers[0]?.title).toBe("One");
   });
 
   it("leaves a hidden reader out of every count", async () => {

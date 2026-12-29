@@ -137,30 +137,199 @@
     flex: 1 1 240px;
   }
 
-  /* Themes: small outlined links, filled when they're the one being shown. */
+  /* A section's name: small, spaced out, over a thin rule. */
+  .s-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .s-head h2,
+  .s-head a {
+    font-size: 13px;
+    line-height: 1.4;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+  .s-head h2 {
+    padding-bottom: 8px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .s-head a {
+    flex: none;
+    padding: 10px 0 8px;
+    text-decoration: none;
+  }
+  .s-head a:hover {
+    color: var(--ink);
+  }
+  .s-icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .s-counts {
+    display: flex;
+    gap: 14px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .s-counts > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .s-pass {
+    color: #ff8466;
+  }
+  .s-pass .s-icon {
+    vertical-align: -4px;
+  }
+
+  /* Even columns of covers. They do the talking, so the words under them stay small. */
+  .s-covers {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 28px 12px;
+  }
+  .s-covers li {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+  }
+  .s-covers a {
+    display: grid;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .s-covers .b-cover,
+  .s-top4 .b-cover {
+    width: 100%;
+    height: auto;
+  }
+  .s-covers a > b {
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .s-covers .b-cloth,
+  .s-top4 .b-cloth {
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  /* A reader's picture. */
+  .s-face {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
+    /* Two squares of the sticker across. */
+    font-size: calc(var(--size) / 2);
+    border-radius: 50%;
+    overflow: hidden;
+    background: #2a2a2c;
+  }
+  .s-face i {
+    position: absolute;
+    inset: 0;
+  }
+  .s-faces {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 32px 20px;
+  }
+  .s-faces li {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    align-content: start;
+    text-align: center;
+  }
+  .s-faces li > a {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    text-decoration: none;
+  }
+  .s-four {
+    display: grid;
+    grid-template-columns: repeat(4, 34px);
+    gap: 3px;
+    margin: 6px 0;
+  }
+  .s-four .b-cover {
+    width: 34px;
+    height: 51px;
+    border-radius: 2px;
+  }
+  .s-four .b-cloth {
+    padding: 2px;
+  }
+  .s-four .s-paper > *,
+  .s-four .b-cloth > :not(.w-sheet) {
+    display: none;
+  }
+
+  /* What a list is narrowed to. */
+  .s-browse {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 18px;
+    font-size: 15px;
+  }
+  .s-browse > span {
+    font-size: 13px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+  .s-browse a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--soft);
+    text-decoration: none;
+  }
+  .s-browse a:hover {
+    color: var(--ink);
+  }
+  .s-browse [aria-current] {
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 -1px var(--dot-red);
+  }
+
   .s-themes {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
   .s-themes a {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--rule);
-    border-radius: 18px;
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 4px;
+    background: var(--panel);
     font-size: 14px;
     text-decoration: none;
   }
   .s-themes a:hover {
-    border-color: var(--ink);
-  }
-  .s-themes [aria-current] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--ground);
+    background: var(--rule);
   }
   .f-choice label:has(:disabled) {
     opacity: 0.5;
@@ -178,15 +347,15 @@
   }
   .s-top {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 32px 56px;
-    align-items: end;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 28px;
+    align-items: center;
     padding-top: 40px;
-    padding-bottom: 48px;
+    padding-bottom: 40px;
   }
   .s-top > div {
     display: grid;
-    gap: 14px;
+    gap: 8px;
   }
   .s-top h1,
   .s-work h1 {
@@ -209,15 +378,75 @@
   }
   .s-stats dd {
     margin: 0;
-    font-size: 40px;
-    line-height: 1.1;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
     font-variant-numeric: tabular-nums;
+  }
+  /* Favorites and shelves on the left, what they add up to on the right. */
+  .s-profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-areas: "fav side" "shelf side";
+    grid-template-rows: auto 1fr;
+    gap: 40px 56px;
+    padding-bottom: 56px;
+  }
+  .s-profile > * {
+    min-width: 0;
+  }
+  .s-profile > .s-fav {
+    grid-area: fav;
+  }
+  .s-profile > .s-shelf {
+    grid-area: shelf;
+  }
+  .s-profile > aside {
+    grid-area: side;
+    display: grid;
+    gap: 40px;
+    align-content: start;
+  }
+  .s-profile section {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .s-profile .s-covers {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .s-top4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .s-bars a {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .s-bars a:hover span:first-child {
+    text-decoration: underline;
+  }
+  .s-bars i {
+    height: 12px;
+    border-radius: 2px;
+    background: var(--dot-red);
+  }
+  .s-bars span:last-child {
+    text-align: right;
+    color: var(--soft);
   }
   .s-gold {
     width: 36px;
     height: 150px;
-    background: linear-gradient(90deg, #b8862f, #f3d98b 35%, #d9ac4e 70%, #9c6f22) !important;
-    color: #2b1a06 !important;
+    border-radius: 3px;
+    background: #f3ee1d !important;
+    color: #111 !important;
   }
   .s-paper {
     display: flex;
@@ -226,8 +455,8 @@
     padding: 12px 10px;
     font-size: 12px;
     line-height: 1.25;
-    color: #14264a;
-    background: repeating-linear-gradient(180deg, transparent 0 11px, #7d9cc433 11px 12px), #fbf7ec;
+    color: #111;
+    background: #e9e7e1;
     overflow-wrap: anywhere;
   }
   .s-paper b {
@@ -236,7 +465,7 @@
   }
   .s-paper span {
     font-size: 10px;
-    color: #4a5f86;
+    color: #55585f;
   }
   .b-small .s-paper {
     padding: 8px 6px;
@@ -274,7 +503,7 @@
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 20px;
     padding: 20px 0;
-    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
   }
   .s-entry.s-bare {
     grid-template-columns: minmax(0, 1fr);
@@ -288,6 +517,28 @@
   .s-entry h3 {
     font-size: 18px;
     line-height: 1.3;
+  }
+  .s-entry:first-child {
+    padding-top: 0;
+  }
+  .s-entry h3 .f-soft,
+  .s-work h1 span {
+    font-weight: 400;
+    color: var(--soft);
+  }
+  .s-by,
+  .s-by a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    color: var(--ink);
+  }
+  .s-by > span {
+    color: var(--soft);
+  }
+  .s-by a:not(:hover) {
+    text-decoration: none !important;
   }
   .s-entry h3 a {
     text-decoration: none;
@@ -304,44 +555,34 @@
     max-width: 62ch;
   }
 
+  /* A book's own title, as stickers, is the picture behind its page. */
+  .s-back {
+    height: 250px;
+    padding: 0 var(--edge);
+    overflow: hidden;
+    opacity: 0.75;
+    mask-image: linear-gradient(#000 35%, transparent 95%);
+  }
+  .s-back .w-sheet {
+    --ratio: 4.4;
+    --least: 9;
+  }
   .s-work {
+    position: relative;
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: 40px;
-    align-items: center;
-    padding-top: 40px;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 36px;
+    align-items: end;
+    margin-top: -90px;
     padding-bottom: 48px;
   }
   .s-work > div:last-child {
     display: grid;
-    gap: 16px;
+    gap: 12px;
     justify-items: start;
   }
   .s-stand {
-    --h: 240px;
-  }
-  .s-great {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 32px 24px;
-  }
-  .s-great li {
-    display: grid;
-    gap: 4px;
-    align-content: start;
-  }
-  .s-great a {
-    display: grid;
-    gap: 12px;
-    text-decoration: none;
-    --h: 180px;
-  }
-  .s-great .b-cover {
-    justify-self: start;
-  }
-  .s-great b {
-    font-weight: 600;
-    line-height: 1.3;
+    --h: 300px;
   }
   .s-people li {
     display: flex;
@@ -357,23 +598,76 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
   }
   @media (max-width: 760px) {
+    .s-covers,
+    .s-profile .s-covers {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px 10px;
+    }
+    .s-covers a > b {
+      font-size: 14px;
+    }
+    .s-covers .b-cloth {
+      padding: 7px;
+      font-size: 11px;
+    }
+    .s-top4 .b-cloth {
+      padding: 6px;
+      font-size: 9px;
+    }
+    .s-top4 {
+      gap: 8px;
+    }
+    .s-faces {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .s-top {
-      grid-template-columns: minmax(0, 1fr);
-      padding-top: 28px;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 20px;
+      padding-top: 20px;
+      padding-bottom: 28px;
+    }
+    .s-top > .s-face {
+      --size: 72px !important;
+      align-self: start;
+    }
+    .s-top .f-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 15px;
+    }
+    .s-top > .s-stats {
+      grid-column: 1 / -1;
+      justify-content: space-between;
     }
     .s-stats {
       gap: 12px 16px;
     }
-    .s-stats dd {
-      font-size: 28px;
+    .s-profile {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "fav" "side" "shelf";
+      grid-template-rows: none;
+      gap: 32px;
+    }
+    .s-back {
+      height: 170px;
+    }
+    .s-back .w-sheet {
+      --ratio: 2;
     }
     .s-work {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-      padding-top: 0;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: 18px;
+      margin-top: -70px;
+      padding-bottom: 36px;
+    }
+    .s-stand {
+      --h: 165px;
+    }
+    .s-work h1 {
+      font-size: 26px;
     }
   }
 }

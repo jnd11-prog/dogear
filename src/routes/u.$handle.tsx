@@ -1,11 +1,17 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import {
+  Covers,
   Entry,
+  Face,
+  HAND,
+  Head,
+  Icon,
   SocialPage,
-  Themes,
   WorkCover,
   commonWords,
+  day,
+  themeHref,
   useChange,
   workHref,
 } from "@/components/social";
@@ -71,6 +77,7 @@ function Profile() {
         </div>
       )}
       <section className="f-pad s-top">
+        <Face of={p} size={112} />
         <div>
           <h1>{p.name}</h1>
           <p className="f-soft">@{p.handle}</p>
@@ -122,58 +129,79 @@ function Profile() {
           </h2>
         </section>
       ) : (
-        <>
-          {(p.favorites.length > 0 || p.gold.length > 0 || mine) && (
-            <section className="f-pad f-sec">
-              <h2>Favorites</h2>
-              <ul className="b-stack s-shelf">
-                {p.favorites.map((e) => (
-                  <li key={e.id}>
-                    <a href={workHref(e)} aria-label={e.title}>
-                      <WorkCover work={e} />
-                    </a>
-                  </li>
-                ))}
-                {p.gold.map((g, i) => (
-                  <li key={i}>
-                    <span
-                      className="b-spine s-gold"
-                      role="img"
-                      aria-label={`Gold book for ${g.name ?? "a friend"}`}
-                    >
-                      <b>{g.name ?? "a friend"}</b>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="f-small f-soft">
-                {!p.favorites.length && mine
-                  ? "Pick up to four favorites from the list below. "
-                  : ""}
-                {p.gold.length
-                  ? "A gold book marks a friend who joined through an invite. "
-                  : mine
-                    ? "Invite a friend, and you both get a gold book here when they log something. "
-                    : ""}
-                {mine && <a href="/friends">Invite a friend</a>}
-              </p>
-            </section>
-          )}
-
-          {p.themes.length > 0 && (
-            <section className="f-pad f-sec">
-              <h2>{mine ? "What you read about" : `What ${p.name} reads about`}</h2>
-              <Themes themes={p.themes} />
-              {p.feelings.length > 0 && (
-                <p className="f-soft">
-                  Books mostly leave {mine ? "you" : "them"} feeling{" "}
-                  {listed(p.feelings.map((f) => f.name))}.
-                </p>
+        <div className="f-pad s-profile">
+          {(p.favorites.length > 0 || mine) && (
+            <section className="s-fav">
+              <Head>Favorites</Head>
+              {p.favorites.length ? (
+                <ul className="s-top4">
+                  {p.favorites.map((e) => (
+                    <li key={e.id}>
+                      <a href={workHref(e)} aria-label={e.title} title={e.title}>
+                        <WorkCover work={e} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="f-soft">Open a book you've read to make it one of your four.</p>
               )}
             </section>
           )}
 
-          <section className="f-pad f-sec" id="shelf">
+          <aside>
+            {p.themes.length > 0 && (
+              <section>
+                <Head>Reads about</Head>
+                <ul className="s-bars">
+                  {p.themes.map((t) => (
+                    <li key={t.name}>
+                      <a href={themeHref(t.name)}>
+                        <span>{t.name}</span>
+                        <i style={{ width: `${(t.n / p.themes[0]!.n) * 100}%` }} />
+                        <span>{t.n}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                {p.feelings.length > 0 && (
+                  <p className="f-small f-soft">
+                    Books mostly leave {mine ? "you" : "them"} feeling{" "}
+                    {listed(p.feelings.map((f) => f.name))}.
+                  </p>
+                )}
+              </section>
+            )}
+            {(p.gold.length > 0 || mine) && (
+              <section>
+                <Head href={mine ? "/friends" : undefined} more="Invite">
+                  Gold books
+                </Head>
+                {p.gold.length > 0 && (
+                  <ul className="b-stack">
+                    {p.gold.map((g, i) => (
+                      <li key={i}>
+                        <span
+                          className="b-spine s-gold"
+                          role="img"
+                          aria-label={`Gold book for ${g.name ?? "a friend"}`}
+                        >
+                          <b>{g.name ?? "a friend"}</b>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="f-small f-soft">
+                  {p.gold.length
+                    ? "One for each friend who joined through an invite."
+                    : "Invite a friend, and you both get one here when they log something."}
+                </p>
+              </section>
+            )}
+          </aside>
+
+          <section id="shelf" className="s-shelf">
             <nav className="s-tabs" aria-label="Shelves">
               {TABS.map(([t, name]) => (
                 <a
@@ -185,14 +213,30 @@ function Profile() {
                 </a>
               ))}
             </nav>
-            {p.entries.length ? (
+            {!p.entries.length ? (
+              <p className="f-soft">This shelf is empty.</p>
+            ) : p.tab === "reviews" ? (
               <ul className="s-list">
                 {p.entries.map((e) => (
                   <Entry key={e.id} entry={e} viewer={v} who={false} />
                 ))}
               </ul>
             ) : (
-              <p className="f-soft">This shelf is empty.</p>
+              <Covers
+                works={p.entries}
+                under={(e) => (
+                  <span className="f-small f-soft">
+                    {e.readOn ? day(e.readOn) : e.author || e.site}
+                    {e.passOn && (
+                      <span className="s-pass" title="Would pass it on">
+                        {" "}
+                        <Icon d={HAND} />
+                        <span className="sr-only">Would pass it on</span>
+                      </span>
+                    )}
+                  </span>
+                )}
+              />
             )}
             <div className="f-row">
               {page > 0 && (
@@ -207,7 +251,7 @@ function Profile() {
               )}
             </div>
           </section>
-        </>
+        </div>
       )}
       {v.me && !mine && !example && <Safety key={p.handle} p={p} />}
     </SocialPage>

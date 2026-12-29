@@ -161,4 +161,33 @@
     color: var(--ink);
     background: var(--ground);
   }
+
+  /* Blue and wine sink into a dark page, so both are lighter there. Paper keeps the originals. */
+  .w-sheet:not(.b-paper *, .d-found *),
+  .b-cloth .w-sheet {
+    .w-a-blue {
+      --a: #4a78ff;
+    }
+    .w-b-blue {
+      --b: #4a78ff;
+    }
+    .w-a-wine {
+      --a: #b8324f;
+    }
+    .w-b-wine {
+      --b: #b8324f;
+    }
+  }
+  .s-face.w-a-blue {
+    --a: #4a78ff;
+  }
+  .s-face.w-b-blue {
+    --b: #4a78ff;
+  }
+  .s-face.w-a-wine {
+    --a: #b8324f;
+  }
+  .s-face.w-b-wine {
+    --b: #b8324f;
+  }
 }

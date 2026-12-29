@@ -98,6 +98,17 @@ export const getGreatReads = createServerFn({ method: "GET" })
   )
   .handler(({ data }) => look((o, v) => o.store.greatReads(o.db, v, data.kind, data.theme)));
 
+/** What the front page shows from readers' shelves. */
+export const getFront = createServerFn({ method: "GET" }).handler(() =>
+  look(async (o, v) => {
+    const [reviews, great] = await Promise.all([
+      o.store.justLogged(o.db, v),
+      o.store.greatReads(o.db, v, "book"),
+    ]);
+    return { reviews, popular: great.list.slice(0, 6), themes: great.themes.slice(0, 12) };
+  }),
+);
+
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.string().datetime().nullable().parse(d))
   .handler(({ data }) =>
@@ -108,7 +119,7 @@ export const getFeed = createServerFn({ method: "GET" })
         o.store.borrow(o.db, v),
         o.store.friendsPage(o.db, v),
       ]);
-      return { feed, borrow, friends: people.friends.length, waiting: people.askedYou.length };
+      return { feed, borrow, friends: people.friends, waiting: people.askedYou.length };
     }),
   );
 

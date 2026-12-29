@@ -4,12 +4,12 @@ import { saveProfile } from "@/lib/social/social.functions";
 import type { Me, Visibility } from "@/lib/social/store";
 
 const SEEN: [Visibility, string, string][] = [
+  ["friends", "Friends only", "Friends see your shelf and thoughts. Everyone else sees your name."],
   [
-    "friends",
-    "Friends only",
-    "Friends see your shelf, ratings and reviews. Everyone else sees your name.",
+    "public",
+    "Everyone",
+    "Anyone on the web can see your shelf and thoughts, and new thoughts can appear on the front page.",
   ],
-  ["public", "Everyone", "Anyone on the web can see your shelf, ratings and reviews."],
   ["private", "Only me", "Your profile is hidden, and new people can't add you."],
 ];
 
