@@ -31,9 +31,10 @@ function Privacy() {
         <h2>Your writing</h2>
         <p>
           When you ask for books, a close reading or a theme, your words go to dogear's server, then
-          through Vercel AI Gateway to a company that runs the AI model. Dogear asks the gateway to
-          use only companies that agree not to train on it. They may still hold a copy for a while
-          under their own rules, so leave out anything you couldn't risk sharing.
+          through Vercel AI Gateway to Google, which runs the Gemini model. Dogear asks you before
+          the first time. It tells the gateway to use only services that agree not to train on your
+          writing. They may still hold a copy for a while under their own rules, so leave out
+          anything you couldn't risk sharing.
         </p>
         <p>
           Dogear's server doesn't store your writing or put it in its logs. Your journal and saved
@@ -85,6 +86,22 @@ function Privacy() {
           You can download everything or delete your account in <a href="/settings">settings</a>.
           Deleting removes your profile, shelf, reviews and friends from the live database. Reports
           you sent stay, without your name.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
+        <h2>What you can't post</h2>
+        <p>
+          Dogear turns away usernames with rude words, and bios and reviews with slurs. Imported
+          reviews with slurs come in without their text. To report or block a reader, open their
+          profile.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
+        <h2>Contact</h2>
+        <p>
+          For a question or a problem,{" "}
+          <a href="https://github.com/sotextual/dogear/issues">write to us on GitHub</a>. Anyone can
+          read what you post there, so use the report form for problems with a reader.
         </p>
       </section>
     </SocialPage>

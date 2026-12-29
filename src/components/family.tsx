@@ -49,7 +49,9 @@ export function FamilyFooter() {
   return (
     <footer>
       <p className="f-pad f-small a-foot">
-        <a href="/privacy">Privacy</a> <a href="https://github.com/sotextual/dogear">Code</a>
+        <a href="/privacy">Privacy</a>{" "}
+        <a href="https://github.com/sotextual/dogear/issues">Contact</a>{" "}
+        <a href="https://github.com/sotextual/dogear">Code</a>
       </p>
     </footer>
   );
