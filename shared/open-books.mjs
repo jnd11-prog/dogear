@@ -81,7 +81,7 @@ function toBook(doc, wanted) {
   if (doc.ratings_count >= 5 && doc.ratings_average < MIN_RATING) return null;
   // The subjects we searched for come first, then the book's other short ones.
   const all = (doc.subject ?? []).filter((s) => s.length <= 32 && !/[:=_/]/.test(s));
-  const matches = (s) => wanted.some((w) => s.toLowerCase().includes(w));
+  const matches = (s) => wanted.some((w) => ` ${s.toLowerCase().replace(/[^\p{L}-]+/gu, " ")} `.includes(` ${w} `));
   const subjects = [...new Set([...all.filter(matches), ...all].map((s) => s.toLowerCase()))].slice(0, 8);
   return {
     id,
@@ -146,7 +146,7 @@ export async function findBooks(subjects, { writers = [], places = [], trend = "
     found.forEach((r, i) => r.status === "rejected" && console.warn(`catalog search ${i + 1} of ${found.length} failed`, r.reason?.name === "Error" ? r.reason.message : r.reason?.name));
     // Few subjects are filed under some places. Then any book by those writers will do, and the model judges the fit.
     if (from && about && found[0].status === "fulfilled" && found[0].value.length < FEW) {
-      const any = await search(`(${by.map((w) => `author:"${w.name}"`).join(" OR ")}) AND ${adult} AND readinglog_count:[2 TO *]`, 60, sort, fetchImpl).catch(() => []);
+      const any = await search(`(${by.map((w) => `author:"${w.name}"`).join(" OR ")}) AND ${LITERARY} AND ${adult} AND readinglog_count:[2 TO *]`, 60, sort, fetchImpl).catch(() => []);
       found = [{ status: "fulfilled", value: [...found[0].value, ...any] }, ...found.slice(1)];
     }
     const seen = new Set(exclude);

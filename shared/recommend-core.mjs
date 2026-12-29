@@ -4,6 +4,7 @@
 //   3. the model picks three of the books that were found, and says why
 //   4. lines that sound like AI are rewritten once (shared/plain-writing.mjs)
 // Callers pass in `ask`, which sends one prompt to a model and returns its JSON answer.
+import { HEADINGS } from "./headings.mjs";
 import { cleanSubjects, findBooks, MAX_SUBJECTS } from "./open-books.mjs";
 import { WRITERS_PER_PLACE, cleanWriters, drawPlaces } from "./places.mjs";
 import { PLAIN_WRITING, humanize } from "./plain-writing.mjs";
@@ -72,7 +73,7 @@ export function readInstructions(mode, places = []) {
   const lenses = Object.entries(TREND_LENSES)
     .map(([id, trend]) => `${id}: ${trend.label} (${trend.description})`)
     .join("; ");
-  return `You are the reader at dogear, an independent reading room. Read the user's writing sample. The next step looks for books by subject: ${MODES[mode]} List 4-6 library catalog subjects that would find those books. Use common, broad headings of 1-3 words, such as "grief", "fathers and sons" or "city life". Never use a person's name, a place from the writing, or a phrase copied from it. Themes are 1-3 words each. Also choose the single trend lens best supported by the writing from this current trend radar: ${lenses}. The trend is only a secondary lens; the writing's own themes must remain primary.${writersNote(places)} Be honest and specific; never flatter. ${PLAIN_WRITING} ${GUARD}`;
+  return `You are the reader at dogear, an independent reading room. Read the user's writing sample. The next step looks for books by subject: ${MODES[mode]} Choose 4-5 library catalog subjects from the list you are given, most important first. Choose what the writing is about underneath, not objects it happens to mention. Themes are 1-3 words each. Also choose the single trend lens best supported by the writing from this current trend radar: ${lenses}. The trend is only a secondary lens; the writing's own themes must remain primary.${writersNote(places)} Be honest and specific; never flatter. ${PLAIN_WRITING} ${GUARD}`;
 }
 
 export const readSchema = (places) => ({
@@ -82,7 +83,7 @@ export const readSchema = (places) => ({
   properties: {
     themes: { type: "array", items: { type: "string" }, description: "3-5 short themes found in the writing" },
     voice: { type: "string", description: "One sentence describing the writer's voice" },
-    subjects: { type: "array", items: { type: "string" }, description: "4-6 library catalog subjects" },
+    subjects: { type: "array", items: { type: "string", enum: HEADINGS }, description: "4-5 library catalog subjects" },
     trend: {
       type: "string",
       enum: Object.keys(TREND_LENSES),
@@ -179,7 +180,7 @@ export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl =
   const read = await ask({ name: "reading", instructions: readInstructions(mode, places), text, schema: readSchema(places) });
   const trendId = Object.hasOwn(TREND_LENSES, read?.trend) ? read.trend : "radical-realism";
   const trend = TREND_LENSES[trendId];
-  const own = cleanSubjects(read?.subjects, text).slice(0, MAX_SUBJECTS - 1);
+  const own = cleanSubjects((Array.isArray(read?.subjects) ? read.subjects : []).filter((s) => HEADINGS.includes(s)), text).slice(0, MAX_SUBJECTS - 1);
   const [lens = ""] = cleanSubjects([trend.subject], text);
   const writers = cleanWriters(read?.writers, places, text);
   let candidates;

@@ -63,7 +63,7 @@ test("sends the book catalog the subjects and none of the writing", async () => 
 });
 
 test("says so when the book catalog is down", async () => {
-  generateText.mockResolvedValueOnce(reading("loss"));
+  generateText.mockResolvedValueOnce(reading("marriage"));
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: false, status: 500 })),
@@ -77,7 +77,7 @@ const stalled = () => ({ name: "GatewayResponseError", statusCode: 500 });
 test("asks once more when the model stalls", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   generateText
-    .mockResolvedValueOnce(reading("waiting"))
+    .mockResolvedValueOnce(reading("widows"))
     .mockRejectedValueOnce(stalled())
     .mockResolvedValueOnce(picks(1, 2, 3));
   const r = await runRecommendation(input);

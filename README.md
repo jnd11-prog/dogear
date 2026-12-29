@@ -77,7 +77,7 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 
 ## How recommendations work
 
-1. A model reads the writing through Vercel AI Gateway. It returns 3-5 themes, a line about the voice, 4-6 library subjects such as "grief" or "city life", and three writers for each of four countries. The countries are drawn at random for every order: one each from East Asia, Southeast Asia, the West and the rest of the world (`shared/places.mjs`).
+1. A model reads the writing through Vercel AI Gateway. It returns 3-5 themes, a line about the voice, 4-5 library subjects from a fixed list of common ones (`shared/headings.mjs`), and three writers for each of four countries. The countries are drawn at random for every order: one each from East Asia, Southeast Asia, the West and the rest of the world (`shared/places.mjs`).
 2. `cleanSubjects()` drops anything that isn't a short subject, including names from the writing. `cleanWriters()` does the same for the writers' names. Only what's left is sent to Open Library.
 3. Three searches run, all on those subjects: books by those writers or set in those countries, books from anywhere, and a few that also touch the trend. Results come back in a random order, because the usual order puts the same famous books first every time. Books the browser has already shown are left out.
 4. The model picks three of those books and says why. Theme comes first, then a mix of countries. A book that wasn't in the results is thrown out, so it can't make one up.

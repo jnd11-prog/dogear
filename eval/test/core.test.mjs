@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { latinAuthors, latinName } from "../../shared/author-names.mjs";
+import { HEADINGS } from "../../shared/headings.mjs";
 import { cleanSubjects, findBooks } from "../../shared/open-books.mjs";
 import { REGIONS, cleanWriters, drawPlaces, sameWriter } from "../../shared/places.mjs";
 import { humanize, tells } from "../../shared/plain-writing.mjs";
@@ -133,6 +134,15 @@ test("cleanWriters stops names from the writing, search syntax and places nobody
   assert.deepEqual(cleanWriters(undefined, places), []);
   assert.equal(sameWriter("Kang Han", "Han Kang"), true);
   assert.equal(sameWriter("Yu Hua", "Yu Miri"), false);
+});
+
+test("only subjects from the catalog's own list are searched", async () => {
+  const seen = [];
+  const ask = async (p) => (p.name === "reading" ? { themes: [], voice: "", subjects: ["momentary peace", "grief"], trend: "collective-kinship" } : { picks: [] });
+  await recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([doc(1), doc(2), doc(3)], seen) }).catch(() => {});
+  assert.match(seen[0], /subject:"grief"/);
+  assert.doesNotMatch(seen.join(), /momentary/);
+  assert.equal(new Set(HEADINGS).size, HEADINGS.length);
 });
 
 test("both prompts carry the prompt-injection guard and the writing rules", () => {
