@@ -94,7 +94,7 @@ Open Library's subjects come from volunteers, so the search is only as good as t
 3. Theme names already in the journal go in the prompt, so "dad" doesn't start a second line beside "fathers". Readers can add or remove themes themselves.
 4. Everything after that is counting, with no AI (`src/lib/journal.ts`). A change is shown only with at least three entries on each side of the 90-day line and a shift of 25 points or more, and the counts are printed beside it.
 
-The journal is saved in the browser's `localStorage`, without an account or a database. You can export and import it as a JSON file. The server reads one entry at a time and doesn't store or log it. The search box sends what you type in it to Wikidata, which is quick, and Open Library, which has the covers.
+The journal is saved in the browser's `localStorage`, without an account or a database. You can export and import it as a JSON file. The server reads one entry at a time and doesn't store or log it. The search box sends what you type in it to Wikidata, which is quick, and Open Library, which has the covers. The form for logging a book uses the same box.
 
 How well the model names themes hasn't been measured yet. The quote check proves the words are the reader's, not that the theme is the right one.
 

@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FindWork } from "@/components/find-work";
 import { Cover } from "@/components/library";
 import { StarPicker, useChange } from "@/components/social";
-import { findBook, type FoundBook } from "@/lib/find-book";
+import { findCover } from "@/lib/find-book";
 import { localDay } from "@/lib/journal";
 import type { Status } from "@/lib/social/goodreads";
 import { logEntry, removeEntry } from "@/lib/social/social.functions";
@@ -42,8 +43,18 @@ export function LogForm({
     cover: start.cover ?? null,
     year: null,
   });
-  const [matches, setMatches] = useState<FoundBook[] | null>(null);
-  const [finding, setFinding] = useState(false);
+  // A book is searched for first. "found" shows the pick, and "hand" shows the title and author boxes.
+  const [via, setVia] = useState<"search" | "found" | "hand">(
+    !start.title ? "search" : start.author ? "found" : "hand",
+  );
+  const pickedName = useRef<HTMLParagraphElement>(null);
+  const pickedHere = useRef(false);
+  // The search box is gone after a pick, so the keyboard and screen readers move to the book.
+  useEffect(() => {
+    if (via === "found" && pickedHere.current) pickedName.current?.focus();
+  }, [via]);
+  // A slow cover belongs to one pick, so a newer pick turns the older answer away.
+  const pickNumber = useRef(0);
   const [status, setStatus] = useState<Status>(mine?.status ?? "read");
   const [rating, setRating] = useState<number | null>(mine?.rating ?? null);
   const [review, setReview] = useState(mine?.review ?? "");
@@ -57,20 +68,48 @@ export function LogForm({
   const { busy, error, setError, change } = useChange();
   const isNew = workId === undefined;
 
-  async function lookUp() {
-    setFinding(true);
-    setMatches(null);
-    try {
-      setMatches(await findBook(title));
-    } catch {
-      setMatches([]);
-    } finally {
-      setFinding(false);
-    }
+  function pick(book: {
+    title: string;
+    author: string;
+    year: number | null;
+    cover: number | null;
+  }) {
+    const n = ++pickNumber.current;
+    pickedHere.current = true;
+    setError("");
+    setTitle(book.title);
+    setAuthor(book.author);
+    setPicked({ cover: book.cover, year: book.year });
+    // Some books come without a writer, which the shelf needs, so that one is typed in.
+    setVia(book.author ? "found" : "hand");
+    if (book.cover || !book.author) return;
+    findCover(book.title, book.author)
+      .then((cover) => {
+        if (n === pickNumber.current) setPicked((p) => ({ ...p, cover }));
+      })
+      .catch(() => {
+        /* it keeps the cloth cover */
+      });
+  }
+
+  function byHand(typed: string) {
+    pickNumber.current++;
+    setError("");
+    setTitle(typed);
+    setAuthor("");
+    setPicked({ cover: null, year: null });
+    setVia("hand");
+  }
+
+  function searchAgain() {
+    byHand("");
+    setVia("search");
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (isNew && kind === "book" && via === "search")
+      return setError("Pick a book from the list first, or add it by hand.");
     if (isNew && kind === "article" && !articleUrl(url))
       return setError("That link doesn't look right. Copy it from your browser's address bar.");
     const work = !isNew
@@ -113,75 +152,64 @@ export function LogForm({
               />
             </div>
           )}
-          <div className="s-two">
-            <div className="f-field">
-              <label htmlFor="title">Title</label>
-              <input
-                id="title"
-                required
-                maxLength={300}
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  setPicked({ cover: null, year: null });
-                  setMatches(null);
-                }}
-              />
-            </div>
-            <div className="f-field">
-              <label htmlFor="author">{kind === "book" ? "Author" : "Writer (optional)"}</label>
-              <input
-                id="author"
-                required={kind === "book"}
-                maxLength={200}
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-              />
-            </div>
-          </div>
-          {kind === "book" && (
-            <div className="s-found">
-              <div className="f-row">
-                <button
-                  type="button"
-                  className="f-btn f-q"
-                  disabled={finding || title.trim().length < 2}
-                  onClick={() => void lookUp()}
-                >
-                  {finding ? "Looking…" : "Find it and its cover"}
+          {kind === "book" && via === "search" && (
+            <FindWork
+              label="What did you read?"
+              hint="Start typing a title or a writer"
+              onPick={pick}
+              onManual={byHand}
+            />
+          )}
+          {kind === "book" && via === "found" && (
+            <div className="s-chosen">
+              <span className="b-small">
+                <Cover book={{ title, author, cover: picked.cover }} />
+              </span>
+              <div>
+                <p ref={pickedName} tabIndex={-1}>
+                  <b>{title}</b>
+                  <br />
+                  <span className="f-small f-soft">
+                    {[author, picked.year].filter(Boolean).join(", ")}
+                  </span>
+                </p>
+                <button type="button" className="s-link" onClick={searchAgain}>
+                  Pick a different book
                 </button>
               </div>
-              <div aria-live="polite" className="s-found">
-                {matches?.length === 0 && (
-                  <p className="f-small">
-                    Open Library didn't find that title. You can type the author in yourself.
-                  </p>
-                )}
-                {matches?.map((b) => (
-                  <button
-                    type="button"
-                    key={b.key}
-                    onClick={() => {
-                      setTitle(b.title);
-                      setAuthor(b.author);
-                      setPicked({ cover: b.cover, year: b.year });
-                      setMatches(null);
-                    }}
-                  >
-                    <span className="b-small">
-                      <Cover book={b} />
-                    </span>
-                    <span>
-                      <b>{b.title}</b>
-                      <br />
-                      <span className="f-small f-soft">
-                        {[b.author, b.year].filter(Boolean).join(", ")}
-                      </span>
-                    </span>
-                  </button>
-                ))}
+            </div>
+          )}
+          {(kind === "article" || via === "hand") && (
+            <div className="s-two">
+              <div className="f-field">
+                <label htmlFor="title">Title</label>
+                <input
+                  id="title"
+                  required
+                  maxLength={300}
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setPicked({ cover: null, year: null });
+                  }}
+                />
+              </div>
+              <div className="f-field">
+                <label htmlFor="author">{kind === "book" ? "Author" : "Writer (optional)"}</label>
+                <input
+                  id="author"
+                  required={kind === "book"}
+                  maxLength={200}
+                  value={author}
+                  onChange={(e) => setAuthor(e.target.value)}
+                />
               </div>
             </div>
+          )}
+          {kind === "book" && via === "hand" && (
+            <button type="button" className="s-link" onClick={searchAgain}>
+              Search again
+            </button>
           )}
         </>
       )}
