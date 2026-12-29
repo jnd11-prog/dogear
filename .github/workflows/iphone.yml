@@ -32,6 +32,11 @@ jobs:
       - name: Open it and take screenshots
         working-directory: mobile/ios/App
         run: bash ../../check-simulator.sh build/Build/Products/Debug-iphonesimulator/App.app app.dogear.ios
+      - name: Check the status bar is readable
+        working-directory: mobile/ios/App
+        run: |
+          sips -s format bmp shots/second.png --out second.bmp
+          python3 ../../check-status-bar.py second.bmp
       - uses: actions/upload-artifact@v4
         if: always()
         with:

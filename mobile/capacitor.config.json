@@ -2,6 +2,7 @@
   "appId": "app.dogear.ios",
   "appName": "dogear",
   "webDir": "www",
+  "backgroundColor": "#121212",
   "server": {
     "url": "https://dogear-liard.vercel.app",
     "errorPath": "offline.html"

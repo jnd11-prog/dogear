@@ -9,6 +9,8 @@ import json, sys
 found = [d for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
 print(found[-1]["udid"])')
 xcrun simctl bootstatus "$device" -b
+# Light mode is the harder case, because dogear is always dark.
+xcrun simctl ui "$device" appearance light
 xcrun simctl install "$device" "$app"
 for run in first second; do
   xcrun simctl launch --terminate-running-process --stdout="$PWD/shots/$run.log" --stderr="$PWD/shots/$run.err" "$device" "$id"
