@@ -53,7 +53,7 @@ function Feed() {
         <section className="f-pad f-sec">
           <h2>Borrow from your friends</h2>
           <p className="f-lead">They'd pass these on, and you haven't logged them.</p>
-          <ul className="b-wood b-stack">
+          <ul className="b-shelves b-stack">
             {d.borrow.map((w) => (
               <li key={w.workId}>
                 <a

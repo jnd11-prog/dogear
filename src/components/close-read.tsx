@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Reading } from "@/lib/close-read.functions";
 import { pauses, repeats } from "../../shared/text-marks.mjs";
 import "../close-read.css";
@@ -73,7 +73,12 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
       return { ...x, after };
     });
   }, [patterns]);
-  const place = (n: number) => `${(n / text.length) * 100}%`;
+  /** A dot sits at the middle of its passage and grows with it. */
+  const dot = (from: number, to: number) =>
+    ({
+      "--at": (from + to) / 2 / text.length,
+      "--d": `${Math.min(56, 28 + (to - from) / 3)}px`,
+    }) as CSSProperties;
 
   return (
     <article className="c-read b-paper">
@@ -205,7 +210,8 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
 
       <h3 className="c-rule">Where each theme shows up</h3>
       <p className="c-small">
-        Each bar runs from your first word to your last. Tap a block to go there.
+        Each line runs from your first word to your last. A bigger dot is a longer passage. Tap one
+        to go there.
       </p>
       <ul className="c-lanes">
         {themes.map((t) => (
@@ -222,7 +228,7 @@ export function CloseRead({ text, reading }: { text: string; reading: Reading })
                     type="button"
                     title={text.slice(x.from, x.to)}
                     aria-label={`Go to “${text.slice(x.from, x.to)}”`}
-                    style={{ left: place(x.from), width: place(x.to - x.from) }}
+                    style={dot(x.from, x.to)}
                     onClick={() => {
                       setOnly(null);
                       go(x.i);

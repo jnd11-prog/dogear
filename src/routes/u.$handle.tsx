@@ -126,7 +126,7 @@ function Profile() {
           {(p.favorites.length > 0 || p.gold.length > 0 || mine) && (
             <section className="f-pad f-sec">
               <h2>Favorites</h2>
-              <ul className="b-wood b-stack s-shelf">
+              <ul className="b-shelves b-stack s-shelf">
                 {p.favorites.map((e) => (
                   <li key={e.id}>
                     <a href={workHref(e)} aria-label={e.title}>

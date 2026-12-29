@@ -153,7 +153,7 @@ function Index() {
       <AppNav />
       <main>
         <form
-          className="d-desk b-wood"
+          className="d-desk"
           id="order"
           onSubmit={(e) => {
             e.preventDefault();
@@ -176,7 +176,10 @@ function Index() {
             ))}
           </fieldset>
           <div className="d-sheet b-paper">
-            <h1>Paste your writing. Get a close read and three books.</h1>
+            <h1>
+              Paste your writing. Get a <span className="d-tape t-1">close read</span> and{" "}
+              <span className="d-tape t-3">three books</span>.
+            </h1>
             <div className="d-write">
               <label htmlFor="sample">Your writing: notes, drafts, texts</label>
               <textarea
