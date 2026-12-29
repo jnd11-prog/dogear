@@ -3,7 +3,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanSubjects, findBooks, withEnglishTitles } from "../../shared/open-books.mjs";
 import { humanize, tells } from "../../shared/plain-writing.mjs";
-import { chatAsk, checkPicks, pickInstructions, pickSchema, readInstructions, recommend, validateInput } from "../../shared/recommend-core.mjs";
+import {
+  TREND_LENSES,
+  chatAsk,
+  checkPicks,
+  pickInstructions,
+  pickSchema,
+  readInstructions,
+  recommend,
+  validateInput,
+} from "../../shared/recommend-core.mjs";
 import { injectionResisted, keywordPicks, percentile, randomHit, summarize, themeCoverage, themeHit, tokens } from "../metrics.mjs";
 
 const longText = "a writing sample that is definitely longer than forty characters in total.";
@@ -91,11 +100,24 @@ test("recommend goes from writing to books that were really found", async () => 
   const asked = [];
   const ask = async (p) => {
     asked.push(p);
-    return p.name === "reading" ? { themes: ["grief"], voice: "dry", subjects: ["grief"] } : { picks: ["OL1W", "OL2W", "OL3W"].map((id) => ({ id, why: "it has the same shoebox" })) };
+    return p.name === "reading"
+      ? {
+          themes: ["grief"],
+          voice: "dry",
+          subjects: ["grief"],
+          trend: "collective-kinship",
+        }
+      : { picks: ["OL1W", "OL2W", "OL3W"].map((id) => ({ id, why: "it has the same shoebox" })) };
   };
-  const r = await recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([doc(1), doc(2), doc(3)]) });
+  const seen = [];
+  const r = await recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([doc(1), doc(2), doc(3)], seen) });
   assert.deepEqual(r.picks.map((p) => p.book.title), ["Book 1", "Book 2", "Book 3"]);
+  assert.deepEqual(r.trend, { id: "collective-kinship", label: "Collective Kinship" });
+  assert.equal(r.subjects.length, 2);
+  assert.match(seen[0], /subject:"community"/);
+  assert.deepEqual(asked[0].schema.properties.trend.enum, Object.keys(TREND_LENSES));
   assert.deepEqual(asked.map((p) => p.name), ["reading", "picks"]);
+  assert.match(asked[1].instructions, /Collective Kinship/);
   await assert.rejects(recommend({ text: longText, mode: "mirror" }, { ask, fetchImpl: catalog([]) }), (e) => e.statusCode === 404);
 });
 

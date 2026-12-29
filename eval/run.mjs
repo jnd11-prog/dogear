@@ -34,7 +34,13 @@ if (!dryRun && !config.apiKey) {
 
 // Dry run: a fake model and a fake catalog, so the whole pipeline can be checked offline.
 const dryAsk = async ({ name, schema }) => {
-  if (name === "reading") return { themes: ["memory"], voice: "dry run", subjects: ["memory"] };
+  if (name === "reading")
+    return {
+      themes: ["memory"],
+      voice: "dry run",
+      subjects: ["memory"],
+      trend: "radical-realism",
+    };
   if (name === "grades") return { scores: [3, 3, 3] };
   return { picks: schema.properties.picks.items.properties.id.enum.slice(0, 3).map((id) => ({ id, why: "dry run" })) };
 };
