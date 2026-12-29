@@ -133,6 +133,7 @@ test("the thesis blanks fit the sentence around them, and a missing blank drops 
     matters: "it moves the grief into the order",
   });
   assert.equal(read({ ...thesis, matters: "" }), null);
+  assert.equal(read({ ...thesis, because: 'it stops at "thank you."' }).because, 'it stops at "thank you"');
   assert.equal(read("a plain string"), null);
   const whole = 'Although I used to think that it is a list about this text, I now think that it is an elegy because "kept" comes back. This matters because it moves the grief.';
   assert.deepEqual(read(whole), { opener: "I used to think", they: "that it is a list", say: "that it is an elegy", because: '"kept" comes back', matters: "it moves the grief" });

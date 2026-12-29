@@ -21,7 +21,7 @@ test("search syntax is dropped, and very short input waits", () => {
   expect(typedQuery("ha")).toBe("");
 });
 
-test("Wikidata's descriptions give the writer and the year, in its own order", async () => {
+test("Wikidata's descriptions give the writer and the year, in order, and paintings drop out", async () => {
   const page = (index: number, label: string, description: string) => ({
     index,
     title: `Q${index}`,
@@ -32,12 +32,18 @@ test("Wikidata's descriptions give the writer and the year, in its own order", a
     8: page(1, "Smaller and Smaller Circles", "2002 novel by Felisa Batacan (Philippines)"),
     9: page(3, "The Formation of Vegetarianism", "scientific article"),
   };
-  const fetchImpl = (async () => ({
+  const search = [
+    { id: "Q1", label: "kitchen", description: "space for preparing food" },
+    { id: "Q2", label: "Kitchen", description: "1930 painting by Someone" },
+    { id: "Q3", label: "Kitchen Table", description: "poetry collection by A. Poet" },
+  ];
+  const fetchImpl = (async (url: string) => ({
     ok: true,
-    json: async () => ({ query: { pages } }),
+    json: async () => (url.includes("wbsearchentities") ? { search } : { query: { pages } }),
   })) as unknown as typeof fetch;
   const found = await suggestBooks("kitchen", { fetchImpl });
   expect(found.map((b) => [b.title, b.author, b.year])).toEqual([
+    ["Kitchen Table", "A. Poet", null],
     ["Smaller and Smaller Circles", "Felisa Batacan", 2002],
     ["Kitchen", "Banana Yoshimoto", 1988],
   ]);

@@ -130,7 +130,7 @@ const blank = (s) =>
   line(s, 400)
     .replace(/^(?:although\b.*?\b(?:think|say)|i say|i now think|this matters because|because)\s+/i, "")
     .replace(/^(?:That|The|This|These|It|Its|A|An|You|Your|Each|Every|By|In|What|They|There|When|If)\b/, (w) => w.toLowerCase())
-    .replace(/[.\s]+$/, "");
+    .replace(/[.\s]+(["”]?)[.\s]*$/, "$1");
 /** The thesis needs all four blanks. With one missing there is no sentence, so there's no thesis. */
 const WHOLE = /although (they say|i used to think|someone might reasonably think) (.+?) about this text,? i (?:say|now think) (.+?) because (.+?)\. this matters because (.+)/is;
 const checkThesis = (given) => {

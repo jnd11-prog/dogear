@@ -98,47 +98,80 @@ type Page = {
   entityterms?: { label?: string[]; description?: string[] };
 };
 
+const WRITTEN =
+  /\b(?:novels?|novella|books?|memoir|autobiography|biography|stor(?:y|ies)|poems?|poetry|essays?|plays?|manga|comics?|literary|written)\b/i;
+
+/** "1988 novel by Banana Yoshimoto" holds the writer and the year. */
+function fromDescription(key: string, title: string, about: string): FoundBook[] {
+  const author = /\bby ([^,;()]+)/.exec(about)?.[1]?.trim();
+  if (!title || !author || !WRITTEN.test(about)) return [];
+  const year = /\b(1\d{3}|20\d{2})\b/.exec(about)?.[1];
+  return [
+    {
+      key,
+      title: title.slice(0, 300),
+      author: author.slice(0, 200),
+      year: year ? Number(year) : null,
+      cover: null,
+    },
+  ];
+}
+
 /**
- * Books on Wikidata, which takes a half-typed word and answers in a blink. Its one-line descriptions,
- * such as "1988 novel by Banana Yoshimoto", hold the writer and the year. It has no covers.
+ * Books on Wikidata, which takes a half-typed word and answers in a blink. One lookup matches the
+ * start of a title, the other finds writers and later words. It has no covers.
  */
 export async function suggestBooks(typed: string, options: Options = {}): Promise<FoundBook[]> {
   const query = typedQuery(typed);
   if (!query) return [];
-  const params = new URLSearchParams({
-    action: "query",
-    generator: "search",
-    gsrsearch: `${query}* haswbstatement:${KINDS.split(" ")
-      .map((k) => `P31=${k}`)
-      .join("|")}`,
-    gsrlimit: "12",
-    prop: "entityterms",
-    wbetterms: "label|description",
-    wbetlanguage: "en",
-    format: "json",
-    origin: "*",
-  });
-  const body = (await getJson(`https://www.wikidata.org/w/api.php?${params}`, options)) as {
-    query?: { pages?: Record<string, Page> };
-  };
-  return Object.values(body.query?.pages ?? {})
-    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-    .flatMap((p) => {
-      const title = p.entityterms?.label?.[0];
-      const about = p.entityterms?.description?.[0] ?? "";
-      const author = /\bby ([^,;()]+)/.exec(about)?.[1]?.trim();
-      if (!title || !author) return [];
-      const year = /\b(1\d{3}|20\d{2})\b/.exec(about)?.[1];
-      return [
-        {
-          key: p.title ?? title,
-          title: title.slice(0, 300),
-          author: author.slice(0, 200),
-          year: year ? Number(year) : null,
-          cover: null,
-        },
-      ];
-    });
+  const ask = (params: Record<string, string>) =>
+    getJson(
+      `https://www.wikidata.org/w/api.php?${new URLSearchParams({ ...params, format: "json", origin: "*" })}`,
+      options,
+    );
+  const [titles, anywhere] = await Promise.allSettled([
+    ask({
+      action: "wbsearchentities",
+      search: query,
+      language: "en",
+      uselang: "en",
+      type: "item",
+      limit: "30",
+    }),
+    ask({
+      action: "query",
+      generator: "search",
+      gsrsearch: `${query}* haswbstatement:${KINDS.split(" ")
+        .map((k) => `P31=${k}`)
+        .join("|")}`,
+      gsrlimit: "12",
+      prop: "entityterms",
+      wbetterms: "label|description",
+      wbetlanguage: "en",
+    }),
+  ]);
+  if (titles.status === "rejected" && anywhere.status === "rejected") throw titles.reason;
+  const starts =
+    titles.status === "fulfilled"
+      ? ((titles.value as { search?: { id: string; label?: string; description?: string }[] })
+          .search ?? [])
+      : [];
+  const pages =
+    anywhere.status === "fulfilled"
+      ? Object.values(
+          (anywhere.value as { query?: { pages?: Record<string, Page> } }).query?.pages ?? {},
+        ).sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+      : [];
+  return [
+    ...starts.flatMap((x) => fromDescription(x.id, x.label ?? "", x.description ?? "")),
+    ...pages.flatMap((p) =>
+      fromDescription(
+        p.title ?? "",
+        p.entityterms?.label?.[0] ?? "",
+        p.entityterms?.description?.[0] ?? "",
+      ),
+    ),
+  ];
 }
 
 type Doc = {
