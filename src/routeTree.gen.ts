@@ -10,11 +10,42 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FeedRouteImport } from './routes/feed'
+import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as ImportRouteImport } from './routes/import'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as LogRouteImport } from './routes/log'
+import { Route as ReadsRouteImport } from './routes/reads'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ICodeRouteImport } from './routes/i.$code'
+import { Route as ReadIdRouteImport } from './routes/read.$id'
+import { Route as UHandleRouteImport } from './routes/u.$handle'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedRoute = FeedRouteImport.update({
+  id: '/feed',
+  path: '/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FriendsRoute = FriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportRoute = ImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JournalRoute = JournalRouteImport.update({
@@ -22,31 +53,150 @@ const JournalRoute = JournalRouteImport.update({
   path: '/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LogRoute = LogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadsRoute = ReadsRouteImport.update({
+  id: '/reads',
+  path: '/reads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ICodeRoute = ICodeRouteImport.update({
+  id: '/i/$code',
+  path: '/i/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadIdRoute = ReadIdRouteImport.update({
+  id: '/read/$id',
+  path: '/read/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UHandleRoute = UHandleRouteImport.update({
+  id: '/u/$handle',
+  path: '/u/$handle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/feed': typeof FeedRoute
+  '/friends': typeof FriendsRoute
+  '/import': typeof ImportRoute
+  '/join': typeof JoinRoute
   '/journal': typeof JournalRoute
+  '/log': typeof LogRoute
+  '/reads': typeof ReadsRoute
+  '/settings': typeof SettingsRoute
+  '/i/$code': typeof ICodeRoute
+  '/read/$id': typeof ReadIdRoute
+  '/u/$handle': typeof UHandleRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/feed': typeof FeedRoute
+  '/friends': typeof FriendsRoute
+  '/import': typeof ImportRoute
+  '/join': typeof JoinRoute
   '/journal': typeof JournalRoute
+  '/log': typeof LogRoute
+  '/reads': typeof ReadsRoute
+  '/settings': typeof SettingsRoute
+  '/i/$code': typeof ICodeRoute
+  '/read/$id': typeof ReadIdRoute
+  '/u/$handle': typeof UHandleRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/feed': typeof FeedRoute
+  '/friends': typeof FriendsRoute
+  '/import': typeof ImportRoute
+  '/join': typeof JoinRoute
   '/journal': typeof JournalRoute
+  '/log': typeof LogRoute
+  '/reads': typeof ReadsRoute
+  '/settings': typeof SettingsRoute
+  '/i/$code': typeof ICodeRoute
+  '/read/$id': typeof ReadIdRoute
+  '/u/$handle': typeof UHandleRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/journal'
+  fullPaths:
+    | '/'
+    | '/feed'
+    | '/friends'
+    | '/import'
+    | '/join'
+    | '/journal'
+    | '/log'
+    | '/reads'
+    | '/settings'
+    | '/i/$code'
+    | '/read/$id'
+    | '/u/$handle'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/journal'
-  id: '__root__' | '/' | '/journal'
+  to:
+    | '/'
+    | '/feed'
+    | '/friends'
+    | '/import'
+    | '/join'
+    | '/journal'
+    | '/log'
+    | '/reads'
+    | '/settings'
+    | '/i/$code'
+    | '/read/$id'
+    | '/u/$handle'
+    | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/feed'
+    | '/friends'
+    | '/import'
+    | '/join'
+    | '/journal'
+    | '/log'
+    | '/reads'
+    | '/settings'
+    | '/i/$code'
+    | '/read/$id'
+    | '/u/$handle'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FeedRoute: typeof FeedRoute
+  FriendsRoute: typeof FriendsRoute
+  ImportRoute: typeof ImportRoute
+  JoinRoute: typeof JoinRoute
   JournalRoute: typeof JournalRoute
+  LogRoute: typeof LogRoute
+  ReadsRoute: typeof ReadsRoute
+  SettingsRoute: typeof SettingsRoute
+  ICodeRoute: typeof ICodeRoute
+  ReadIdRoute: typeof ReadIdRoute
+  UHandleRoute: typeof UHandleRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +208,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/feed': {
+      id: '/feed'
+      path: '/feed'
+      fullPath: '/feed'
+      preLoaderRoute: typeof FeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/friends': {
+      id: '/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/import': {
+      id: '/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof ImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/journal': {
       id: '/journal'
       path: '/journal'
@@ -65,12 +243,72 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/log': {
+      id: '/log'
+      path: '/log'
+      fullPath: '/log'
+      preLoaderRoute: typeof LogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reads': {
+      id: '/reads'
+      path: '/reads'
+      fullPath: '/reads'
+      preLoaderRoute: typeof ReadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/i/$code': {
+      id: '/i/$code'
+      path: '/i/$code'
+      fullPath: '/i/$code'
+      preLoaderRoute: typeof ICodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read/$id': {
+      id: '/read/$id'
+      path: '/read/$id'
+      fullPath: '/read/$id'
+      preLoaderRoute: typeof ReadIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$handle': {
+      id: '/u/$handle'
+      path: '/u/$handle'
+      fullPath: '/u/$handle'
+      preLoaderRoute: typeof UHandleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FeedRoute: FeedRoute,
+  FriendsRoute: FriendsRoute,
+  ImportRoute: ImportRoute,
+  JoinRoute: JoinRoute,
   JournalRoute: JournalRoute,
+  LogRoute: LogRoute,
+  ReadsRoute: ReadsRoute,
+  SettingsRoute: SettingsRoute,
+  ICodeRoute: ICodeRoute,
+  ReadIdRoute: ReadIdRoute,
+  UHandleRoute: UHandleRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
