@@ -18,11 +18,7 @@ const COMMON = new Set(
 );
 
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’]*/gu;
-const plain = (word) =>
-  word
-    .toLowerCase()
-    .replace(/’/g, "'")
-    .replace(/'s?$/, "");
+const plain = (word) => word.toLowerCase().replace(/’/g, "'").replace(/'s?$/, "");
 
 /** Plain counts about the text. */
 export function measure(text) {
