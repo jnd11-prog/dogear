@@ -1,23 +1,20 @@
-/* The bookcase. bay.webp is one shelf drawn by code: a back panel, then the board the books stand on. */
+/* The shelves: squared paper, with a strip of tape for each board and the books standing on it. */
 .fam {
-  /* Paper stays paper in dark mode. */
   .b-paper {
-    color-scheme: light;
-    --ground: #fbf7ec;
-    --panel: #e9f2fb;
-    --ink: #14264a;
-    --soft: #4a5f86;
-    --line: #7d9cc4;
-    --go: #1746b8;
-    --goink: #ffffff;
     background: var(--ground);
     color: var(--ink);
   }
-  .b-wood,
+  .b-shelves,
   .b-shelf,
   .b-bay {
     --row: 200px;
-    background: #2a170d url(/library/bay.webp) 0 0 / calc(var(--row) * 3.5) var(--row);
+    --board: 28px;
+    --tape: var(--tape-pink);
+    color: #111;
+    background:
+      linear-gradient(transparent calc(100% - var(--board)), var(--tape) 0) 0 0 / 100% var(--row),
+      var(--grid),
+      #fff;
   }
   .b-shelf {
     position: relative;
@@ -50,8 +47,7 @@
     flex-wrap: wrap;
     padding: 0 24px;
     column-gap: 8px;
-    border-radius: 6px;
-    background-color: #2a170d;
+    border-radius: 8px;
   }
   .b-stack li {
     height: 200px;
@@ -75,14 +71,10 @@
     position: absolute;
     left: 24px;
     bottom: 2px;
-    padding: 0 10px;
-    font-size: 12px;
-    line-height: 17px;
-    font-weight: 600;
-    color: #2b1a06;
-    background: linear-gradient(180deg, #f0d48a, #c99c45 60%, #dcb865);
-    border-radius: 2px;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 700;
+    color: #111;
   }
   .b-cover {
     position: relative;
@@ -93,8 +85,8 @@
     overflow: hidden;
     border-radius: 2px 4px 4px 2px;
     box-shadow:
-      0 2px 2px rgb(0 0 0 / 0.55),
-      7px 3px 12px rgb(0 0 0 / 0.5);
+      0 1px 2px rgb(0 0 0 / 0.35),
+      4px 2px 8px rgb(0 0 0 / 0.22);
   }
   .b-cover img {
     position: absolute;
@@ -146,7 +138,7 @@
     box-shadow:
       inset 5px 0 6px -4px rgb(255 255 255 / 0.4),
       inset -6px 0 7px -3px rgb(0 0 0 / 0.55),
-      3px 2px 6px rgb(0 0 0 / 0.5);
+      2px 1px 4px rgb(0 0 0 / 0.25);
   }
   .b-spine b {
     writing-mode: vertical-rl;
@@ -163,13 +155,14 @@
     font-size: 9px;
     line-height: 13px;
     font-weight: 600;
-    color: #14264a;
-    background: #f7f3e8;
+    color: #111;
+    background: #fff;
     border-radius: 1px;
   }
   /* One bay with one book in it, and its catalog card below. Side by side they make one long shelf. */
   .b-bay {
     --row: 264px;
+    --board: 37px;
     --h: 204px;
     display: flex;
     justify-content: center;
@@ -191,11 +184,6 @@
     background: var(--ground);
     border: 1px solid var(--line);
     border-radius: 4px;
-  }
-  /* The red line every catalog card has under its heading. */
-  .b-card > div:first-child {
-    border-bottom: 2px solid var(--pink);
-    padding-bottom: 8px;
   }
   .b-small {
     --h: 108px;

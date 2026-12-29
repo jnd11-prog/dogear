@@ -1,39 +1,40 @@
-/* The annotated page. It always sits on .b-paper, so the marker colors only need to work on cream. */
+/* The annotated page. It always sits on .b-paper, so the tape colors only need to work on white. */
 .fam {
   .c-hue-1 {
-    --mark: #ffe07a;
+    --mark: #ecff4d;
   }
   .c-hue-2 {
-    --mark: #ffbdce;
+    --mark: #ff9fd0;
   }
   .c-hue-3 {
-    --mark: #b4d9ff;
+    --mark: #86dbe3;
   }
   .c-hue-4 {
-    --mark: #bfeab0;
+    --mark: #ffbd7d;
   }
   .c-hue-5 {
-    --mark: #dcc9ff;
+    --mark: #a5ee8a;
   }
-  /* One column, set like a newspaper feature. */
+  /* One column on squared paper. */
+  .c-read.b-paper {
+    background: var(--grid), #fff;
+  }
   .c-read {
     width: 100%;
     max-width: 860px;
     margin: 0 auto;
     padding: 64px clamp(24px, calc(50% - 320px), 110px) 56px;
-    border-radius: 4px;
-    box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
-    font:
-      400 19px/1.65 Georgia,
-      "Times New Roman",
-      serif;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    font-size: 18px;
+    line-height: 1.6;
   }
   .c-read h2 {
     font-family: inherit;
-    font-size: clamp(32px, 4.4vw, 46px);
-    line-height: 1.12;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-size: clamp(38px, 5.4vw, 60px);
+    line-height: 1.02;
+    font-weight: 800;
+    letter-spacing: -0.045em;
   }
   .c-read h3 {
     font-size: 24px;
@@ -43,11 +44,11 @@
   .c-rule {
     margin-top: 72px;
     padding-top: 16px;
-    border-top: 1px solid var(--ink);
+    border-top: 3px solid var(--ink);
   }
   .c-small {
     font:
-      400 14px/1.5 Lexend,
+      500 14px/1.5 Archivo,
       system-ui,
       sans-serif;
     color: var(--soft);
@@ -64,7 +65,7 @@
   /* The frame of the thesis is quiet, and what fills its blanks is not. */
   .c-thesis {
     margin-top: 24px;
-    font-size: 23px;
+    font-size: 21px;
     line-height: 1.6;
     color: var(--soft);
   }
@@ -73,14 +74,13 @@
     color: var(--ink);
   }
   .c-thesis mark {
-    --mark: #ffe07a;
+    --mark: #ecff4d;
     font-weight: 700;
   }
   .c-read mark {
     color: inherit;
     background: var(--mark);
     padding: 2px 4px;
-    border-radius: 3px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
@@ -92,8 +92,9 @@
   .c-best blockquote {
     margin: 0 0 24px;
     font-size: clamp(30px, 5vw, 50px);
-    line-height: 1.4;
-    font-style: italic;
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
   .c-best h3 {
@@ -112,28 +113,28 @@
     min-height: 44px;
     padding: 0 16px;
     border: 1px solid var(--ink);
-    border-radius: 22px;
-    background: transparent;
+    border-radius: 6px;
+    background: #fff;
     color: var(--ink);
     font:
-      400 15px/1 Lexend,
+      600 15px/1 Archivo,
       system-ui,
       sans-serif;
     cursor: pointer;
   }
   .c-chips button[aria-pressed="true"] {
     background: var(--ink);
-    color: var(--paper, #fbf8ea);
+    color: #fff;
   }
   .c-chips i {
     display: inline-block;
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     margin-right: 6px;
     background: var(--mark);
     border: 1px solid var(--ink);
-    border-radius: 3px;
-    vertical-align: -2px;
+    border-radius: 50%;
+    vertical-align: -4px;
   }
   .c-chips b {
     margin-left: 4px;
@@ -143,33 +144,30 @@
   /* The text, with the note for the lit passage pinned under it. */
   .c-text {
     margin: 32px 0 40px;
-    font-size: 24px;
+    font-size: 23px;
     line-height: 1.95;
+    font-weight: 500;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
   .c-text mark {
     scroll-margin-top: 18vh;
-    background: linear-gradient(transparent 68%, var(--mark) 68%);
+    background: var(--mark);
     cursor: pointer;
     transition: background-color 0.2s;
   }
   .c-text mark:hover,
   .c-text mark.c-on {
-    background: var(--mark);
-  }
-  .c-text mark.c-on {
-    box-shadow: 0 2px 0 var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
   }
   .c-card {
     position: sticky;
     bottom: 16px;
     padding: 20px 24px 14px;
     background: #fff;
-    border: 1px solid var(--ink);
-    border-top: 10px solid var(--mark);
-    border-radius: 6px;
-    box-shadow: 0 8px 28px rgb(15 25 50 / 0.2);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: 0 -14px 0 -2px var(--mark);
     font-size: 18px;
     line-height: 1.5;
   }
@@ -191,14 +189,14 @@
   }
   .c-card dt {
     font:
-      400 14px/1.5 Lexend,
+      500 14px/1.5 Archivo,
       system-ui,
       sans-serif;
     color: var(--soft);
   }
   .c-card dd {
     margin: 0;
-    font-style: italic;
+    font-weight: 600;
   }
   .c-card nav {
     display: flex;
@@ -206,7 +204,7 @@
     justify-content: space-between;
     margin-top: 12px;
     font:
-      400 14px/1 Lexend,
+      500 14px/1 Archivo,
       system-ui,
       sans-serif;
   }
@@ -224,7 +222,7 @@
     }
   }
 
-  /* One lane a theme, so you can see where it lands in the piece. */
+  /* One line of dots a theme, so you can see where it lands in the piece. */
   .c-lanes {
     display: grid;
     gap: 28px;
@@ -239,20 +237,27 @@
   }
   .c-lane {
     position: relative;
-    height: 44px;
+    height: 60px;
     margin: 8px 0 6px;
-    border-radius: 4px;
-    background: rgb(15 25 50 / 0.08);
+  }
+  /* Your text, first word to last. */
+  .c-lane::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: 2px solid var(--ink);
   }
   .c-lane button {
     position: absolute;
-    top: 0;
-    height: 100%;
-    min-width: 10px;
+    top: 50%;
+    left: calc((100% - var(--d)) * var(--at));
+    width: var(--d);
+    height: var(--d);
+    margin-top: calc(var(--d) / -2);
     padding: 0;
     background: var(--mark);
     border: 1px solid var(--ink);
-    border-radius: 3px;
+    border-radius: 50%;
     cursor: pointer;
   }
   .c-lane button:hover {
@@ -263,8 +268,9 @@
   }
   .c-ask p:last-child {
     font-size: clamp(26px, 3.6vw, 36px);
-    line-height: 1.3;
-    font-style: italic;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.03em;
   }
   .c-end {
     margin-top: 56px;
@@ -285,7 +291,7 @@
     border-radius: 8px;
   }
   .c-again {
-    text-decoration: underline wavy #1746b8 1.5px;
+    text-decoration: underline wavy #1f55d6 1.5px;
     text-underline-offset: 5px;
   }
   .c-chips [aria-pressed="true"] .c-again {
