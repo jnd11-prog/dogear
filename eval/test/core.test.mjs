@@ -66,7 +66,19 @@ test("books by the named writers are tagged with a place, and one writer can't f
   const docs = [by(1, "Yōko Ogawa"), by(2, "Ogawa, Yoko"), by(3, "Yoko Ogawa"), by(4, "Eka Kurniawan"), by(5, "A Translator")];
   const fetchImpl = async (url) => ({ ok: true, json: async () => ({ docs: new URL(url).searchParams.get("q").startsWith("(author:") ? docs : [] }) });
   const books = await findBooks(["grief"], { writers, fetchImpl });
-  assert.deepEqual(books.map((b) => [b.id, b.place]), [["OL1W", "Japan"], ["OL2W", "Japan"], ["OL4W", "Indonesia"]]);
+  assert.deepEqual(books.map((b) => [b.id, b.place]), [["OL1W", "Japan"], ["OL2W", "Japan"], ["OL4W", "Indonesia"], ["OL5W", undefined]]);
+});
+
+test("every search asks for the writing's subjects, and none filters on ratings", async () => {
+  const seen = [];
+  const writers = [{ name: "Yoko Ogawa", place: "Japan" }];
+  const badly = doc(4, { ratings_average: 2.1, ratings_count: 40 });
+  const books = await findBooks(["grief"], { writers, places: ["Japan", "the Philippines", "Canada"], trend: "community", fetchImpl: catalog([doc(1), doc(2), doc(3), badly], seen) });
+  assert.equal(seen.length, 3);
+  // A ratings filter makes Open Library time out, which once hid every on-theme book.
+  for (const q of seen) assert.match(q, /subject:"grief"/), assert.doesNotMatch(q, /ratings/);
+  assert.match(seen[0], /author:"Yoko Ogawa" OR \(subject:fiction AND \(subject:"japan" OR subject:"philippines"\)\)/);
+  assert.equal(books.some((b) => b.id === "OL4W"), false);
 });
 
 test("findBooks tries single words when a subject finds too little", async () => {

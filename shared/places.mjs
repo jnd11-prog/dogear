@@ -15,6 +15,10 @@ export const WRITERS_PER_PLACE = 3;
 const one = (list, random) => list[Math.floor(random() * list.length)];
 export const drawPlaces = (random = Math.random) => Object.values(REGIONS).map((countries) => one(countries, random));
 
+/** How the catalog files books set in a place. Western ones are left out, because they'd fill the list. */
+export const placeSubjects = (places) =>
+  places.filter((p) => !REGIONS["the West"].includes(p)).map((p) => p.toLowerCase().replace(/^the |^south (?=korea)/, ""));
+
 const words = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/\p{L}+/gu) ?? [];
 
 /**

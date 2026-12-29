@@ -332,14 +332,14 @@ function Index() {
           <p className="f-lead">
             Every order searches <a href="https://openlibrary.org">Open Library</a>, a free catalog
             of millions of books that anyone can edit. Each search draws a country from East Asia,
-            Southeast Asia, the West and the rest of the world, then looks for writers from there.
-            We don’t sell slots or keep a hand-picked list.
+            Southeast Asia, the West and the rest of the world, then looks for writers from there
+            and books set there. We don’t sell slots or keep a hand-picked list.
           </p>
           <p>
             An AI model reads your writing through Vercel, which only sends it to providers that
             don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”,
-            and the names of published writers the AI thinks of. It also gets one cleaned subject
-            from a current reading trend in{" "}
+            the countries it drew, and the names of published writers the AI thinks of. It also gets
+            one cleaned subject from a current reading trend in{" "}
             <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>, chosen as a
             secondary lens. dogear never saves your writing. Your browser remembers the last 60
             books it showed you, so they don’t come round again.

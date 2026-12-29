@@ -106,7 +106,7 @@ export function pickInstructions(mode, books, trendId) {
   const trendNote = trend
     ? `Current trend lens: ${trend.label} (${trend.description}). Use it only as a secondary consideration; the writing remains the primary guide.`
     : "";
-  return `You are the reader at dogear, an independent reading room. Read the user's writing sample and rank the 5 books from this list only that suit it best, best first. The reader sees three of them. ${MODES[mode]} Each book must come from a different country and a different writer, and at least one of the first three from Asia when the list has one that fits. Name the country each writer is from. Pass over the book everyone already knows when a less expected one fits as well. Prefer books you know well enough to describe truthfully, and never invent a plot. Be honest and specific; never flatter. ${trendNote} ${PLAIN_WRITING} ${GUARD}\n\nBooks:\n${books
+  return `You are the reader at dogear, an independent reading room. Read the user's writing sample and rank the 5 books from this list only that suit it best, best first. The reader sees three of them. ${MODES[mode]} Theme comes first: only pick a book if its subjects, or what you know of it, share a real concern with this writing. A shared word isn't enough. Among those, each book must come from a different country and a different writer, and at least one of the first three from Asia when the list has one that fits. Name the country each writer is from. Pass over the book everyone already knows when a less expected one fits as well. Prefer books you know well enough to describe truthfully, and never invent a plot. Be honest and specific; never flatter. ${trendNote} ${PLAIN_WRITING} ${GUARD}\n\nBooks:\n${books
     .map((b) => `- ${b.id}: ${b.title} by ${b.author}${b.year ? ` (${b.year})` : ""}${b.place ? `, from ${b.place}` : ""}. Subjects: ${b.subjects.join(", ")}`)
     .join("\n")}`;
 }
@@ -184,7 +184,7 @@ export async function recommend({ text, mode, exclude = [] }, { ask, fetchImpl =
   const writers = cleanWriters(read?.writers, places, text);
   let candidates;
   try {
-    candidates = await findBooks(own, { writers, trend: lens, exclude, fetchImpl, random });
+    candidates = await findBooks(own, { writers, places, trend: lens, exclude, fetchImpl, random });
   } catch {
     throw fail(503, "The book catalog isn't answering. Please try again in a minute.");
   }
