@@ -1,0 +1,46 @@
+/* The title and writer search. Only uses family.css colours. */
+.fam .fw {
+  ul {
+    display: grid;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    border: 2px solid var(--line);
+    border-radius: 24px;
+  }
+  ul[hidden] {
+    display: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  li > span:last-child {
+    display: grid;
+    min-width: 0;
+  }
+  li > span:only-child {
+    display: block;
+  }
+  li:hover,
+  li[aria-selected="true"] {
+    background: var(--panel);
+  }
+  li[aria-selected="true"] {
+    outline: 2px solid var(--go);
+  }
+  .b-small {
+    --h: 72px;
+    flex: none;
+  }
+  [role="status"] {
+    min-height: 1.45em;
+  }
+}

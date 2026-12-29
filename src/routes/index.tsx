@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Care, CloseRead } from "@/components/close-read";
 import { FamilyFooter, FamilyHeader } from "@/components/family";
 import { Cover, Shelf, Spine } from "@/components/library";
 import { height } from "@/lib/on-shelf";
+import { readClosely, type CloseReadResult } from "@/lib/close-read.functions";
 import { findCovers } from "@/lib/find-book";
-import { FRONT_SHELVES } from "@/lib/front-shelves";
+import { frontShelves } from "@/lib/front-shelves";
 import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
 
 export const Route = createFileRoute("/")({
+  // Drawn once per visit and shared with the browser, so both render the same shelves.
+  loader: () => ({ visit: Math.floor(Math.random() * 1e6) }),
   head: () => ({
     meta: [
       { title: "dogear: a reading room that starts with your writing" },
@@ -40,13 +44,37 @@ const MODES = [
 const logUrl = (b: Book) =>
   `/journal?${new URLSearchParams({ title: b.title, author: b.author, ...(b.cover ? { cover: String(b.cover) } : {}) })}`;
 const workUrl = (b: { id: string }) => `https://openlibrary.org/works/${b.id}`;
+
+/** Books dogear has already shown in this browser, newest last, so it doesn't repeat itself. */
+const SHOWN_KEY = "dogear-shown";
+const MAX_SHOWN = 60;
+function shownBefore(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(SHOWN_KEY) || "[]");
+    return Array.isArray(kept) ? kept.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function remember(ids: string[]) {
+  try {
+    const next = [...new Set([...shownBefore(), ...ids])].slice(-MAX_SHOWN);
+    localStorage.setItem(SHOWN_KEY, JSON.stringify(next));
+  } catch {
+    /* storage is off, so a book may come up twice */
+  }
+}
+
 function Index() {
+  const { visit } = Route.useLoaderData();
   const [text, setText] = useState("");
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("mirror");
   const [exclude, setExclude] = useState<string[]>([]);
   const [saved, setSaved] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<RecommendResult | null>(null);
+  // The text goes with its reading, because the highlights are positions in it.
+  const [close, setClose] = useState<{ text: string; result: CloseReadResult | null } | null>(null);
 
   useEffect(() => {
     try {
@@ -86,21 +114,36 @@ function Index() {
     setExclude((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id].slice(-100)));
 
   async function submit() {
+    const sent = text.trim();
+    const lost = "That didn’t go through. Check your connection and try again.";
     setLoading(true);
     setResult(null);
-    try {
-      setResult(await recommendBooks({ data: { text, mode, exclude } }));
-    } catch {
-      setResult({
-        ok: false,
-        error: "That didn’t go through. Check your connection and try again.",
-      });
-    } finally {
-      setLoading(false);
-    }
+    setClose({ text: sent, result: null });
+    // Two separate requests, so one can fail and the other still shows up.
+    await Promise.all([
+      readClosely({ data: { text: sent } })
+        .catch((): CloseReadResult => ({ ok: false, error: lost }))
+        .then((r) => setClose({ text: sent, result: r })),
+      recommendBooks({
+        data: {
+          text: sent,
+          mode,
+          exclude: [...new Set([...exclude, ...shownBefore().reverse()])].slice(0, 100),
+        },
+      })
+        .catch((): RecommendResult => ({ ok: false, error: lost }))
+        .then((r) => {
+          if (r.ok) remember(r.picks.map((p) => p.book.id));
+          setResult(r);
+        }),
+    ]);
+    setLoading(false);
   }
 
   const length = text.trim().length;
+  const reading = close?.result?.ok ? close.result.reading : null;
+  // Books wait for the reading, so the page doesn’t jump and nobody in danger is handed a book list.
+  const books = close?.result && !reading?.care && result?.ok ? result : null;
 
   return (
     <div className="fam">
@@ -121,10 +164,25 @@ function Index() {
             void submit();
           }}
         >
+          <fieldset className="d-tabs">
+            <legend className="sr-only">Pick a mode</legend>
+            {MODES.map((m) => (
+              <label key={m.id} title={m.hint}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m.id}
+                  checked={mode === m.id}
+                  onChange={() => setMode(m.id)}
+                />
+                {m.label}
+              </label>
+            ))}
+          </fieldset>
           <div className="d-sheet b-paper">
-            <h1>Paste your writing. Get three books off the shelf.</h1>
+            <h1>Paste your writing. Get a close read and three books.</h1>
             <div className="d-write">
-              <label htmlFor="sample">Your writing: notes app, drafts, unsent texts</label>
+              <label htmlFor="sample">Your writing: notes, drafts, texts</label>
               <textarea
                 id="sample"
                 value={text}
@@ -141,33 +199,19 @@ function Index() {
             </p>
             <div className="f-row">
               <button type="submit" className="f-btn" disabled={loading || length < 40}>
-                {loading ? "looking…" : "find three books"}
+                {loading ? "reading…" : "read it and find three books"}
               </button>
               <button type="button" className="f-btn f-q" onClick={() => setText(SAMPLE)}>
                 i’ve got nothing, give me a sample
               </button>
             </div>
             <p className="f-soft">
-              dogear reads your writing once, finds 3 books in open libraries, then forgets it.
+              dogear reads your writing closely, marks the patterns, finds 3 books in open
+              libraries, then forgets it.
             </p>
           </div>
-          <fieldset className="d-tabs">
-            <legend className="sr-only">Pick a mode</legend>
-            {MODES.map((m) => (
-              <label key={m.id} title={m.hint}>
-                <input
-                  type="radio"
-                  name="mode"
-                  value={m.id}
-                  checked={mode === m.id}
-                  onChange={() => setMode(m.id)}
-                />
-                {m.label}
-              </label>
-            ))}
-          </fieldset>
           <div className="d-case">
-            {FRONT_SHELVES.map((s) => (
+            {frontShelves(visit).map((s) => (
               <Shelf key={s.name} name={s.name}>
                 {s.books.map((b) => (
                   <li key={b.id} style={height(b)}>
@@ -181,28 +225,30 @@ function Index() {
           </div>
         </form>
 
-        <section className="f-pad f-sec d-found">
+        <section className="f-pad f-sec d-found" id="reading">
           <div aria-live="polite">
-            {loading && (
-              <p className="f-lead">
-                reading, then searching the open shelves. this takes a few seconds.
-              </p>
+            {close && !close.result && (
+              <p className="f-lead">reading it closely, pencil out. this takes a few moments.</p>
             )}
+            {close?.result && !close.result.ok && <p className="f-bad">{close.result.error}</p>}
+          </div>
+          {close && reading && !reading.care && <CloseRead text={close.text} reading={reading} />}
+          {reading?.care && <Care />}
+          <div aria-live="polite">
+            {loading && !result && <p className="f-lead">searching the open shelves for books.</p>}
             {result && !result.ok && <p className="f-bad">{result.error}</p>}
-            {result?.ok && (
-              <div className="f-ans">
-                <h2>“{result.voice}”</h2>
-                <p>{result.themes.join(", ")}</p>
+          </div>
+          {books && (
+            <div className="d-grid">
+              <div>
+                <h2>Three books that sit near it</h2>
+                <p>{books.voice}</p>
                 <p className="f-small f-soft">
-                  Reading trend lens: {result.trend.label} ·{" "}
+                  Reading trend lens: {books.trend.label} ·{" "}
                   <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>
                 </p>
               </div>
-            )}
-          </div>
-          {result?.ok && (
-            <div className="d-grid">
-              {result.picks.map(({ book: b, why }) => (
+              {books.picks.map(({ book: b, why }) => (
                 <article key={b.id} className="d-book">
                   <div className="b-bay">
                     <Cover book={b} large />
@@ -285,21 +331,23 @@ function Index() {
           <h2>Where the books come from</h2>
           <p className="f-lead">
             Every order searches <a href="https://openlibrary.org">Open Library</a>, a free catalog
-            of millions of books that anyone can edit. It also looks for classics that{" "}
-            <a href="https://www.gutenberg.org">Project Gutenberg</a> gives away. We don’t sell
-            slots or keep a hand-picked list.
+            of millions of books that anyone can edit. Each search draws a country from East Asia,
+            Southeast Asia, the West and the rest of the world, then looks for writers from there.
+            We don’t sell slots or keep a hand-picked list.
           </p>
           <p>
             An AI model reads your writing through Vercel, which only sends it to providers that
-            don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”.
-            It also gets one cleaned subject from a current reading trend in{" "}
+            don’t train on it. The catalog gets a few subject words, such as “grief” or “city life”,
+            and the names of published writers the AI thinks of. It also gets one cleaned subject
+            from a current reading trend in{" "}
             <a href="https://whatsanu.substack.com/">What's Anu Trend Radar #22</a>, chosen as a
-            secondary lens. dogear never saves your writing.
+            secondary lens. dogear never saves your writing. Your browser remembers the last 60
+            books it showed you, so they don’t come round again.
           </p>
           <p>
             The covers are real and load from Open Library, so it can tell which ones your browser
             asked for. A book without a cover there gets a plain cloth one. The bookcase at the top
-            is a fixed display, and your picks come from the full catalog.
+            changes each visit and is only for show, and your picks come from the full catalog.
           </p>
         </section>
       </main>

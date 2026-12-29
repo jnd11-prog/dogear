@@ -1,12 +1,13 @@
 # dogear
 
-Paste some of your own writing and dogear finds three real books for it, with a reason for each. It searches open book databases every time, so there is no hand-picked list and no browsing history.
+Paste some of your own writing and dogear finds three real books for it, with a reason for each. It searches open book databases every time, and there is no hand-picked list.
 
 dogear never saves your writing.
 
 ## Features
 
-- Three books for a writing sample, picked from a live search of [Open Library](https://openlibrary.org), including the classics [Project Gutenberg](https://www.gutenberg.org) gives away
+- Three books for a writing sample, picked from a live search of [Open Library](https://openlibrary.org) across East Asian, Southeast Asian, Western and other literature
+- A close reading of the writing: it opens with a three-story thesis and the most surprising line, then walks through the text one highlight at a time with a short note on each, and maps where each theme shows up
 - Three modes: mirror me, challenge me, surprise me
 - Save books in your browser, and rule out ones you don't want
 - A link to each book, marked when it's free to read online
@@ -43,6 +44,8 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 ├── shared/              # what the app, aws/ and eval/ all run
 │   ├── recommend-core.mjs   # prompts, and the steps from writing to three books
 │   ├── open-books.mjs       # Open Library search
+│   ├── places.mjs           # which countries and writers each order looks for
+│   ├── author-names.mjs     # a writer's name in Latin letters
 │   ├── plain-writing.mjs    # rules that keep the AI from sounding like AI
 │   ├── themes.mjs           # themes in a journal entry
 │   └── quotes.mjs           # checks a quote word for word
@@ -74,9 +77,9 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 
 ## How recommendations work
 
-1. A model reads the writing through Vercel AI Gateway. It returns 3-5 themes, a line about the voice, and 4-6 library subjects such as "grief" or "city life".
-2. `cleanSubjects()` drops anything that isn't a short subject, including names from the writing. Only what's left is sent to Open Library.
-3. Two searches run: books people are reading now, and free Project Gutenberg classics. They bring back up to 40 books.
+1. A model reads the writing through Vercel AI Gateway. It returns 3-5 themes, a line about the voice, 4-6 library subjects such as "grief" or "city life", and three writers for each of four countries. The countries are drawn at random for every order: one each from East Asia, Southeast Asia, the West and the rest of the world (`shared/places.mjs`).
+2. `cleanSubjects()` drops anything that isn't a short subject, including names from the writing. `cleanWriters()` does the same for the writers' names. Only what's left is sent to Open Library.
+3. Three searches run: books by those writers, books on those subjects, and a few that also touch the trend. Results come back in a random order, because the usual order puts the same famous books first every time. Books the browser has already shown are left out.
 4. The model picks three of those books and says why. A book that wasn't in the results is thrown out, so it can't make one up.
 5. Each line is checked for habits that make text sound like AI, such as "not just X but Y". Lines that fail are rewritten once, and the rewrite is kept only if it's better.
 
@@ -91,7 +94,7 @@ Open Library's subjects come from volunteers, so the search is only as good as t
 3. Theme names already in the journal go in the prompt, so "dad" doesn't start a second line beside "fathers". Readers can add or remove themes themselves.
 4. Everything after that is counting, with no AI (`src/lib/journal.ts`). A change is shown only with at least three entries on each side of the 90-day line and a shift of 25 points or more, and the counts are printed beside it.
 
-The journal is saved in the browser's `localStorage`, without an account or a database. You can export and import it as a JSON file. The server reads one entry at a time and doesn't store or log it. Looking up a title sends only that title to Open Library.
+The journal is saved in the browser's `localStorage`, without an account or a database. You can export and import it as a JSON file. The server reads one entry at a time and doesn't store or log it. The search box sends what you type in it to Wikidata, which is quick, and Open Library, which has the covers.
 
 How well the model names themes hasn't been measured yet. The quote check proves the words are the reader's, not that the theme is the right one.
 
@@ -151,6 +154,7 @@ npm run lint
 |---|---|---|
 | `AI_GATEWAY_API_KEY` | Only outside Vercel | Signs in to [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel the deployment signs itself in. |
 | `DOGEAR_MODEL` | Optional | Any `provider/model` name from the gateway. The app defaults to `google/gemini-2.5-flash-lite`, which its free tier covers. |
+| `DOGEAR_CLOSE_MODEL` | Optional | The model for the close reading. Defaults to `deepseek/deepseek-v4.1-flash`. |
 | `DATABASE_URL` | For accounts | A Postgres address. The [Neon integration](https://vercel.com/marketplace/neon) sets it on Vercel. The tables are made on first use. Without it, accounts are off and the rest of dogear still works. |
 | `BETTER_AUTH_SECRET` | Optional | Signs the sign-in cookies. Without it, the key is made from `DATABASE_URL`. |
 | `DOGEAR_HOST` | Optional | A custom domain that people can sign in on. |

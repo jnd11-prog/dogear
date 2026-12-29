@@ -13,11 +13,13 @@ export const MAX_CHARS: number;
 export const MAX_EXCLUDE: number;
 export function recommend(
   input: { text: string; mode: Mode; exclude?: string[] },
-  deps: { ask: Ask; fetchImpl?: typeof fetch },
+  deps: { ask: Ask; fetchImpl?: typeof fetch; random?: () => number },
 ): Promise<{
   themes: string[];
   voice: string;
+  trend: { id: string; label: string };
   picks: { book: Book; why: string }[];
   subjects: string[];
+  writers: { name: string; place: string }[];
   candidates: Book[];
 }>;
