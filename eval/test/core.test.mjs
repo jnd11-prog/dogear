@@ -52,6 +52,11 @@ test("findBooks skips excluded, incomplete, repeated and study-guide records, an
   assert.match(seen[1], /subject:"grief".*subject:"community"/);
 });
 
+test("findBooks leaves out books for children", async () => {
+  const docs = [doc(1), doc(2, { subject: ["Grief", "Juvenile literature"] }), doc(3), doc(4)];
+  assert.deepEqual((await findBooks(["grief"], { fetchImpl: catalog(docs) })).map((b) => b.id), ["OL1W", "OL3W", "OL4W"]);
+});
+
 test("each order searches in a new random order", async () => {
   const sorts = [];
   const fetchImpl = async (url) => (sorts.push(new URL(url).searchParams.get("sort")), { ok: true, json: async () => ({ docs: [doc(1), doc(2), doc(3)] }) });
@@ -74,7 +79,9 @@ test("every search asks for the writing's subjects, and none filters on ratings"
   const writers = [{ name: "Yoko Ogawa", place: "Japan" }];
   const badly = doc(4, { ratings_average: 2.1, ratings_count: 40 });
   const books = await findBooks(["grief"], { writers, places: ["Japan", "the Philippines", "Canada"], trend: "community", fetchImpl: catalog([doc(1), doc(2), doc(3), badly], seen) });
-  assert.equal(seen.length, 3);
+  // The first search found too few, so the fourth asks for anything by those writers.
+  assert.equal(seen.length, 4);
+  assert.doesNotMatch(seen.pop(), /subject:"grief"/);
   // A ratings filter makes Open Library time out, which once hid every on-theme book.
   for (const q of seen) assert.match(q, /subject:"grief"/), assert.doesNotMatch(q, /ratings/);
   assert.match(seen[0], /author:"Yoko Ogawa" OR \(subject:fiction AND \(subject:"japan" OR subject:"philippines"\)\)/);

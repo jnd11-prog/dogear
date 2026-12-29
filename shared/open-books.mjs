@@ -64,6 +64,9 @@ async function search(q, limit, sort, fetchImpl) {
 // Open Library uses -1 for "looked, found none".
 const coverId = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 
+// Books to read, not manuals: "loss" also finds diets, and "memory" finds computer parts.
+const LITERARY = '(subject:fiction OR subject:poetry OR subject:biography OR subject:essays OR subject:memoirs OR subject:literature)';
+const FOR_CHILDREN = /\bjuvenile\b|children's (fiction|stories|poetry)|picture books/i;
 const STUDY_AID = /\bstudy guide\b|\bsparknotes\b|\bcliffs ?notes\b|^summary of\b/i;
 
 function toBook(doc, wanted) {
@@ -73,6 +76,7 @@ function toBook(doc, wanted) {
   const english = doc.editions?.docs?.[0];
   const title = english?.title ?? doc.title;
   if (!id || !title || !author || STUDY_AID.test(title)) return null;
+  if (doc.subject?.some((s) => FOR_CHILDREN.test(s))) return null;
   // Filtered here because asking the catalog to filter on ratings takes over 10 seconds and then fails.
   if (doc.ratings_count >= 5 && doc.ratings_average < MIN_RATING) return null;
   // The subjects we searched for come first, then the book's other short ones.
@@ -95,6 +99,7 @@ const MIN_RATING = 3.5;
 const PER_WRITER = 2;
 const PER_PLACE = 8;
 const PER_SEARCH = 20;
+const FEW = 6;
 
 /**
  * Keeps a few books by each writer we asked for, so one long career can't fill the list. A book set in
@@ -129,8 +134,8 @@ export async function findBooks(subjects, { writers = [], places = [], trend = "
     const from = [by.length && by.map((w) => `author:"${w.name}"`).join(" OR "), there.length && `(subject:fiction AND ${anySubject(there)})`].filter(Boolean).join(" OR ");
     const searches = [
       from && [`(${from})${about && ` AND ${about}`} AND ${adult}`, 60],
-      about && [`${about} AND ${adult} AND readinglog_count:[10 TO *]`, 40],
-      about && trend && [`${about} AND subject:"${trend}" AND ${adult} AND readinglog_count:[5 TO *]`, 6],
+      about && [`${about} AND ${LITERARY} AND ${adult} AND readinglog_count:[10 TO *]`, 40],
+      about && trend && [`${about} AND ${LITERARY} AND subject:"${trend}" AND ${adult} AND readinglog_count:[5 TO *]`, 6],
     ].filter(Boolean);
     const ask = () => Promise.allSettled(searches.map(([q, limit]) => search(q, limit, sort, fetchImpl)));
     let found = await ask();
@@ -139,6 +144,11 @@ export async function findBooks(subjects, { writers = [], places = [], trend = "
     if (found.every((r) => r.status === "rejected")) throw found[0].reason;
     // One search can fail without the reader noticing, so it has to show up in the logs.
     found.forEach((r, i) => r.status === "rejected" && console.warn(`catalog search ${i + 1} of ${found.length} failed`, r.reason?.name === "Error" ? r.reason.message : r.reason?.name));
+    // Few subjects are filed under some places. Then any book by those writers will do, and the model judges the fit.
+    if (from && about && found[0].status === "fulfilled" && found[0].value.length < FEW) {
+      const any = await search(`(${by.map((w) => `author:"${w.name}"`).join(" OR ")}) AND ${adult} AND readinglog_count:[2 TO *]`, 60, sort, fetchImpl).catch(() => []);
+      found = [{ status: "fulfilled", value: [...found[0].value, ...any] }, ...found.slice(1)];
+    }
     const seen = new Set(exclude);
     const lists = found.map((r) =>
       (r.status === "fulfilled" ? r.value : []).flatMap((doc) => {
