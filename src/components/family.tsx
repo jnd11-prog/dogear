@@ -155,6 +155,9 @@ export function FamilyFooter() {
           </li>
         ))}
       </ul>
+      <p className="f-pad f-small">
+        <a href="/privacy">Privacy</a>
+      </p>
     </footer>
   );
 }

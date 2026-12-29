@@ -16,6 +16,7 @@ import { Route as ImportRouteImport } from './routes/import'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as LogRouteImport } from './routes/log'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadsRouteImport } from './routes/reads'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ICodeRouteImport } from './routes/i.$code'
@@ -58,6 +59,11 @@ const LogRoute = LogRouteImport.update({
   path: '/log',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReadsRoute = ReadsRouteImport.update({
   id: '/reads',
   path: '/reads',
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/journal': typeof JournalRoute
   '/log': typeof LogRoute
+  '/privacy': typeof PrivacyRoute
   '/reads': typeof ReadsRoute
   '/settings': typeof SettingsRoute
   '/i/$code': typeof ICodeRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/journal': typeof JournalRoute
   '/log': typeof LogRoute
+  '/privacy': typeof PrivacyRoute
   '/reads': typeof ReadsRoute
   '/settings': typeof SettingsRoute
   '/i/$code': typeof ICodeRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/journal': typeof JournalRoute
   '/log': typeof LogRoute
+  '/privacy': typeof PrivacyRoute
   '/reads': typeof ReadsRoute
   '/settings': typeof SettingsRoute
   '/i/$code': typeof ICodeRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/journal'
     | '/log'
+    | '/privacy'
     | '/reads'
     | '/settings'
     | '/i/$code'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/journal'
     | '/log'
+    | '/privacy'
     | '/reads'
     | '/settings'
     | '/i/$code'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/journal'
     | '/log'
+    | '/privacy'
     | '/reads'
     | '/settings'
     | '/i/$code'
@@ -191,6 +203,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   JournalRoute: typeof JournalRoute
   LogRoute: typeof LogRoute
+  PrivacyRoute: typeof PrivacyRoute
   ReadsRoute: typeof ReadsRoute
   SettingsRoute: typeof SettingsRoute
   ICodeRoute: typeof ICodeRoute
@@ -250,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reads': {
       id: '/reads'
       path: '/reads'
@@ -303,6 +323,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   JournalRoute: JournalRoute,
   LogRoute: LogRoute,
+  PrivacyRoute: PrivacyRoute,
   ReadsRoute: ReadsRoute,
   SettingsRoute: SettingsRoute,
   ICodeRoute: ICodeRoute,

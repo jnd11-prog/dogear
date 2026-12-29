@@ -1,0 +1,77 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { SocialPage } from "@/components/social";
+import { viewer } from "@/lib/social/social.functions";
+
+export const Route = createFileRoute("/privacy")({
+  loader: () => viewer(),
+  head: () => ({
+    meta: [
+      { title: "Privacy on dogear" },
+      {
+        name: "description",
+        content: "What dogear keeps, what it sends to other companies, and how to delete it.",
+      },
+    ],
+  }),
+  component: Privacy,
+});
+
+// Every line here describes what the code does. Change them together.
+function Privacy() {
+  const v = Route.useLoaderData();
+  return (
+    <SocialPage viewer={v}>
+      <section className="f-pad f-say">
+        <h1>What dogear keeps, and what it doesn't</h1>
+        <p className="f-lead">
+          Dogear doesn't save the writing you paste in. It keeps an account only if you make one.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
+        <h2>Your writing</h2>
+        <p>
+          When you ask for books, a close reading or a theme, your words go to dogear's server, then
+          through Vercel AI Gateway to a company that runs the AI model. Dogear asks the gateway to
+          use only companies that agree not to train on it. They may still hold a copy for a while
+          under their own rules, so leave out anything you couldn't risk sharing.
+        </p>
+        <p>
+          Dogear's server doesn't store your writing or put it in its logs. Your journal and saved
+          books stay in your browser, and clearing your browser's data deletes them.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
+        <h2>If you make a profile</h2>
+        <p>
+          Dogear stores your email address, a scrambled version of your password, your name,
+          username and bio, and what you log: books, articles, ratings, reviews, dates, likes and
+          friends. It also stores the readers you block and the reports you send. Each sign-in is
+          saved with its internet address and browser type.
+        </p>
+        <p>
+          A new shelf is open to friends only. You can open it to everyone or hide it in{" "}
+          <a href="/settings">settings</a>. Your email address isn't shown to other readers.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
+        <h2>Other companies involved</h2>
+        <p>
+          Vercel hosts the site and Neon hosts the database. Open Library gets the subjects, titles
+          and writers that dogear searches for. When you look up a book in the journal or while
+          logging one, what you type in the search box goes from your browser to Open Library and
+          Wikidata. If you import from Goodreads, your browser sends the books' ISBNs to Open
+          Library to find covers. Covers load straight from Open Library. Both sites can see your
+          internet address. Dogear has no ads and doesn't sell your data.
+        </p>
+      </section>
+      <section className="f-pad f-sec">
+        <h2>Leaving</h2>
+        <p>
+          You can download everything or delete your account in <a href="/settings">settings</a>.
+          Deleting removes your profile, shelf, reviews and friends from the live database. Reports
+          you sent stay, without your name.
+        </p>
+      </section>
+    </SocialPage>
+  );
+}

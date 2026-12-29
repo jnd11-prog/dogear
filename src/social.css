@@ -51,6 +51,18 @@
     padding: 0;
     margin-bottom: 8px;
   }
+  .s-safe > * + * {
+    margin-top: 16px;
+  }
+  .s-safe .s-form {
+    margin-top: 40px;
+  }
+  .s-why {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
   .s-two {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));

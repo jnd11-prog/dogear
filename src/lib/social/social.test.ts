@@ -6,6 +6,8 @@ import {
   acceptInvite,
   answerFriend,
   askFriend,
+  blockReader,
+  blockedReaders,
   bareWorks,
   borrow,
   exportAll,
@@ -16,10 +18,12 @@ import {
   greatReads,
   importEntries,
   profilePage,
+  reportReader,
   saveEntry,
   saveProfile,
   setFavorite,
   setLike,
+  unblockReader,
   workPage,
   type Db,
   type EntryInput,
@@ -117,6 +121,75 @@ describe("who can see a shelf", () => {
     await setLike(db, "ben", id, true);
     expect((await profilePage(db, "ana", "ana"))?.entries[0]?.likes).toBe(0);
     await expect(saveEntry(db, "ben", book("", { work: { workId } }))).rejects.toThrow("isn't on");
+  });
+});
+
+describe("blocking and reporting", () => {
+  it("hides two readers from each other everywhere, and ends the friendship", async () => {
+    await person("ana", "public");
+    await person("ben", "public");
+    await befriend("ana", "ben");
+    const { id, workId } = await saveEntry(db, "ana", book("Mine", { review: "my words" }));
+    await saveEntry(db, "ben", book("His"));
+    await blockReader(db, "ana", "ben");
+
+    expect(await profilePage(db, "ben", "ana")).toBeNull();
+    expect(await profilePage(db, "ana", "ben")).toMatchObject({
+      relation: "blocked",
+      open: false,
+      entries: [],
+    });
+    expect(await workPage(db, "ben", workId)).toBeNull();
+    expect((await greatReads(db, "ben", "book")).map((w) => w.title)).toEqual(["His"]);
+    expect((await feed(db, "ben")).entries).toEqual([]);
+    expect((await feed(db, "ana")).entries).toEqual([]);
+    expect(await borrow(db, "ben")).toEqual([]);
+    expect(await friendsPage(db, "ben")).toEqual({ friends: [], askedYou: [], asked: [] });
+    await setLike(db, "ben", id, true);
+    expect((await profilePage(db, "ana", "ana"))?.entries[0]?.likes).toBe(0);
+    // Everyone else still sees both.
+    expect((await greatReads(db, null, "book")).length).toBe(2);
+  });
+
+  it("closes the ways back in: asking, answering an old request, and invite links", async () => {
+    const ana = await person("ana");
+    const ben = await person("ben");
+    await askFriend(db, "ben", "ana");
+    await blockReader(db, "ana", "ben");
+    expect(await answerFriend(db, "ana", "ben", true)).toBe(false);
+    await expect(askFriend(db, "ben", "ana")).rejects.toThrow("can't find that username");
+    await expect(askFriend(db, "ana", "ben")).rejects.toThrow("Unblock");
+    await expect(acceptInvite(db, "ben", ana.inviteCode, false)).rejects.toThrow("replaced");
+    await expect(acceptInvite(db, "ana", ben.inviteCode, false)).rejects.toThrow("Unblock");
+    expect((await friendsPage(db, "ana")).friends).toEqual([]);
+  });
+
+  it("can be undone, and only by the reader who did it", async () => {
+    await person("ana", "public");
+    await person("ben");
+    await blockReader(db, "ana", "ben");
+    await unblockReader(db, "ben", "ana");
+    expect(await blockedReaders(db, "ana")).toEqual([{ handle: "ben", name: "BEN" }]);
+    expect(await blockedReaders(db, "ben")).toEqual([]);
+    expect((await exportAll(db, "ana")).blocked).toEqual(["ben"]);
+    await unblockReader(db, "ana", "ben");
+    expect((await profilePage(db, "ben", "ana"))?.open).toBe(true);
+    expect(await askFriend(db, "ben", "ana")).toBe("asked");
+  });
+
+  it("keeps a report without the reporter's name when they leave, and limits a day's reports", async () => {
+    await person("ana");
+    await person("ben");
+    const report = { handle: "ben", reason: "spam" as const, details: " ads " };
+    for (let i = 0; i < 10; i++) await reportReader(db, "ana", report);
+    await expect(reportReader(db, "ana", report)).rejects.toThrow("tomorrow");
+    await expect(reportReader(db, "ben", report)).rejects.toThrow("That's you");
+    await db(`delete from "user" where id = 'ana'`);
+    const rows = await db(`select reporter, reported, details from report`);
+    expect(rows).toHaveLength(10);
+    expect(rows[0]).toEqual({ reporter: null, reported: "ben", details: "ads" });
+    await db(`delete from "user" where id = 'ben'`);
+    expect(await db(`select 1 from report`)).toEqual([]);
   });
 });
 
