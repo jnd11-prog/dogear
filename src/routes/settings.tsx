@@ -3,10 +3,10 @@ import { useState } from "react";
 import { ProfileForm } from "@/components/profile-form";
 import { JoinFirst, SocialPage, useChange } from "@/components/social";
 import { auth } from "@/lib/social/client";
-import { exportProfile, viewer } from "@/lib/social/social.functions";
+import { changeBlock, exportProfile, getBlocked } from "@/lib/social/social.functions";
 
 export const Route = createFileRoute("/settings")({
-  loader: () => viewer(),
+  loader: () => getBlocked(),
   head: () => ({ meta: [{ title: "Your dogear settings" }] }),
   component: Settings,
 });
@@ -81,6 +81,9 @@ function Settings() {
             Import from Goodreads
           </a>
         </div>
+        <p className="f-small">
+          <a href="/privacy">What dogear keeps about you</a>
+        </p>
         <details>
           <summary>Delete my account</summary>
           <form
@@ -114,6 +117,30 @@ function Settings() {
           </p>
         )}
       </section>
+      {v.data && v.data.length > 0 && (
+        <section className="f-pad f-sec">
+          <h2>Readers you blocked</h2>
+          <ul className="s-people">
+            {v.data.map((p) => (
+              <li key={p.handle}>
+                <a href={`/u/${p.handle}`}>
+                  <b>{p.name}</b> <span className="f-soft">@{p.handle}</span>
+                </a>
+                <button
+                  type="button"
+                  className="f-btn f-q"
+                  disabled={busy}
+                  onClick={() =>
+                    void change(() => changeBlock({ data: { handle: p.handle, on: false } }))
+                  }
+                >
+                  Unblock
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </SocialPage>
   );
 }

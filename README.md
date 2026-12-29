@@ -108,7 +108,16 @@ Readers can make a profile, log books and articles, and add friends.
 - **Goodreads import:** the browser reads the export file, shows what's in it, and sends it in parts of 200. Private notes stay out of it. Importing the same file twice adds nothing new, and anything already on the shelf is left alone.
 - **Great reads:** each average starts with three pretend three-star ratings, so one five-star rating can't top the list.
 
-Email addresses are used only for signing in. Readers can download everything or delete their account in settings. Two things are missing: password resets, because dogear can't send email yet, and a way to report a reader.
+Email addresses are used only for signing in. Readers can download everything or delete their account in settings. Password resets are missing, because dogear can't send email yet.
+
+- **Blocking:** either reader can block the other from their profile. It ends the friendship, stops new requests and invite links between them, and hides each shelf from the other while they're signed in.
+- **Reports:** a report is a row in the `report` table. Dogear doesn't send an alert yet, so check for new ones by hand:
+
+```sql
+select r.id, p.handle, r.reason, r.details, r.created_at
+from report r join profile p on p.user_id = r.reported
+where not r.handled order by r.created_at;
+```
 
 ## Local development
 

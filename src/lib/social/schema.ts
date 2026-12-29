@@ -1,5 +1,5 @@
 /** Raise this when SCHEMA changes. Every statement has to be safe to run again. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 // The first five tables are the ones Better Auth asks for (npx auth generate).
 export const SCHEMA = `
@@ -99,4 +99,25 @@ create table if not exists entry_like (
   primary key (user_id, entry_id)
 );
 create index if not exists entry_like_entry_idx on entry_like (entry_id);
+
+create table if not exists block (
+  blocker text not null references profile (user_id) on delete cascade,
+  blocked text not null references profile (user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked),
+  check (blocker <> blocked)
+);
+create index if not exists block_blocked_idx on block (blocked);
+
+-- A report outlives the reporter's account, without their name. It goes when the reported reader does.
+create table if not exists report (
+  id integer generated always as identity primary key,
+  reporter text references profile (user_id) on delete set null,
+  reported text not null references profile (user_id) on delete cascade,
+  reason text not null check (reason in ('harassment', 'hate', 'sexual', 'spam', 'other')),
+  details text not null default '',
+  created_at timestamptz not null default now(),
+  handled boolean not null default false
+);
+create index if not exists report_reporter_idx on report (reporter, created_at);
 `;
