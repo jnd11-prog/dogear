@@ -6,3 +6,7 @@
 - Every server function that calls a model checks overLimit() in src/lib/ai-limit.server.ts first. The daily numbers are in src/lib/ai-limit.ts.
 - The journal (src/routes/journal.tsx) is saved only in the reader's browser. Never send the whole journal to a server: src/lib/themes.* gets one entry and the theme names. A theme is shown only if its quote passes shared/quotes.mjs, and the insights in src/lib/journal.ts are counted, not written by AI.
 - src/components/find-work.tsx is the title and writer search. Keep it free of any page's state, because more than one form uses it.
+
+## Engineering and research standards
+
+Follow the [contribution policy](CONTRIBUTING.md) for every change. Apply its dataset versioning, tuning/evaluation separation, baseline, results preservation, testing, commit scope, and limitations rules whenever relevant. Preserve existing project-specific instructions.
