@@ -2,7 +2,11 @@
 
 # dogear
 
-Paste some of your own writing and dogear finds three real books for it, with a reason for each. It searches open book databases every time, and there is no hand-picked list.
+Paste some of your own writing and dogear finds three real books for it, with a reason for each. It is a writing-based book recommendation and close-reading app built with React, TypeScript, LLM-assisted retrieval and live Open Library search.
+
+**[Try dogear](https://dogear-liard.vercel.app)** · [How recommendations work](#how-recommendations-work) · [Evaluation and limitations](#evaluation) · [Local development](#local-development)
+
+In the recorded 50-sample evaluation (49 answers), all 147 recommendations came from the search results, with no duplicate picks. Theme hit was only 35.6%, and 3 of 5 prompt-injection attempts were resisted. These are preliminary pipeline measurements, not proof of recommendation quality. [Read the report](eval/results/2026-12-29T04-45-31/report.md).
 
 dogear never saves your writing.
 
@@ -132,9 +136,11 @@ Each internet connection gets 5 close readings, 20 book searches and 30 theme se
 
 ## Local development
 
-Install dependencies:
+Clone the repository and install dependencies:
 
 ```bash
+git clone https://github.com/sotextual/dogear.git
+cd dogear
 npm install
 ```
 
@@ -263,6 +269,10 @@ npm run test:node     # search, privacy gate, picks, writing check, metrics, rat
 - dogear doesn't store writing samples.
 - Book covers load from the [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers) in the reader's browser, so Open Library can tell which covers were asked for. A book without one gets a plain cloth cover.
 - The bookcase on the front page is a fixed display in `src/lib/front-shelves.ts`. Picks never come from it.
+
+## Feedback
+
+If you try dogear, feedback on relevance, surprising recommendations, missing voices, and accessibility is especially useful. Report reproducible bugs via [GitHub issues](https://github.com/sotextual/dogear/issues). Please use invented or non-sensitive writing samples instead of private journal entries. For research feedback, the [evaluation report](eval/results/2026-12-29T04-45-31/report.md) includes the metric definitions and their limitations.
 
 ## License
 
