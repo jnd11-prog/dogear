@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "source_commit": "7e3b7782c2627c128792f45ea73fbac5debf3a3a",
+  "files": [
+    {
+      "path": "eval/samples.json",
+      "format": "json",
+      "role": "Frozen evaluation inputs",
+      "bytes": 16649,
+      "sha256": "c2515ee8f427fd228342283bf094c47aaf17ad6ddade1457478fd3621542c01f",
+      "records": 50
+    },
+    {
+      "path": "eval/results/2026-12-29T04-45-31/results.jsonl",
+      "format": "jsonl",
+      "role": "Recorded evaluation outputs",
+      "bytes": 533997,
+      "sha256": "ec9305bd36b25191df59a8864191cdcf01bedd428e4971f9390268b887d9df9b",
+      "records": 50
+    },
+    {
+      "path": "eval/results/2026-12-29T04-45-31/report.md",
+      "format": "text",
+      "role": "Recorded aggregate evaluation report",
+      "bytes": 1689,
+      "sha256": "cee0ce1aaad2f98c9427dcde384ca9bf9da1cbe7fa1afb8d76a01066a9ddebc5",
+      "records": null
+    },
+    {
+      "path": "eval/results/2026-12-29T04-45-31/human-rating.csv",
+      "format": "csv",
+      "role": "Review worksheet, not completed ratings",
+      "bytes": 75031,
+      "sha256": "a4850b5439efb392c79ecdea2b172c53011affe7429b4fe83a9c4555fde57348",
+      "records": 135
+    }
+  ]
+}
