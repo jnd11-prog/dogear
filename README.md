@@ -1,3 +1,5 @@
+<img src=".github/banner.svg" width="100%" alt="dogear. Paste some writing and get three real books, with a reason for each.">
+
 # dogear
 
 Paste some of your own writing and dogear finds three real books for it, with a reason for each. It searches open book databases every time, and there is no hand-picked list.
