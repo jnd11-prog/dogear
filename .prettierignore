@@ -6,3 +6,8 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Frozen evidence, checked by SHA-256 in data-manifest.json
+eval/results
+eval/samples.json
+data-manifest.json

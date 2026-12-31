@@ -125,6 +125,21 @@ describe("who can see a shelf", () => {
     expect(await look("ben", "ana")).toEqual(shown);
   });
 
+  it("works out what you share with each friend separately", async () => {
+    for (const id of ["ana", "ben", "cat", "dee"]) await person(id);
+    for (const id of ["ben", "cat", "dee"]) await befriend("ana", id);
+    await saveEntry(db, "ana", book("Shared", { themes: ["home", "grief"] }));
+    await saveEntry(db, "ben", book("Shared", { themes: ["grief"] }));
+    await saveEntry(db, "cat", book("Another", { themes: ["home"] }));
+    await saveEntry(db, "dee", book("Unrelated", { themes: ["war"] }));
+    const { friends } = await friendsPage(db, "ana");
+    expect(friends.map((f) => f.match)).toEqual([
+      { books: 1, themes: ["grief"] },
+      { books: 0, themes: ["home"] },
+      null,
+    ]);
+  });
+
   it("hides a private shelf even from friends, everywhere", async () => {
     await person("ana");
     await person("ben");

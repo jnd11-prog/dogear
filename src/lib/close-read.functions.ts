@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Reading } from "../../shared/close-read.mjs";
+import { MAX_CHARS, MIN_CHARS } from "../../shared/limits.mjs";
 
 export type { Reading };
 export type CloseReadResult =
   { ok: true; reading: Reading | { care: true } } | { ok: false; error: string };
 
-const Input = z.object({ text: z.string().trim().min(40).max(6000) });
+const Input = z.object({ text: z.string().trim().min(MIN_CHARS).max(MAX_CHARS) });
 
 export const readClosely = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Input.parse(d))

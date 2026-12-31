@@ -50,6 +50,7 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 ├── eval/                # samples, metrics, runner and tests
 ├── public/
 ├── shared/              # what the app, aws/ and eval/ all run
+│   ├── limits.mjs           # how much writing one request can hold
 │   ├── recommend-core.mjs   # prompts, and the steps from writing to three books
 │   ├── open-books.mjs       # Open Library search
 │   ├── places.mjs           # which countries and writers each order looks for
@@ -59,13 +60,11 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 │   └── quotes.mjs           # checks a quote word for word
 ├── src/
 │   ├── components/
-│   ├── hooks/
 │   ├── lib/
 │   │   ├── social/              # accounts, shelves, friends and the Goodreads import
 │   │   ├── journal.ts           # saving, and what changed over time
 │   │   ├── recommend.functions.ts
-│   │   ├── recommend.server.ts
-│   │   └── utils.ts
+│   │   └── recommend.server.ts
 │   ├── routes/
 │   ├── router.tsx
 │   ├── server.ts
@@ -76,7 +75,6 @@ Most recommendation systems start from what you clicked, watched or bought. doge
 ├── vite.config.ts
 ├── vitest.config.ts
 ├── bunfig.toml
-├── components.json
 ├── eslint.config.js
 ├── .prettierrc
 ├── .prettierignore
@@ -174,6 +172,8 @@ Lint the project:
 npm run lint
 ```
 
+`.github/workflows/ci.yml` runs the type check, lint, both test suites and the build on every pull request and on `main`. It installs from `bun.lock`, so run `bun install` after changing a dependency.
+
 ## Environment variables
 
 | Name                   | Needed              | What it does                                                                                                                                                                                          |
@@ -247,7 +247,7 @@ flowchart LR
 ```
 
 - Same input rules as the web app, and the same promise that every pick came from the search results.
-- Per-client rate limiting with a single conditional `UpdateItem` per request, safe under concurrent calls; old windows expire via TTL. Client IPs are salted and hashed, never stored raw.
+- Per-client rate limiting with a single conditional `UpdateItem` per request, safe under concurrent calls; old windows expire via TTL. Client IPs are stored only as a hash keyed with the API key.
 - The API key lives in SSM Parameter Store, not in code or environment files. Writing samples are never logged.
 - Infrastructure as code in `aws/template.yaml` (AWS SAM). It needs no npm packages, because the Lambda runtime provides the AWS SDK v3.
 

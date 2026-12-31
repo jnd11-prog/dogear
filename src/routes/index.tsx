@@ -12,6 +12,7 @@ import { findCovers } from "@/lib/find-book";
 import { frontShelves } from "@/lib/front-shelves";
 import { getFront } from "@/lib/social/social.functions";
 import { recommendBooks, type Book, type RecommendResult } from "@/lib/recommend.functions";
+import { MAX_CHARS, MAX_EXCLUDE, MIN_CHARS } from "../../shared/limits.mjs";
 
 export const Route = createFileRoute("/")({
   // Drawn once per visit and shared with the browser, so both render the same shelves.
@@ -141,7 +142,9 @@ function Index() {
     localStorage.setItem("dogear-saved", JSON.stringify(next));
   };
   const toggleExclude = (id: string) =>
-    setExclude((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id].slice(-100)));
+    setExclude((e) =>
+      e.includes(id) ? e.filter((x) => x !== id) : [...e, id].slice(-MAX_EXCLUDE),
+    );
 
   const asking = useAiAsk();
   async function submit() {
@@ -159,7 +162,7 @@ function Index() {
         data: {
           text: sent,
           mode,
-          exclude: [...new Set([...exclude, ...shownBefore().reverse()])].slice(0, 100),
+          exclude: [...new Set([...exclude, ...shownBefore().reverse()])].slice(0, MAX_EXCLUDE),
         },
       })
         .catch((): RecommendResult => ({ ok: false, error: lost }))
@@ -192,7 +195,7 @@ function Index() {
           id="order"
           onSubmit={(e) => {
             e.preventDefault();
-            if (length < 40) {
+            if (length < MIN_CHARS) {
               setShort(true);
               document.getElementById("sample")?.focus();
               return;
@@ -221,16 +224,17 @@ function Index() {
                 // The question was about the text as it was.
                 asking.no();
               }}
-              maxLength={6000}
+              maxLength={MAX_CHARS}
               aria-describedby="sample-count"
               placeholder="ok so basically... (we never save this.)"
             />
             <p
               id="sample-count"
-              className={`f-small ${short && length < 40 ? "f-bad" : "f-soft"}`}
+              className={`f-small ${short && length < MIN_CHARS ? "f-bad" : "f-soft"}`}
               role={short ? "status" : undefined}
             >
-              {text.length} of 6000{length < 40 && ". 40 characters is enough to start."}
+              {text.length} of {MAX_CHARS}
+              {length < MIN_CHARS && `. ${MIN_CHARS} characters is enough to start.`}
               {exclude.length > 0 &&
                 ` ${exclude.length} book${exclude.length > 1 ? "s" : ""} ruled out.`}
             </p>

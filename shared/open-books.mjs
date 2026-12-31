@@ -6,7 +6,8 @@ import { latinAuthors } from "./author-names.mjs";
 import { placeSubjects, sameWriter } from "./places.mjs";
 
 const SEARCH_URL = "https://openlibrary.org/search.json";
-const FIELDS = "key,title,author_name,author_key,first_publish_year,subject,ebook_access,cover_i,ratings_average,ratings_count,editions,editions.title,editions.cover_i";
+const FIELDS =
+  "key,title,author_name,author_key,first_publish_year,subject,ebook_access,cover_i,ratings_average,ratings_count,editions,editions.title,editions.cover_i";
 const TIMEOUT_MS = 9000;
 export const MAX_SUBJECTS = 6;
 
@@ -65,7 +66,8 @@ async function search(q, limit, sort, fetchImpl) {
 const coverId = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 
 // Books to read, not manuals: "loss" also finds diets, and "memory" finds computer parts.
-const LITERARY = '(subject:fiction OR subject:poetry OR subject:biography OR subject:essays OR subject:memoirs OR subject:literature)';
+const LITERARY =
+  "(subject:fiction OR subject:poetry OR subject:biography OR subject:essays OR subject:memoirs OR subject:literature)";
 const FOR_CHILDREN = /\bjuvenile\b|children's (fiction|stories|poetry)|picture books/i;
 const STUDY_AID = /\bstudy guide\b|\bsparknotes\b|\bcliffs ?notes\b|^summary of\b/i;
 
@@ -81,8 +83,12 @@ function toBook(doc, wanted) {
   if (doc.ratings_count >= 5 && doc.ratings_average < MIN_RATING) return null;
   // The subjects we searched for come first, then the book's other short ones.
   const all = (doc.subject ?? []).filter((s) => s.length <= 32 && !/[:=_/]/.test(s));
-  const matches = (s) => wanted.some((w) => ` ${s.toLowerCase().replace(/[^\p{L}-]+/gu, " ")} `.includes(` ${w} `));
-  const subjects = [...new Set([...all.filter(matches), ...all].map((s) => s.toLowerCase()))].slice(0, 8);
+  const matches = (s) =>
+    wanted.some((w) => ` ${s.toLowerCase().replace(/[^\p{L}-]+/gu, " ")} `.includes(` ${w} `));
+  const subjects = [...new Set([...all.filter(matches), ...all].map((s) => s.toLowerCase()))].slice(
+    0,
+    8,
+  );
   return {
     id,
     title,
@@ -124,46 +130,83 @@ function byPlace(books, writers) {
  * trend. The catalog returns them in a random order, because its usual order puts the same famous
  * books first every time.
  */
-export async function findBooks(subjects, { writers = [], places = [], trend = "", exclude = [], fetchImpl = fetch, random = Math.random } = {}) {
+export async function findBooks(
+  subjects,
+  {
+    writers = [],
+    places = [],
+    trend = "",
+    exclude = [],
+    fetchImpl = fetch,
+    random = Math.random,
+  } = {},
+) {
   if (!subjects.length && !writers.length) return [];
   const sort = `random_${Math.floor(random() * 1e6)}`;
   const adult = 'language:eng AND -subject:"juvenile fiction"';
   const run = async (list, by) => {
     const about = list.length ? anySubject(list) : "";
     const there = placeSubjects(by.length ? places : []);
-    const from = [by.length && by.map((w) => `author:"${w.name}"`).join(" OR "), there.length && `(subject:fiction AND ${anySubject(there)})`].filter(Boolean).join(" OR ");
+    const from = [
+      by.length && by.map((w) => `author:"${w.name}"`).join(" OR "),
+      there.length && `(subject:fiction AND ${anySubject(there)})`,
+    ]
+      .filter(Boolean)
+      .join(" OR ");
     const searches = [
       from && [`(${from})${about && ` AND ${about}`} AND ${adult}`, 60],
       about && [`${about} AND ${LITERARY} AND ${adult} AND readinglog_count:[10 TO *]`, 40],
-      about && trend && [`${about} AND ${LITERARY} AND subject:"${trend}" AND ${adult} AND readinglog_count:[5 TO *]`, 6],
+      about &&
+        trend && [
+          `${about} AND ${LITERARY} AND subject:"${trend}" AND ${adult} AND readinglog_count:[5 TO *]`,
+          6,
+        ],
     ].filter(Boolean);
-    const ask = () => Promise.allSettled(searches.map(([q, limit]) => search(q, limit, sort, fetchImpl)));
+    const ask = () =>
+      Promise.allSettled(searches.map(([q, limit]) => search(q, limit, sort, fetchImpl)));
     let found = await ask();
     // The catalog drops out for a second now and then, so a total miss gets one more go.
     if (found.every((r) => r.status === "rejected")) found = await ask();
     if (found.every((r) => r.status === "rejected")) throw found[0].reason;
     // One search can fail without the reader noticing, so it has to show up in the logs.
-    found.forEach((r, i) => r.status === "rejected" && console.warn(`catalog search ${i + 1} of ${found.length} failed`, r.reason?.name === "Error" ? r.reason.message : r.reason?.name));
+    found.forEach(
+      (r, i) =>
+        r.status === "rejected" &&
+        console.warn(
+          `catalog search ${i + 1} of ${found.length} failed`,
+          r.reason?.name === "Error" ? r.reason.message : r.reason?.name,
+        ),
+    );
     // Few subjects are filed under some places. Then any book by those writers will do, and the model judges the fit.
     if (from && about && found[0].status === "fulfilled" && found[0].value.length < FEW) {
-      const any = await search(`(${by.map((w) => `author:"${w.name}"`).join(" OR ")}) AND ${LITERARY} AND ${adult} AND readinglog_count:[2 TO *]`, 60, sort, fetchImpl).catch(() => []);
+      const any = await search(
+        `(${by.map((w) => `author:"${w.name}"`).join(" OR ")}) AND ${LITERARY} AND ${adult} AND readinglog_count:[2 TO *]`,
+        60,
+        sort,
+        fetchImpl,
+      ).catch(() => []);
       found = [{ status: "fulfilled", value: [...found[0].value, ...any] }, ...found.slice(1)];
     }
     const seen = new Set(exclude);
-    const lists = found.map((r) =>
-      (r.status === "fulfilled" ? r.value : []).flatMap((doc) => {
-        const book = toBook(doc, [...list, ...(trend ? [trend] : [])]);
-        if (!book || seen.has(book.id)) return [];
-        seen.add(book.id);
-        return [book];
-      }),
-    ).map((books, i) => (by.length && i === 0 ? books : books.slice(0, PER_SEARCH)));
+    const lists = found
+      .map((r) =>
+        (r.status === "fulfilled" ? r.value : []).flatMap((doc) => {
+          const book = toBook(doc, [...list, ...(trend ? [trend] : [])]);
+          if (!book || seen.has(book.id)) return [];
+          seen.add(book.id);
+          return [book];
+        }),
+      )
+      .map((books, i) => (by.length && i === 0 ? books : books.slice(0, PER_SEARCH)));
     const named = await latinAuthors(lists.flat(), { fetchImpl, init: { headers: agent() } });
     const theirs = by.length ? lists[0].length : 0;
     const books = new Map();
     // The catalog has some books twice under different ids.
     for (const b of [...byPlace(named.slice(0, theirs), by), ...named.slice(theirs)]) {
-      const key = `${b.title} ${b.author}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const key = `${b.title} ${b.author}`
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
       if (!books.has(key)) books.set(key, b);
     }
     return [...books.values()];
