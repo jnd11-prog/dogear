@@ -1,4 +1,5 @@
 import type { ImportRow, Status } from "./goodreads";
+import type { Reason } from "./ideas";
 import { HANDLE, RESERVED, articleUrl, bookKey, cleanHandle } from "./works";
 import { cleanAsName, cleanAsReview } from "./kind";
 
@@ -44,8 +45,6 @@ export type EntryCard = Work & {
 export type Match = { books: number; themes: string[] };
 export type Count = { name: string; n: number };
 export type Relation = "self" | "friends" | "asked" | "asked-you" | "blocked" | "none";
-export const REASONS = ["harassment", "hate", "sexual", "spam", "other"] as const;
-export type Reason = (typeof REASONS)[number];
 
 /** A message that's safe to show to the reader as it is. */
 export class Say extends Error {}
@@ -291,21 +290,41 @@ async function counts(db: Db, column: "themes" | "feelings", where: string, para
 
 /** Null until two readers share a book or a theme. */
 export async function inCommon(db: Db, a: string, b: string): Promise<Match | null> {
-  const [[books], themes] = await Promise.all([
+  return (await inCommonWith(db, a, [b])).get(b) ?? null;
+}
+
+/** The same for many readers at once. Someone with nothing in common is left out. */
+async function inCommonWith(db: Db, reader: string, others: string[]): Promise<Map<string, Match>> {
+  if (!others.length) return new Map();
+  const [books, themes] = await Promise.all([
     db(
-      `select count(*)::int as n from entry x join entry y on y.work_id = x.work_id
-       where x.user_id = $1 and y.user_id = $2 and x.status = 'read' and y.status = 'read'`,
-      [a, b],
+      `select y.user_id, count(*)::int as n from entry x join entry y on y.work_id = x.work_id
+       where x.user_id = $1 and y.user_id = any($2::text[]) and x.status = 'read' and y.status = 'read'
+       group by y.user_id`,
+      [reader, others],
     ),
     db(
-      `select word from (select e.user_id, unnest(e.themes) as word from entry e
-         where e.user_id in ($1, $2)) t
-       group by word having count(distinct user_id) = 2 order by count(*) desc, word limit 3`,
-      [a, b],
+      `with used as (select user_id, word, count(*) as n
+         from (select user_id, unnest(themes) as word from entry
+           where user_id = $1 or user_id = any($2::text[])) t
+         group by user_id, word)
+       select user_id, word from (select y.user_id, y.word,
+           row_number() over (partition by y.user_id order by x.n + y.n desc, y.word) as place
+         from used x join used y on y.word = x.word and y.user_id <> x.user_id
+         where x.user_id = $1) t
+       where place <= 3 order by user_id, place`,
+      [reader, others],
     ),
   ]);
-  const n = books!["n"] as number;
-  return n || themes.length ? { books: n, themes: themes.map((t) => t["word"]) } : null;
+  const found = new Map<string, Match>();
+  const match = (id: string) => {
+    const m = found.get(id) ?? { books: 0, themes: [] };
+    found.set(id, m);
+    return m;
+  };
+  for (const r of books) match(r["user_id"]).books = r["n"];
+  for (const r of themes) match(r["user_id"]).themes.push(r["word"]);
+  return found;
 }
 
 // ---- Logging ----
@@ -667,17 +686,19 @@ export async function friendsPage(db: Db, viewer: string): Promise<FriendsPage> 
       covers: theirs.map(({ handle: _h, read: _r, place: _p, ...w }) => w as Work),
     };
   };
+  const friends = rows.filter((r) => r["accepted"]);
+  const matches = await inCommonWith(
+    db,
+    viewer,
+    friends.filter((r) => r["shares"]).map((r) => r["user_id"]),
+  );
   return {
-    friends: await Promise.all(
-      rows
-        .filter((r) => r["accepted"])
-        .map(async (r) => ({
-          ...person(r),
-          brought: r["brought"],
-          ...shelf(r["handle"]),
-          match: r["shares"] ? await inCommon(db, viewer, r["user_id"]) : null,
-        })),
-    ),
+    friends: friends.map((r) => ({
+      ...person(r),
+      brought: r["brought"],
+      ...shelf(r["handle"]),
+      match: matches.get(r["user_id"]) ?? null,
+    })),
     askedYou: rows.filter((r) => !r["accepted"] && !r["mine"]).map(person),
     asked: rows.filter((r) => !r["accepted"] && r["mine"]).map(person),
   };

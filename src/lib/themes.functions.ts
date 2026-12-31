@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { MAX_CHARS, MIN_CHARS } from "../../shared/limits.mjs";
 
 const Input = z.object({
-  text: z.string().trim().min(40).max(6000),
+  text: z.string().trim().min(MIN_CHARS).max(MAX_CHARS),
   known: z.array(z.string().max(40)).max(40).default([]),
 });
 

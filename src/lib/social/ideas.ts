@@ -28,6 +28,10 @@ export const FEELINGS = FEELING_WORDS;
 export const MAX_THEMES = 5;
 export const MAX_FEELINGS = 3;
 
+/** Why someone can be reported. The database checks the same list (schema.ts). */
+export const REASONS = ["harassment", "hate", "sexual", "spam", "other"] as const;
+export type Reason = (typeof REASONS)[number];
+
 export const isTheme = (s: unknown): s is string => typeof s === "string" && THEMES.includes(s);
 
 /** "family, home and grief" */

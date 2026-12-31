@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_CHARS } from "../../shared/limits.mjs";
 
 /** The journal lives in the reader's browser. Nothing here talks to a server. */
 export const STORAGE_KEY = "dogear-journal";
@@ -26,7 +27,7 @@ const entrySchema = z.object({
   kind: z.enum(["read", "wrote"]),
   title: z.string().max(300),
   author: z.string().max(200),
-  text: z.string().max(6000),
+  text: z.string().max(MAX_CHARS),
   themes: z.array(themeSchema).max(12),
   feeling: z.enum(["loved", "fine", "no"]).nullable(),
   /** Open Library cover id. Optional, so journals saved before covers still open. */

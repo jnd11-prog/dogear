@@ -16,7 +16,7 @@ import {
   workHref,
 } from "@/components/social";
 import { exampleProfile } from "@/lib/social/example";
-import { listed } from "@/lib/social/ideas";
+import { REASONS, listed, type Reason } from "@/lib/social/ideas";
 import {
   changeBlock,
   changeFriend,
@@ -258,13 +258,13 @@ function Profile() {
   );
 }
 
-const WHY = [
-  ["harassment", "Harassment or threats"],
-  ["hate", "Hate"],
-  ["sexual", "Sexual content"],
-  ["spam", "Spam"],
-  ["other", "Something else"],
-] as const;
+const WHY: Record<Reason, string> = {
+  harassment: "Harassment or threats",
+  hate: "Hate",
+  sexual: "Sexual content",
+  spam: "Spam",
+  other: "Something else",
+};
 
 function Safety({ p }: { p: ProfilePage }) {
   const { busy, error, change } = useChange();
@@ -301,7 +301,7 @@ function Safety({ p }: { p: ProfilePage }) {
                 sendReport({
                   data: {
                     handle: p.handle,
-                    reason: String(f.get("reason")) as (typeof WHY)[number][0],
+                    reason: String(f.get("reason")) as Reason,
                     details: String(f.get("details")),
                   },
                 }),
@@ -310,9 +310,9 @@ function Safety({ p }: { p: ProfilePage }) {
           >
             <fieldset>
               <legend>Report {p.name}. What's wrong?</legend>
-              {WHY.map(([value, words]) => (
+              {REASONS.map((value) => (
                 <label key={value} className="s-why">
-                  <input type="radio" name="reason" value={value} required /> {words}
+                  <input type="radio" name="reason" value={value} required /> {WHY[value]}
                 </label>
               ))}
             </fieldset>

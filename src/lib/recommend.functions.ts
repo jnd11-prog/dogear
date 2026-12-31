@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { MAX_CHARS, MAX_EXCLUDE, MIN_CHARS } from "../../shared/limits.mjs";
 import type { Book } from "../../shared/open-books.mjs";
 
 export type { Book };
 
 const Input = z.object({
-  text: z.string().trim().min(40, "Write at least a few sentences.").max(6000),
+  text: z.string().trim().min(MIN_CHARS, "Write at least a few sentences.").max(MAX_CHARS),
   mode: z.enum(["mirror", "challenge", "surprise"]),
-  exclude: z.array(z.string()).max(100).default([]),
+  exclude: z.array(z.string()).max(MAX_EXCLUDE).default([]),
 });
 
 export type RecommendResult =

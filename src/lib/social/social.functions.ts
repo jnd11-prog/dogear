@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { FEELINGS, MAX_FEELINGS, MAX_THEMES, THEMES } from "./ideas";
+import { FEELINGS, MAX_FEELINGS, MAX_THEMES, REASONS, THEMES } from "./ideas";
 import type { Bare, Db, Me } from "./store";
 
 /** What a page learns about the person looking at it. */
@@ -256,7 +256,7 @@ export const sendReport = createServerFn({ method: "POST" })
     z
       .object({
         handle,
-        reason: z.enum(["harassment", "hate", "sexual", "spam", "other"]),
+        reason: z.enum(REASONS),
         details: z.string().max(1000),
       })
       .parse(d),

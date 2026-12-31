@@ -8,9 +8,18 @@ export const PLAIN_WRITING = `How to write: plain English, casual and lowercase,
 // Any one of these is a tell by itself.
 const STRONG = [
   ["dash", /\s[–—]\s|\w—\w|\s--\s/],
-  ["not X but Y", /\bnot (?:just|only|merely|simply)\b|\bless about\b.*\bmore about\b|\b(?:isn|wasn|aren)['’]t (?:just|only|merely|simply|about)\b/i],
-  ["-ing tail", /,\s(?:\w+ly )?(?:highlighting|underscoring|reflecting|symbolizing|showcasing|capturing|echoing|mirroring|evoking|reminding|revealing|illuminating)\b/i],
-  ["deep saying", /\bat (?:its|the) (?:core|heart)\b|\bwhat (?:really|truly) matters\b|\ba testament to\b|\bthe human (?:condition|experience)\b|\bin the end\b|\bultimately\b/i],
+  [
+    "not X but Y",
+    /\bnot (?:just|only|merely|simply)\b|\bless about\b.*\bmore about\b|\b(?:isn|wasn|aren)['’]t (?:just|only|merely|simply|about)\b/i,
+  ],
+  [
+    "-ing tail",
+    /,\s(?:\w+ly )?(?:highlighting|underscoring|reflecting|symbolizing|showcasing|capturing|echoing|mirroring|evoking|reminding|revealing|illuminating)\b/i,
+  ],
+  [
+    "deep saying",
+    /\bat (?:its|the) (?:core|heart)\b|\bwhat (?:really|truly) matters\b|\ba testament to\b|\bthe human (?:condition|experience)\b|\bin the end\b|\bultimately\b/i,
+  ],
   ["starts with no", /(?:^|[.!?]\s+)no\b/i],
   ["avoids is", /\b(?:serves|stands|acts) as\b|\bboasts\b/i],
 ];
@@ -23,7 +32,9 @@ export function tells(line, writing = "") {
   const own = writing.toLowerCase();
   const text = String(line ?? "").replace(/[“"][^”"]*[”"]/g, "");
   const found = STRONG.filter(([, re]) => re.test(text)).map(([name]) => name);
-  const weak = new Set((text.match(WEAK) ?? []).map((w) => w.toLowerCase()).filter((w) => !own.includes(w)));
+  const weak = new Set(
+    (text.match(WEAK) ?? []).map((w) => w.toLowerCase()).filter((w) => !own.includes(w)),
+  );
   if (weak.size >= 2) found.push(`stock words: ${[...weak].join(", ")}`);
   return found;
 }
@@ -32,7 +43,13 @@ const SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: ["lines"],
-  properties: { lines: { type: "array", items: { type: "string" }, description: "The rewritten lines, same order" } },
+  properties: {
+    lines: {
+      type: "array",
+      items: { type: "string" },
+      description: "The rewritten lines, same order",
+    },
+  },
 };
 
 /**
@@ -41,7 +58,9 @@ const SCHEMA = {
  * `style` is the voice to rewrite in.
  */
 export async function humanize(lines, { ask, writing = "", style = PLAIN_WRITING }) {
-  const bad = lines.map((line, i) => ({ i, line, found: tells(line, writing) })).filter((x) => x.found.length);
+  const bad = lines
+    .map((line, i) => ({ i, line, found: tells(line, writing) }))
+    .filter((x) => x.found.length);
   if (!bad.length) return lines;
   const out = [...lines];
   try {
@@ -54,7 +73,8 @@ export async function humanize(lines, { ask, writing = "", style = PLAIN_WRITING
     if (answer?.lines?.length !== bad.length) return lines;
     bad.forEach((x, n) => {
       const next = answer.lines[n];
-      if (typeof next === "string" && next.trim() && tells(next, writing).length < x.found.length) out[x.i] = next.trim();
+      if (typeof next === "string" && next.trim() && tells(next, writing).length < x.found.length)
+        out[x.i] = next.trim();
     });
   } catch {
     return lines;

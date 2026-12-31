@@ -33,12 +33,15 @@ const words = (s) => s.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 /** Every place `quote` stands in `text` as whole words, as [start, end] positions. */
 export function findSpans(text, quote, { max = 1 } = {}) {
   if (typeof text !== "string" || typeof quote !== "string") return [];
-  const needle = fold(quote)
-    .out.replace(/^[\s"'.…]+|[\s"'.…,;:]+$/g, "");
+  const needle = fold(quote).out.replace(/^[\s"'.…]+|[\s"'.…,;:]+$/g, "");
   if (!words(needle) || needle.length > MAX_QUOTE_CHARS) return [];
   const { out, at } = fold(text);
   const spans = [];
-  for (let i = out.indexOf(needle); i !== -1 && spans.length < max; i = out.indexOf(needle, i + 1)) {
+  for (
+    let i = out.indexOf(needle);
+    i !== -1 && spans.length < max;
+    i = out.indexOf(needle, i + 1)
+  ) {
     const end = i + needle.length;
     // Whole words only: "he art" must not match inside "the artist".
     if (isWordChar(needle[0]) && isWordChar(out[i - 1])) continue;

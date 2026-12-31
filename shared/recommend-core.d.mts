@@ -8,9 +8,6 @@ export type Ask = (prompt: {
   schema: Record<string, unknown>;
 }) => Promise<unknown>;
 export const DEFAULT_MODEL: string;
-export const MIN_CHARS: number;
-export const MAX_CHARS: number;
-export const MAX_EXCLUDE: number;
 export function recommend(
   input: { text: string; mode: Mode; exclude?: string[] },
   deps: { ask: Ask; fetchImpl?: typeof fetch; random?: () => number },

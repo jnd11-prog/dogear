@@ -20,4 +20,6 @@ recluses; refugees; religion; revenge; rich people; schools; science; seafaring 
 siblings; single mothers; single women; sisters; slavery; social classes; social isolation; social justice; soldiers; space and time;
 spiritual life; sports; suicide; survival; teachers; technology; teenage boys; teenage girls; totalitarianism; travel; trees;
 truthfulness and falsehood; twins; villages; violence; war; widowers; widows; winter; wives; young men; young women; youth
-`.split(";").map((s) => s.trim());
+`
+  .split(";")
+  .map((s) => s.trim());

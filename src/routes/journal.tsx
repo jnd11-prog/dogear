@@ -24,6 +24,7 @@ import { FindWork } from "@/components/find-work";
 import { findCover } from "@/lib/find-book";
 import { FEELING_WORDS, promptFor, startWith, withoutStarter } from "@/lib/journal-prompts";
 import { findThemes } from "@/lib/themes.functions";
+import { MAX_CHARS, MIN_CHARS } from "../../shared/limits.mjs";
 import { cleanName } from "../../shared/themes.mjs";
 import "../journal.css";
 
@@ -52,7 +53,6 @@ export const Route = createFileRoute("/journal")({
   component: Journal,
 });
 
-const MIN_TEXT = 40;
 const FEELINGS = [
   { id: "loved", label: "Loved it" },
   { id: "fine", label: "It was fine" },
@@ -252,7 +252,7 @@ function Journal() {
     setVia("search");
     setDated(false);
     setTurn((n) => n + 1);
-    if (entry.text.length >= MIN_TEXT) asking.ask(() => void readThemes(entry));
+    if (entry.text.length >= MIN_CHARS) asking.ask(() => void readThemes(entry));
   }
 
   async function addCovers() {
@@ -565,7 +565,7 @@ function Journal() {
                   ref={textBox}
                   id="text"
                   rows={6}
-                  maxLength={6000}
+                  maxLength={MAX_CHARS}
                   value={form.text}
                   placeholder={
                     isRead
@@ -577,7 +577,7 @@ function Journal() {
                 />
                 <p id="text-help" className="f-small f-soft">
                   {isRead && "You can leave this empty. "}
-                  Dogear finds themes in entries of {MIN_TEXT} characters or more, and you can add
+                  Dogear finds themes in entries of {MIN_CHARS} characters or more, and you can add
                   your own after saving.
                 </p>
               </div>
@@ -689,7 +689,7 @@ function Journal() {
                       </button>
                     </form>
                     <div className="f-row">
-                      {e.text.length >= MIN_TEXT && (
+                      {e.text.length >= MIN_CHARS && (
                         <button
                           type="button"
                           className="j-link"
