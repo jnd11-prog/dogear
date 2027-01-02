@@ -26,7 +26,12 @@ function fold(text) {
   return { out, at };
 }
 
-const isWordChar = (c) => c !== undefined && /[\p{L}\p{N}\p{M}]/u.test(c);
+function splitsWord(text, offset) {
+  // Keep UTF-16 offsets for slicing, but let each side include a full code point.
+  const left = text.slice(Math.max(0, offset - 2), offset);
+  const right = text.slice(offset, offset + 2);
+  return /[\p{L}\p{N}\p{M}]$/u.test(left) && /^[\p{L}\p{N}\p{M}]/u.test(right);
+}
 
 const words = (s) => s.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
@@ -44,8 +49,7 @@ export function findSpans(text, quote, { max = 1 } = {}) {
   ) {
     const end = i + needle.length;
     // Whole words only: "he art" must not match inside "the artist".
-    if (isWordChar(needle[0]) && isWordChar(out[i - 1])) continue;
-    if (isWordChar(needle.at(-1)) && isWordChar(out[end])) continue;
+    if (splitsWord(out, i) || splitsWord(out, end)) continue;
     spans.push([at[i], at[end - 1] + 1]);
   }
   return spans;

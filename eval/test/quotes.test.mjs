@@ -54,3 +54,10 @@ test("a quote cannot drop a combining accent or stop inside an accented word", (
   assert.equal(verifyQuote("I miss " + cafe + "s", "I miss " + cafe), null);
   assert.equal(verifyQuote("I miss " + cafe + ".", "I miss " + cafe), "I miss " + cafe);
 });
+
+test("whole words include letters written with two UTF-16 code units", () => {
+  const text = "📚𝑥ray was here today 𝑥ray.";
+  assert.equal(verifyQuote(text, "ray was here"), null);
+  assert.equal(verifyQuote(text, "was here today 𝑥"), null);
+  assert.equal(verifyQuote(text, "𝑥ray was here"), "𝑥ray was here");
+});
