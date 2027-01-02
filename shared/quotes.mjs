@@ -26,7 +26,7 @@ function fold(text) {
   return { out, at };
 }
 
-const isWordChar = (c) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+const isWordChar = (c) => c !== undefined && /[\p{L}\p{N}\p{M}]/u.test(c);
 
 const words = (s) => s.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 

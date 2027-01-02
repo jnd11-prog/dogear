@@ -47,3 +47,10 @@ test("unusual letters don't shift the returned words", () => {
     "the sea was quiet",
   );
 });
+
+test("a quote cannot drop a combining accent or stop inside an accented word", () => {
+  const cafe = "Cafe\u0301";
+  assert.equal(verifyQuote("I miss " + cafe, "I miss Cafe"), null);
+  assert.equal(verifyQuote("I miss " + cafe + "s", "I miss " + cafe), null);
+  assert.equal(verifyQuote("I miss " + cafe + ".", "I miss " + cafe), "I miss " + cafe);
+});
